@@ -13,8 +13,14 @@ public:
 
 class GameState {
 
-private:
-	PlayState* play;
+public:
+	virtual void handleInput(sf::RenderWindow& window, float dt) = 0;
+	virtual void update(float dt) = 0;
+	virtual void render(sf::RenderWindow& window) = 0;
+
+
+
+	virtual ~GameState() {}
 
 
 public:
@@ -22,16 +28,210 @@ public:
 
 };
 
+class Menu : public GameState {
+
+private:
+
+	static const int MENU_COUNT = 4;
+
+	sf::Font font;
+	sf::Text titleText;
+	sf::Text strickeForceText;
+	sf::Text* menuObjects;
+	sf::RectangleShape selectionButton;
+	sf::RectangleShape titleUnderline;
+	sf::Text pressEnter;
+	sf::Clock blinkClock;
+	bool showEnter;
+
+	int selection;
+
+	sf::Clock inputClock;
+	static const float COOLDOWN;
+
+	static const float MENU_X;
+	static const float MENU_START_Y;
+	static const float OBJECT_SPACING;
+	static const float BUTTONW;
+	static const float BUTTONH;
+
+
+	void moveButton() {
+		float newY = MENU_START_Y + selection * OBJECT_SPACING;
+		selectionButton.setPosition(MENU_X, newY);
+	}
+
+
+	void updateColors() {
+		for (int i = 0; i < MENU_COUNT; i++) {
+
+			if (i == selection) menuObjects[i].setFillColor(sf::Color(15, 15, 15));
+			else
+				menuObjects[i].setFillColor(sf::Color(170, 170, 170));
+		}
+	}
+
+public:
+	Menu() : selection(0), showEnter(true) {
+		menuObjects = new sf::Text[MENU_COUNT];
+
+		font.loadFromFile("assets/fonts/arcade.ttf");
+		titleText.setFont(font);
+		titleText.setString("METAL SLUG");
+		titleText.setCharacterSize(68);
+		titleText.setFillColor(sf::Color(255, 188, 0));
+		titleText.setPosition(148.f, 90.f);
+
+		strickeForceText.setFont(font);
+		strickeForceText.setString("PERGERINE FALCON STRICKE FORCE");
+		strickeForceText.setCharacterSize(11);
+		strickeForceText.setFillColor(sf::Color(180, 55, 55));
+		strickeForceText.setPosition(152.f, 190.f);
+
+		titleUnderline.setSize(sf::Vector2f(BUTTONW, 2.f));
+		titleUnderline.setFillColor(sf::Color(255, 188, 0, 140));
+		titleUnderline.setPosition(MENU_X, MENU_START_Y - 28.f);
+
+		selectionButton.setSize(sf::Vector2f(BUTTONW, BUTTONH));
+		selectionButton.setFillColor(sf::Color(255, 188, 0));
+		selectionButton.setPosition(MENU_X, MENU_START_Y);
+
+		const char* labels[MENU_COUNT] = {
+			"SURVIVAL MODE",
+			"CAMPAIGN MODE",
+			"SELF PLAY",
+			"EXIT"
+		};
+
+
+		for (int i = 0; i < MENU_COUNT; i++) {
+			menuObjects[i].setFont(font);
+			menuObjects[i].setString(labels[i]);
+			menuObjects[i].setCharacterSize(24);
+
+			menuObjects[i].setPosition(MENU_X + 20.f, MENU_START_Y + i * OBJECT_SPACING + 10.f);
+
+		}
+
+
+
+		updateColors();
+
+		pressEnter.setFont(font);
+		pressEnter.setString("PRESS ENTER TO SELECT");
+		pressEnter.setCharacterSize(13);
+		pressEnter.setFillColor(sf::Color(255, 188, 0));
+		pressEnter.setPosition(282.f, 628.f);
+
+		inputClock.restart();
+		blinkClock.restart();
+
+
+	}
+
+	~Menu(){
+		delete[] menuObjects;
+	}
+
+
+	void handleInput(sf::RenderWindow& window, float dt) {
+
+		if (inputClock.getElapsedTime().asSeconds() < COOLDOWN)return;
+
+		if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up)) {
+			selection = (selection - 1 + MENU_COUNT) % MENU_COUNT;
+			updateColors();
+			moveButton();
+			inputClock.restart();
+		}
+
+
+		if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down)) {
+			selection = (selection + 1) % MENU_COUNT;
+			updateColors();
+			moveButton();
+			inputClock.restart();
+		}
+
+		if (sf::Keyboard::isKeyPressed(sf::Keyboard::Return)) {
+			if (selection == 3)
+				window.close();
+
+
+			inputClock.restart();
+		}
+
+
+
+	}
+
+	void update(float dt) {
+		if (blinkClock.getElapsedTime().asSeconds() > 0.55) {
+			showEnter = !showEnter;
+			blinkClock.restart();
+		}
+	}
+
+	void render(sf::RenderWindow& window) {
+		window.draw(titleUnderline);
+		window.draw(titleText);
+		window.draw(strickeForceText);
+		window.draw(selectionButton);
+
+		for (int i = 0; i < MENU_COUNT; i++)
+			window.draw(menuObjects[i]);
+
+		if (showEnter) window.draw(pressEnter);
+	}
+
+	
+
+
+};
+
+const float Menu::COOLDOWN = 0.18;
+const float Menu::MENU_X = 310.0;
+const float Menu::MENU_START_Y = 310.0;
+const float Menu::OBJECT_SPACING = 72.0;
+const float Menu::BUTTONW = 380.0;
+const float Menu::BUTTONH = 58.0;
+
+
+
+
+
+
 class GameStateManager {
 
 private:
-	GameState* state;
+	GameState* currentState;
+
 
 
 
 public:
+	GameStateManager(): currentState(nullptr) {}
 
+	void setState(GameState* newState) {
+		
+		currentState = newState;
+	}
 
+	void handleInput(sf::RenderWindow& window, float dt) {
+		if (currentState) currentState->handleInput(window, dt);
+	}
+
+	void update(float dt) {
+		if (currentState) currentState->update(dt);
+	}
+
+	void render(sf::RenderWindow& window) {
+		if (currentState) currentState->render(window);
+	}
+
+	~GameStateManager() {
+		delete currentState;
+	}
 
 };
 
@@ -41,9 +241,36 @@ class Game {
 
 private:
 	GameStateManager stateManager;
+	sf::RenderWindow window;
+	sf::Clock clock;
 
 public:
+	Game() :window(sf::VideoMode(1000, 700), "Metal Slug") {
+		window.setFramerateLimit(60);
+		stateManager.setState(new Menu());
+	}
+
 	void run() {
+
+		while (window.isOpen()) {
+			float dt = clock.restart().asSeconds();
+			sf::Event event;
+
+			while (window.pollEvent(event)) {
+				if (event.type == sf::Event::Closed) window.close();
+			}
+
+			stateManager.handleInput(window, dt);
+			stateManager.update(dt);
+
+			window.clear(sf::Color(8, 8, 18));
+
+			stateManager.render(window);
+			window.display();
+		}
+
+	
+
 
 		return;
 	}

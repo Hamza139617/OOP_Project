@@ -1,4 +1,6 @@
 #include <SFML/Graphics.hpp>
+#include <SFML/Audio.hpp>
+#include "Game.h"
 using namespace std;
 
 // ---------------- PLAYER CLASS ----------------
@@ -51,33 +53,13 @@ public:
 
 // ---------------- MAIN GAME ----------------
 int main() {
-    sf::RenderWindow window(sf::VideoMode(1000, 700), "Professional SFML Demo");
-    window.setFramerateLimit(60);
 
-    Player player;
+    
 
-    sf::Clock clock; // for delta time
+    Game game;
+    game.run();
 
-    // ---------------- GAME LOOP ----------------
-    while (window.isOpen()) {
-        float dt = clock.restart().asSeconds();
 
-        // -------- EVENTS --------
-        sf::Event event;
-        while (window.pollEvent(event)) {
-            if (event.type == sf::Event::Closed)
-                window.close();
-        }
-
-        // -------- UPDATE --------
-        player.handleInput(dt);
-        player.keepInsideWindow(window);
-
-        // -------- RENDER --------
-        window.clear(sf::Color(30, 30, 30)); // dark background
-        player.draw(window);
-        window.display();
-    }
 
     return 0;
 }
