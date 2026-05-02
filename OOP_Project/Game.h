@@ -1,5 +1,8 @@
 #pragma once
 
+class GameStateManager;
+class Survival;
+
 class PlayState {
 
 private:
@@ -31,6 +34,7 @@ public:
 class Menu : public GameState {
 
 private:
+	GameStateManager* manager;
 
 	static const int MENU_COUNT = 4;
 
@@ -72,7 +76,7 @@ private:
 	}
 
 public:
-	Menu() : selection(0), showEnter(true) {
+	Menu(GameStateManager* mgr ) : selection(0), showEnter(true), manager(mgr) {
 		menuObjects = new sf::Text[MENU_COUNT];
 
 		font.loadFromFile("Sprites/ARCADE_N.TTF");
@@ -134,36 +138,9 @@ public:
 	}
 
 
-	void handleInput(sf::RenderWindow& window, float dt) {
+	void handleInput(sf::RenderWindow& window, float dt); 
 
-		if (inputClock.getElapsedTime().asSeconds() < COOLDOWN)return;
-
-		if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up)) {
-			selection = (selection - 1 + MENU_COUNT) % MENU_COUNT;
-			updateColors();
-			moveButton();
-			inputClock.restart();
-		}
-
-
-		if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down)) {
-			selection = (selection + 1) % MENU_COUNT;
-			updateColors();
-			moveButton();
-			inputClock.restart();
-		}
-
-		if (sf::Keyboard::isKeyPressed(sf::Keyboard::Return)) {
-			if (selection == 3)
-				window.close();
-
-
-			inputClock.restart();
-		}
-
-
-
-	}
+	//
 
 	void update(float dt) {
 		if (blinkClock.getElapsedTime().asSeconds() > 0.55) {
@@ -198,7 +175,39 @@ const float Menu::BUTTONH = 58.0;
 
 
 
+class Survival : public GameState {
+private:
+	Texture bgTexture;
+	Sprite bgSprite;
+	
 
+public:
+	Survival() {
+		bgTexture.loadFromFile("Sprites/mainMenu.jpg");
+		bgSprite.setTexture(bgTexture);
+		bgSprite.setScale(
+			1000.0f / bgTexture.getSize().x,
+			700.0f / bgTexture.getSize().y
+		);
+	}
+
+	void handleInput(RenderWindow& window, float dt) {
+
+	}
+
+	void update(float dt) {
+
+	}
+	
+
+	void render(RenderWindow& window) {
+
+		window.draw(bgSprite);
+
+	}
+
+
+};
 
 
 class GameStateManager {
@@ -213,7 +222,7 @@ public:
 	GameStateManager(): currentState(nullptr) {}
 
 	void setState(GameState* newState) {
-		
+		delete currentState;
 		currentState = newState;
 	}
 
@@ -235,6 +244,41 @@ public:
 
 };
 
+void Menu::handleInput(sf::RenderWindow& window, float dt) {
+
+	if (inputClock.getElapsedTime().asSeconds() < COOLDOWN)return;
+
+	if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up)) {
+		selection = (selection - 1 + MENU_COUNT) % MENU_COUNT;
+		updateColors();
+		moveButton();
+		inputClock.restart();
+	}
+
+
+	if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down)) {
+		selection = (selection + 1) % MENU_COUNT;
+		updateColors();
+		moveButton();
+		inputClock.restart();
+	}
+
+	if (sf::Keyboard::isKeyPressed(sf::Keyboard::Return)) {
+		if (selection == 3)
+			window.close();
+		if (selection == 1) {
+			manager->setState(new Survival());
+			return;
+		}
+
+
+		inputClock.restart();
+	}
+
+
+
+}
+
 
 
 class Game {
@@ -247,7 +291,7 @@ private:
 public:
 	Game() :window(sf::VideoMode(1000, 700), "Metal Slug") {
 		window.setFramerateLimit(60);
-		stateManager.setState(new Menu());
+		stateManager.setState(new Menu(&stateManager));
 	}
 
 	void run() {
