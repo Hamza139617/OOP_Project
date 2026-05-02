@@ -75,7 +75,7 @@ public:
 	Menu() : selection(0), showEnter(true) {
 		menuObjects = new sf::Text[MENU_COUNT];
 
-		font.loadFromFile("assets/fonts/arcade.ttf");
+		font.loadFromFile("Sprites/ARCADE_N.TTF");
 		titleText.setFont(font);
 		titleText.setString("METAL SLUG");
 		titleText.setCharacterSize(68);
