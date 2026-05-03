@@ -182,9 +182,10 @@ private:
 	EntityManager* entityManager;
 	LevelManager* levelManager;
 	Music music;
+	int mode;
 
 public:
-	PlayState() {
+	PlayState(int m): mode(m) {
 		bgTexture.loadFromFile("Sprites/level1Biome1.png");
 		music.openFromFile("Sprites/themeSong1.ogg");
 		music.play();
@@ -308,17 +309,17 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 		if (selection == 3)
 			window.close();
 		if (selection == 0) {
-			manager->setState(new PlayState());
+			manager->setState(new PlayState(0));
 			return;
 		}
 
 		if (selection == 1) {
-			manager->setState(new PlayState());
+			manager->setState(new PlayState(1));
 			return;
 		}
 
 		if (selection == 2) {
-			manager->setState(new PlayState());
+			manager->setState(new PlayState(2));
 		}
 
 
