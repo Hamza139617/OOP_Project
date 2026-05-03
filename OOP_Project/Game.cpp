@@ -9,6 +9,13 @@ void Menu::moveButton() {
 	selectionButton.setPosition(MENU_X, newY);
 }
 
+const float Menu::COOLDOWN = 0.18;
+const float Menu::MENU_X = 310.0;
+const float Menu::MENU_START_Y = 310.0;
+const float Menu::OBJECT_SPACING = 72.0;
+const float Menu::BUTTONW = 380.0;
+const float Menu::BUTTONH = 58.0;
+
 void Menu::updateColors() {
 	for (int i = 0; i < MENU_COUNT; i++) {
 

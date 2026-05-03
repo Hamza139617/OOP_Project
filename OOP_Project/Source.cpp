@@ -5,6 +5,7 @@ using namespace std;
 // Prefer explicit sf:: prefixes.
 #include "Entity.h"
 #include "Enemy.h"
+#include "LevelManager.h"
 #include "Soldier.h"
 #include "Game.h"
 

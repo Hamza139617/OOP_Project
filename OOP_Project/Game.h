@@ -1,6 +1,8 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
+#include "Entity.h"
+#include "LevelManager.h"
 using namespace sf;
 
 class GameStateManager;
@@ -89,12 +91,7 @@ public:
 
 };
 
-const float Menu::COOLDOWN = 0.18;
-const float Menu::MENU_X = 310.0;
-const float Menu::MENU_START_Y = 310.0;
-const float Menu::OBJECT_SPACING = 72.0;
-const float Menu::BUTTONW = 380.0;
-const float Menu::BUTTONH = 58.0;
+
 
 
 
@@ -132,7 +129,7 @@ private:
 
 
 public:
-	GameStateManager(): currentState(nullptr) {}
+	GameStateManager();
 
 	void setState(GameState* newState);
 

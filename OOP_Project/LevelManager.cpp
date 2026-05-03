@@ -30,6 +30,7 @@ char Level::getBlock(int col, int row)const
 }
 
 
+
 int Level::getBiomeAt(int col)const
 {
 	if (col < aerialEnd)return BIOME_AERIAL;
@@ -240,5 +241,7 @@ bool LevelManager::loadLvl(int indx)
 }
 
 
+void LevelManager::unloadLvl() {
 
+}
 
