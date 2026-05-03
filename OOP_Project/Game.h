@@ -36,8 +36,9 @@ class Menu : public GameState {
 
 private:
 	GameStateManager* manager;
+	Music music;
 
-	static const int MENU_COUNT = 4;
+	static const int MENU_COUNT = 5;
 
 	sf::Font font;
 	sf::Text titleText;
@@ -87,6 +88,9 @@ public:
 		titleText.setFillColor(sf::Color(255, 188, 0));
 		titleText.setPosition(148.0, 90.0);
 
+		music.openFromFile("Sprites/Mainmenu.ogg");
+		music.play();
+
 		strickeForceText.setFont(font);
 		strickeForceText.setString("PERGERINE FALCON STRICKE FORCE");
 		strickeForceText.setCharacterSize(11);
@@ -105,6 +109,7 @@ public:
 			"SURVIVAL MODE",
 			"CAMPAIGN MODE",
 			"SELF PLAY",
+			"LEADERBOARD",
 			"EXIT"
 		};
 
@@ -126,7 +131,7 @@ public:
 		pressEnter.setString("PRESS ENTER TO SELECT");
 		pressEnter.setCharacterSize(13);
 		pressEnter.setFillColor(sf::Color(255, 188, 0));
-		pressEnter.setPosition(282.0, 628.0);
+		pressEnter.setPosition(282.0, 675.0);
 
 		inputClock.restart();
 		blinkClock.restart();
@@ -148,6 +153,9 @@ public:
 			showEnter = !showEnter;
 			blinkClock.restart();
 		}
+
+		music.setLoop(true);
+
 	}
 
 	void render(sf::RenderWindow& window) {
