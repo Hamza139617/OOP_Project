@@ -184,7 +184,8 @@ const float Menu::BUTTONH = 58.0;
 
 
 
-class PlayState : public GameState {
+class PlayState : public GameState { // Inherits from game state 
+	// it will represent the mode 
 
 private:
 	EntityManager* entityManager;
@@ -259,7 +260,7 @@ public:
 
 
 class GameStateManager {
-
+	 // manages the game state 
 
 
 private:
@@ -294,7 +295,7 @@ public:
 
 };
 
-void Menu::handleInput(sf::RenderWindow& window, float dt) {
+void Menu::handleInput(sf::RenderWindow& window, float dt) {  
 
 	if (inputClock.getElapsedTime().asSeconds() < COOLDOWN)return;
 
@@ -314,7 +315,15 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 	}
 
 	if (sf::Keyboard::isKeyPressed(sf::Keyboard::Return)) {
-		if (selection == 3)
+
+		/*
+		over here 0 represents survival mode 
+		1 represents campaign mode
+		2 represents self play mode
+		3 represents the leaderboards
+		*/
+
+		if (selection == 3) 
 			window.close();
 		if (selection == 0) {
 			manager->setState(new PlayState(0));
@@ -340,7 +349,7 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 
 
 
-class Game {
+class Game {  // this representsthe wole gme 
 
 private:
 	GameStateManager stateManager;
@@ -369,7 +378,7 @@ public:
 			window.clear(sf::Color(8, 8, 18));
 
 			stateManager.render(window);
-			window.display();
+			window.display();  // usd for the purpose of deplaying 
 		}
 
 	
