@@ -36,6 +36,10 @@ protected:
 	bool power;
 	int powerMaxTime;
 	int powerTime;
+	float velocityX;
+	float velocityY;
+	bool isJumping;
+	float speed;
 
 
 public:
@@ -50,8 +54,18 @@ private:
 
 public:
 	Marco() {
-		bodyIdleTexture.loadFromFile("Sprites\gun\idle.png");
-		legIdleTexture.loadFromFile("Sprites\leg\idle.png");
+
+		// protected data members initialization
+		type = 1;
+		power = false;
+		powerMaxTime = 10;
+		powerTime = 0;
+		isJumping = false;
+		speed = 5.0f;
+
+
+		bodyIdleTexture.loadFromFile("Sprites/gun/idle.png");
+		legIdleTexture.loadFromFile("Sprites/leg/idle.png");
 
 		imageWidth = 29.0;
 		imageHeight = 28.0;
@@ -70,10 +84,28 @@ public:
 	}
 
 	void handleInput(RenderWindow& window, float dt) {
+		velocityX = 0.0f;
+
+		if (Keyboard::isKeyPressed(Keyboard::Right))
+			velocityX = speed;
+
+		if (Keyboard::isKeyPressed(Keyboard::Left))
+			velocityX = -speed;
+		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping)
+			velocityY = -400.0f;
+		
+
 
 	}
 
 	void update(float dt) {
+
+		x += velocityX * dt;
+		y += velocityY * dt;
+
+		bodyIdleSprite.setPosition(x, y);
+		legIdleSprite.setPosition(x, y + imageHeight );
+
 
 	}
 
