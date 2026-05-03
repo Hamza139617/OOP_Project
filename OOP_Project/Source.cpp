@@ -1,7 +1,8 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
 using namespace std;
-using namespace sf;
+// Avoid importing the entire SFML namespace because it can clash with common type names (e.g., Rect).
+// Prefer explicit sf:: prefixes.
 #include "Entity.h"
 #include "Game.h"
 
