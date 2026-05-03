@@ -1,22 +1,21 @@
 #pragma once
 
 class GameStateManager;
-class Survival;
-class Campaign;
-class SelfPlay;
 
-class PlayState {
-
-private:
-
-
-
-public:
-
-
-};
 
 class GameState {
+
+protected:
+	Texture bgTexture;
+	Sprite bgA;
+	Sprite bgB;
+
+	float scrollSpeed;
+	float stripWidth;
+	float stripHeight;
+	float stripY;
+
+
 
 public:
 	virtual void handleInput(sf::RenderWindow& window, float dt) = 0;
@@ -177,23 +176,20 @@ const float Menu::BUTTONH = 58.0;
 
 
 
-class Survival : public GameState {
-private:
-	Texture bgTexture;
-	Sprite bgA;
-	Sprite bgB;
+class PlayState : public GameState {
 
-	float scrollSpeed;
-	float stripWidth;
-	float stripHeight;
-	float stripY;
-	
+private:
+	EntityManager* entityManager;
+	LevelManager* levelManager;
+	Music music;
 
 public:
-	Survival() {
+	PlayState() {
 		bgTexture.loadFromFile("Sprites/level1Biome1.png");
+		music.openFromFile("Sprites/themeSong1.ogg");
+		music.play();
 
-		stripWidth = 740.0;//540.0
+		stripWidth = 740.0;
 		stripHeight = 360.0;
 		stripY = 46.0f;
 
@@ -201,6 +197,7 @@ public:
 
 		bgA.setTexture(bgTexture);
 		bgB.setTexture(bgTexture);
+		
 
 		bgA.setTextureRect(IntRect(40, stripY, stripWidth, stripHeight));
 		bgB.setTextureRect(IntRect(40, stripY, stripWidth, stripHeight));
@@ -236,9 +233,10 @@ public:
 			bgB.setPosition(bgA.getPosition().x + scaledWidth, 0.0);
 		}
 
+		music.setLoop(true);
 
 	}
-	
+
 
 	void render(RenderWindow& window) {
 
@@ -251,77 +249,9 @@ public:
 };
 
 
-
-class Campaign : public GameState {
-private:
-	Texture bgTexture;
-	Sprite bgSprite;
-
-
-public:
-	Campaign() {
-		bgTexture.loadFromFile("Sprites/mainMenu.jpg");
-		bgSprite.setTexture(bgTexture);
-		bgSprite.setScale(
-			1000.0f / bgTexture.getSize().x,
-			700.0f / bgTexture.getSize().y
-		);
-	}
-
-	void handleInput(RenderWindow& window, float dt) {
-
-	}
-
-	void update(float dt) {
-
-	}
-
-
-	void render(RenderWindow& window) {
-
-		window.draw(bgSprite);
-
-	}
-
-
-};
-
-
-class SelfPlay : public GameState {
-private:
-	Texture bgTexture;
-	Sprite bgSprite;
-
-
-public:
-	SelfPlay() {
-		bgTexture.loadFromFile("Sprites/mainMenu.jpg");
-		bgSprite.setTexture(bgTexture);
-		bgSprite.setScale(
-			1000.0f / bgTexture.getSize().x,
-			700.0f / bgTexture.getSize().y
-		);
-	}
-
-	void handleInput(RenderWindow& window, float dt) {
-
-	}
-
-	void update(float dt) {
-
-	}
-
-
-	void render(RenderWindow& window) {
-
-		window.draw(bgSprite);
-
-	}
-
-
-};
-
 class GameStateManager {
+
+
 
 private:
 	GameState* currentState;
@@ -378,8 +308,17 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 		if (selection == 3)
 			window.close();
 		if (selection == 0) {
-			manager->setState(new Survival());
+			manager->setState(new PlayState());
 			return;
+		}
+
+		if (selection == 1) {
+			manager->setState(new PlayState());
+			return;
+		}
+
+		if (selection == 2) {
+			manager->setState(new PlayState());
 		}
 
 

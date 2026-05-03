@@ -2,6 +2,7 @@
 #include <SFML/Audio.hpp>
 using namespace std;
 using namespace sf;
+#include "Entity.h"
 #include "Game.h"
 
 
