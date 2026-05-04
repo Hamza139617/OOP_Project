@@ -1,7 +1,7 @@
 #pragma once
 
-const int SCREEN_X = 1280;
-const int SCREEN_Y = 720;
+const int SCREEN_W = 1280;
+const int SCREEN_H = 720;
 const int BLOCK_SIZE = 16;
 
 const int BLOCK_AIR = 0;
@@ -42,3 +42,5 @@ const int SURVIVAL = 0;
 const int CAMPAIGN = 1;
 
 const int BASE_HP = 100;
+
+const int CHUNK_W = 64;
