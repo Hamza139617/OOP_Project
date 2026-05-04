@@ -47,6 +47,12 @@ private:
     Music music;
 
 	static const int MENU_COUNT = 5;
+	static const float COOLDOWN;
+	static const float MENU_X;
+	static const float MENU_START_Y;
+	static const float OBJECT_SPACING;
+	static const float BUTTONW;
+	static const float BUTTONH;
 
 	Font font;
 	Text titleText;
@@ -61,13 +67,7 @@ private:
 	int selection;
 
 	Clock inputClock;
-    inline static constexpr float COOLDOWN = 0.18f;
-
-	inline static constexpr float MENU_X = 310.0f;
-	inline static constexpr float MENU_START_Y = 310.0f;
-	inline static constexpr float OBJECT_SPACING = 72.0f;
-	inline static constexpr float BUTTONW = 380.0f;
-	inline static constexpr float BUTTONH = 58.0f;
+   
 
 
 	void moveButton();
