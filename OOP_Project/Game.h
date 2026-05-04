@@ -1,7 +1,9 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
-using namespace sf;
+
+class EntityManager;
+class LevelManager;
 
 class GameStateManager;
 
@@ -9,9 +11,9 @@ class GameStateManager;
 class GameState {
 
 protected:
-	Texture bgTexture;
-	Sprite bgA;
-	Sprite bgB;
+  sf::Texture bgTexture;
+	sf::Sprite bgA;
+	sf::Sprite bgB;
 
 	float scrollSpeed;
 	float stripWidth;
@@ -39,7 +41,7 @@ class Menu : public GameState {
 
 private:
 	GameStateManager* manager;
-	Music music;
+    sf::Music music;
 
 	static const int MENU_COUNT = 5;
 
@@ -56,13 +58,13 @@ private:
 	int selection;
 
 	sf::Clock inputClock;
-	static const float COOLDOWN;
+    inline static constexpr float COOLDOWN = 0.18f;
 
-	static const float MENU_X;
-	static const float MENU_START_Y;
-	static const float OBJECT_SPACING;
-	static const float BUTTONW;
-	static const float BUTTONH;
+	inline static constexpr float MENU_X = 310.0f;
+	inline static constexpr float MENU_START_Y = 310.0f;
+	inline static constexpr float OBJECT_SPACING = 72.0f;
+	inline static constexpr float BUTTONW = 380.0f;
+	inline static constexpr float BUTTONH = 58.0f;
 
 
 	void moveButton();
@@ -76,25 +78,18 @@ public:
 	~Menu();
 
 
-	void handleInput(sf::RenderWindow& window, float dt); 
+  void handleInput(sf::RenderWindow& window, float dt) override;
 
 	//
 
-	void update(float dt);
+  void update(float dt) override;
 
-	void render(sf::RenderWindow& window);
+  void render(sf::RenderWindow& window) override;
 
 	
 
 
 };
-
-const float Menu::COOLDOWN = 0.18;
-const float Menu::MENU_X = 310.0;
-const float Menu::MENU_START_Y = 310.0;
-const float Menu::OBJECT_SPACING = 72.0;
-const float Menu::BUTTONW = 380.0;
-const float Menu::BUTTONH = 58.0;
 
 
 
@@ -104,18 +99,18 @@ class PlayState : public GameState { // Inherits from game state
 private:
 	EntityManager* entityManager;
 	LevelManager* levelManager;
-	Music music;
+    sf::Music music;
 	int mode;
 
 public:
 	PlayState(int m);
 
-	void handleInput(RenderWindow& window, float dt);
+   void handleInput(sf::RenderWindow& window, float dt) override;
 
-	void update(float dt);
+  void update(float dt) override;
 
 
-	void render(RenderWindow& window);
+  void render(sf::RenderWindow& window) override;
 
 
 };

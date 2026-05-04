@@ -12,7 +12,12 @@ void Level::allocate(int w, int h)
 		map[i] = new char[w];
 		for (int j = 0; j < w; j++) map[i][j] = BLOCK_AIR;
 	}
+}
 
+void LevelManager::unloadLvl()
+{
+	currentLvl = nullptr;
+	currentLvlIdx = -1;
 }
 
 void Level::freeMap()
@@ -237,6 +242,9 @@ bool LevelManager::loadLvl(int indx)
 	lvl.seaLvl = LEVEL_H - 12;
 
 	//to be continued...
+   currentLvl = &lvl;
+	currentLvlIdx = indx;
+	return true;
 }
 
 

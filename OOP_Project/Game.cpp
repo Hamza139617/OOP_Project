@@ -1,7 +1,4 @@
 #include "Game.h"
-using namespace sf;
-
-class GameStateManager;
 
 
 void Menu::moveButton() {
@@ -173,8 +170,8 @@ PlayState::PlayState(int m): mode(m) {
 	bgB.setTexture(bgTexture);
 
 
-	bgA.setTextureRect(IntRect(40, stripY, stripWidth, stripHeight));
-	bgB.setTextureRect(IntRect(40, stripY, stripWidth, stripHeight));
+   bgA.setTextureRect(sf::IntRect(40, (int)stripY, (int)stripWidth, (int)stripHeight));
+	bgB.setTextureRect(sf::IntRect(40, (int)stripY, (int)stripWidth, (int)stripHeight));
 
 	float scaleY = 900.0 / stripHeight;
 	float scaleX = scaleY;
@@ -188,7 +185,7 @@ PlayState::PlayState(int m): mode(m) {
 
 }
 
-void PlayState::handleInput(RenderWindow& window, float dt) {
+void PlayState::handleInput(sf::RenderWindow& window, float dt) {
 
 }
 
@@ -211,15 +208,11 @@ void PlayState::update(float dt) {
 
 }
 
-void PlayState::render(RenderWindow& window) {
+void PlayState::render(sf::RenderWindow& window) {
 	window.draw(bgA);
 	window.draw(bgB);
 }
 
-
-GameStateManager::GameStateManager() : currentState(nullptr) {
-
-}
 
 void GameStateManager::setState(GameState* newState) {
 	delete currentState;
