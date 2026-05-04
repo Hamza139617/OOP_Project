@@ -241,9 +241,21 @@ bool LevelManager::loadLvl(int indx)
 	lvl.aerialEnd = LEVEL_W / 3;
 	lvl.plainsEnd = (LEVEL_W * 2) / 3;
 	lvl.seaLvl = LEVEL_H - 12;
-
-	//to be continued...
-   currentLvl = &lvl;
-	currentLvlIdx = indx;
-	return true;
+	for (int i = 0; i < LEVEL_W; i++)
+	{
+		lvl.setBlock(i, LEVEL_H - 1, BLOCK_INDESTRUCTIBLE);
+	}
+	for (int i = 0; i < LEVEL_W; i++)
+	{
+		int biome = lvl.getBiomeAt(i);
+		int gy;
+		if (biome == BIOME_AERIAL)
+			gy = 5 + (int)8 * sin(i * 0.15);
+		else if (biome == BIOME_PLAINS)
+			gy = 26 + (int)4 * sin(i * 0.08);
+		else
+			gy = lvl.seaLvl + 3;
+		if (gy < 2)gy = 2;
+		fillColumn(&lvl, i, gy, lvl.seaLvl);
+	}
 }
