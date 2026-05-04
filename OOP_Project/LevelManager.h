@@ -130,7 +130,7 @@ public:
 	void init(int gameMode, int seed);
 	bool loadLvl(int idx);
 	void unloadLvl();
-	void update();
+	void update(float);
 	void render();
 	void scrollCamera(int dx, int dy);
 	void generateCompaignPart(int pX);
@@ -148,5 +148,4 @@ public:
 	bool isDestructible(int col, int row)const;
 	bool isCampaignDone()const;
 };
-
 

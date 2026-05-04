@@ -1,8 +1,48 @@
 #include"LevelManager.h"
 #include<cstdio>
-#include<cmath>
+#include"Renderer.h"
 #include"Constants.h"
 #include<iostream>
+
+double floor(double x)
+{
+	int intPart = (int)x;
+	if (x < 0 && x != intPart)return intPart - 1;
+	return intPart;
+}
+
+long int factorial(int n)
+{
+	long int fact = 1;
+	for (int i = 1; i <= n; i++)
+	{
+		fact *= i;
+	}
+	return fact;
+}
+
+double pow(double x, int n)
+{
+	double res = 1;
+	for (int i = 1; i <= n; i++)
+	{
+		res *= x;
+	}
+	return res;
+}
+
+double sin(double x)
+{
+	double res = 0;
+	int s = 1;
+	for (int i = 1; i <= 9; i+=2)
+	{
+		res += s * (pow(x, i) / factorial(i));
+		s *= -1;
+	}
+	return res;
+}
+
 void Level::allocate(int w, int h)
 {
 	width = w; height = h;
@@ -14,11 +54,11 @@ void Level::allocate(int w, int h)
 	}
 }
 
-void LevelManager::unloadLvl()
+bool  Level::isBottomRow(int row)const
 {
-	currentLvl = nullptr;
-	currentLvlIdx = -1;
+	return row == height - 1;
 }
+
 
 void Level::freeMap()
 {
@@ -28,13 +68,12 @@ void Level::freeMap()
 	delete[] map;
 	map = nullptr;
 }
+
 char Level::getBlock(int col, int row)const
 {
 	if (col < 0 || col >= width || row < 0 || row >= height)return BLOCK_AIR;
 	return map[row][col];
 }
-
-
 
 int Level::getBiomeAt(int col)const
 {
@@ -49,8 +88,10 @@ void Level::setBlock(int col, int row, char val)
 	{
 		return;
 	}
+	if (map[row][col] == BLOCK_INDESTRUCTIBLE)return;
 	map[row][col] = val;
 }
+
 PerlinNoise::PerlinNoise(int seed) :seed(seed)
 {
 	initPermutation();
@@ -98,12 +139,13 @@ double PerlinNoise::grad(int hash, double x, double y, double z)const
 
 double PerlinNoise::noise(double x, double y, double z)const
 {
-	int cX = (int)x % 255;
-	int cY = (int)y % 255;
-	int cZ = (int)z % 255;
-	x -= (int)x;
-	y -= (int)y;
-	z -= (int)z;
+	int cX = (int)floor(x) % 255;
+	int cY = (int)floor(y) % 255;
+	int cZ = (int)floor(z) % 255;
+
+	x -= floor(x);
+	y -= floor(y);
+	z -= floor(z);
 
 	double u = fade(x);
 	double v = fade(y);
@@ -152,21 +194,21 @@ float AmplifiedProfile::getHeight(const PerlinNoise& noise, float x)const
 	double n = fractalNoise(noise, x * 0.005, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
 	n = pow(n, 0.6);
-	return 3 + n * 44;
+	return (float)(3 + n * 44);
 }
 
 float FlatProfile::getHeight(const PerlinNoise& noise, float x)const
 {
 	double n = fractalNoise(noise, x * 0.003, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
-	return 25 + n * 13;
+	return (float)(25 + n * 13);
 }
 
 float NormalProfile::getHeight(const PerlinNoise& noise, float x)const
 {
 	double n = fractalNoise(noise, x * 0.004, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
-	return 10 + n * 40;
+	return (float)(10 + n * 40);
 }
 int AmplifiedProfile::getOctaves()const
 {
@@ -195,17 +237,14 @@ PerlinNoiseProfile* LvlProfileMaker::createProfile(int type)
 	{
 	case AMPLIFIED: return new AmplifiedProfile();
 	case FLAT:return new FlatProfile();
-	case NORMAL:return new NormalProfile();
-	default:
-		std::cout << "Unknown profile, defaulting to normal" << std::endl;
-		return new NormalProfile();
-	}
+	default:return new NormalProfile();
 }
 
-LevelManager::LevelManager() :currentLvl(nullptr), currentLvlIdx(-1), gameMode(SURVIVAL),
-cameraX(0), cameraY(0), noise(nullptr ), profile(nullptr), raining(false), rainTimer(60), rainDur(0), rainInterval(0),
-craterCount(0) 
+	LevelManager::LevelManager(): currentLvl(nullptr), currentLvlIdx(-1), gameMode(SURVIVAL),
+	cameraX(0), cameraY(0), noise(nullptr), profile(nullptr), raining(false), rainTimer(60), rainDur(0), rainInterval(60),
+	craterCount(0), scrollX(0), scrollY(0), screenX(0), screenY(0)
 {
+
 	for (int i = 0; i < MAX_LEVELS; i++)
 	{
 		lvls[i].map = nullptr;
@@ -243,19 +282,166 @@ bool LevelManager::loadLvl(int indx)
 	lvl.seaLvl = LEVEL_H - 12;
 	for (int i = 0; i < LEVEL_W; i++)
 	{
-		lvl.setBlock(i, LEVEL_H - 1, BLOCK_INDESTRUCTIBLE);
+		lvl.map[LEVEL_H - 1][i] = BLOCK_INDESTRUCTIBLE;
 	}
 	for (int i = 0; i < LEVEL_W; i++)
 	{
 		int biome = lvl.getBiomeAt(i);
 		int gy;
 		if (biome == BIOME_AERIAL)
-			gy = 5 + (int)8 * sin(i * 0.15);
+			gy = 5 + (int)(8 * sin(i * 0.15));
 		else if (biome == BIOME_PLAINS)
-			gy = 26 + (int)4 * sin(i * 0.08);
+			gy = 26 + (int)(4 * sin(i * 0.08));
 		else
 			gy = lvl.seaLvl + 3;
+		if (gy < 2) gy = 2;
+		fillColumn(&lvl, i, gy, lvl.seaLvl);
+	}
+	switch (indx)
+	{
+	case 0:
+		lvl.infantryBatches = 2;
+		lvl.aerialBatches = 1;
+		lvl.undeadBatches = 2;
+		lvl.alienBatches = 1;
+		lvl.taraBatches = 2;
+		lvl.bradleyCount = 0;
+		lvl.subCount = 1;
+		lvl.powPerBiome = 1;
+		lvl.isBossLvl = false;
+		break;
+	case 1:
+		lvl.infantryBatches = 3;
+		lvl.aerialBatches = 2;
+		lvl.undeadBatches = 3;
+		lvl.alienBatches = 2;
+		lvl.taraBatches = 3;
+		lvl.bradleyCount = 2;
+		lvl.subCount = 1;
+		lvl.powPerBiome = 2;
+		lvl.isBossLvl = false;
+		break;
+	case 2:
+		lvl.infantryBatches = 3;
+		lvl.aerialBatches = 3;
+		lvl.undeadBatches = 4;
+		lvl.alienBatches = 3;
+		lvl.taraBatches = 3;
+		lvl.bradleyCount = 2;
+		lvl.subCount = 2;
+		lvl.powPerBiome = 2;
+		lvl.isBossLvl = false;
+		break;
+	case 3:
+		lvl.infantryBatches = 0;
+
+		lvl.isBossLvl = true;
+		break;
+	}
+	currentLvl = &lvl;
+	currentLvlIdx = indx;
+	return true;
+}
+
+void LevelManager::unloadLvl()
+{
+	if (currentLvl)
+	{
+		currentLvl->freeMap();
+		currentLvl = nullptr;
+		currentLvlIdx = -1;
+	}
+}
+
+void LevelManager::fillColumn(Level* lvl, int col, int groundY, int seaY)
+{
+	for (int i = 0; i < lvl->height - 1; i++)
+	{
+		char b = BLOCK_AIR;
+		if (i >= groundY)
+			b = BLOCK_SOLID;
+		if (lvl->getBiomeAt(col) == BIOME_AQUATIC && i >= seaY && i < groundY)
+			b = BLOCK_WATER;
+		lvl->map[i][col] = b;
+	}
+}
+
+
+void LevelManager::update(float t)
+{
+	if (raining)handleRain(t);
+	else
+	{
+		rainTimer -= t;
+		if (rainTimer <= 0.0f)triggerRain();
+	}
+}
+
+void LevelManager::scrollCamera(int x, int y)
+{
+	cameraX += x;
+	cameraY += y;
+	if (cameraX < 0)cameraX = 0;
+	if (cameraY < 0)cameraY = 0;
+	if (currentLvl)
+	{
+		if (cameraX > currentLvl->width * BLOCK_SIZE - SCREEN_W)
+			cameraX = currentLvl->width * BLOCK_SIZE - SCREEN_W;
+		if (cameraY > currentLvl->height * BLOCK_SIZE - SCREEN_H)
+			cameraY = currentLvl->height * BLOCK_SIZE - SCREEN_H;
+	}
+}
+
+void LevelManager::generateCompaignPart(int px)
+{
+	if (!currentLvl)return;
+	int start = px * CHUNK_W;
+	int end = start + CHUNK_W;
+	for (int i = start; i < end && i < currentLvl->width; i++)
+	{
+		int gy = (int)fractalHeight((float)i);
 		if (gy < 2)gy = 2;
-		//fillColumn(&lvl, i, gy, lvl.seaLvl);
+		if (gy > currentLvl->height - 3)gy = currentLvl->height - 3;
+		fillColumn(currentLvl, i, gy, currentLvl->seaLvl);
+	}
+}
+
+void LevelManager::render()
+{
+	if (!currentLvl)return;
+	int camCenCol = (cameraX + SCREEN_W / 2) / BLOCK_SIZE;
+	int biome = currentLvl->getBiomeAt(camCenCol);
+	if (biome == BIOME_AERIAL) Renderer::drawBackground(TEX_BG_SKY);
+	else if (biome == BIOME_PLAINS)Renderer::drawBackground(TEX_BG_PLAINS);
+	else Renderer::drawBackground(TEX_BG_OCEAN);
+
+	int startCol = cameraX / BLOCK_SIZE;
+	int startRow = cameraY / BLOCK_SIZE;
+	int endRow = startRow + (SCREEN_H / BLOCK_SIZE) + 2;
+	int endCol = startCol + (SCREEN_W / BLOCK_SIZE) + 2;
+	if (startCol < 0)startCol = 0;
+	if (startRow < 0)startRow = 0;
+	if (endCol >= currentLvl->width)endCol = currentLvl->width - 1;
+	if (endRow >= currentLvl->height)endRow = currentLvl->height - 1;
+
+	for (int i = startCol; i < endCol; i++)
+	{
+		for (int j = startRow; j < endRow; j++)
+		{
+			char block = currentLvl->getBlock(i, j);
+			if (block == BLOCK_AIR)continue;
+			int screenX = i * BLOCK_SIZE - cameraX;
+			int screenY = j * BLOCK_SIZE - cameraY;
+
+			int texture;
+			if (block == BLOCK_SOLID)texture = TEX_SOLID;
+			else if (block == BLOCK_WATER)texture = TEX_WATER;
+			else if (block == BLOCK_INDESTRUCTIBLE)texture = TEX_INDESTRUCTIBLE;
+			else texture = TEX_SOLID;
+
+			Renderer::drawTile(texture, screenX, screenY);
+
+		}
+
 	}
 }
