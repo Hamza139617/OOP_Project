@@ -1,6 +1,9 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
+#include "Entity.h"
+#include "LevelManager.h"
+using namespace sf;
 
 class EntityManager;
 class LevelManager;
@@ -11,9 +14,9 @@ class GameStateManager;
 class GameState {
 
 protected:
-  sf::Texture bgTexture;
-	sf::Sprite bgA;
-	sf::Sprite bgB;
+ Texture bgTexture;
+	Sprite bgA;
+	Sprite bgB;
 
 	float scrollSpeed;
 	float stripWidth;
@@ -41,23 +44,23 @@ class Menu : public GameState {
 
 private:
 	GameStateManager* manager;
-    sf::Music music;
+    Music music;
 
 	static const int MENU_COUNT = 5;
 
-	sf::Font font;
-	sf::Text titleText;
-	sf::Text strickeForceText;
-	sf::Text* menuObjects;
-	sf::RectangleShape selectionButton;
-	sf::RectangleShape titleUnderline;
-	sf::Text pressEnter;
-	sf::Clock blinkClock;
+	Font font;
+	Text titleText;
+	Text strickeForceText;
+	Text* menuObjects;
+	RectangleShape selectionButton;
+	RectangleShape titleUnderline;
+	Text pressEnter;
+	Clock blinkClock;
 	bool showEnter;
 
 	int selection;
 
-	sf::Clock inputClock;
+	Clock inputClock;
     inline static constexpr float COOLDOWN = 0.18f;
 
 	inline static constexpr float MENU_X = 310.0f;
@@ -78,18 +81,20 @@ public:
 	~Menu();
 
 
-  void handleInput(sf::RenderWindow& window, float dt) override;
+  void handleInput(RenderWindow& window, float dt) override;
 
 	//
 
   void update(float dt) override;
 
-  void render(sf::RenderWindow& window) override;
+  void render(RenderWindow& window) override;
 
 	
 
 
 };
+
+
 
 
 
@@ -99,18 +104,18 @@ class PlayState : public GameState { // Inherits from game state
 private:
 	EntityManager* entityManager;
 	LevelManager* levelManager;
-    sf::Music music;
+    Music music;
 	int mode;
 
 public:
 	PlayState(int m);
 
-   void handleInput(sf::RenderWindow& window, float dt) override;
+   void handleInput(RenderWindow& window, float dt) override;
 
   void update(float dt) override;
 
 
-  void render(sf::RenderWindow& window) override;
+  void render(RenderWindow& window) override;
 
 
 };
@@ -127,15 +132,15 @@ private:
 
 
 public:
-	GameStateManager(): currentState(nullptr) {}
+	GameStateManager();
 
 	void setState(GameState* newState);
 
-	void handleInput(sf::RenderWindow& window, float dt);
+	void handleInput(RenderWindow& window, float dt);
 
 	void update(float dt);
 
-	void render(sf::RenderWindow& window);
+	void render(RenderWindow& window);
 
 	~GameStateManager();
 
@@ -147,8 +152,8 @@ class Game {  // this representsthe wole gme
 
 private:
 	GameStateManager stateManager;
-	sf::RenderWindow window;
-	sf::Clock clock;
+	RenderWindow window;
+	Clock clock;
 
 public:
 	Game();

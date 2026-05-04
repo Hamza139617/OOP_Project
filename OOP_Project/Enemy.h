@@ -1,6 +1,9 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
+#include "Entity.h"
+
+using namespace sf;
 
 #include "Entity.h"
 
