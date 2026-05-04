@@ -244,6 +244,10 @@ GameStateManager::~GameStateManager() {
 	delete currentState;
 }
 
+GameStateManager::GameStateManager() : currentState(nullptr) {
+
+}
+
 Game::Game() :window(sf::VideoMode(1000, 700), "Metal Slug") {
 	window.setFramerateLimit(60);
 	stateManager.setState(new Menu(&stateManager));
