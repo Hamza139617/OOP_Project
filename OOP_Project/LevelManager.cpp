@@ -256,6 +256,6 @@ bool LevelManager::loadLvl(int indx)
 		else
 			gy = lvl.seaLvl + 3;
 		if (gy < 2)gy = 2;
-		fillColumn(&lvl, i, gy, lvl.seaLvl);
+		//fillColumn(&lvl, i, gy, lvl.seaLvl);
 	}
 }
