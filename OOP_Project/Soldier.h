@@ -94,7 +94,7 @@ public:
 		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping)
 			velocityY = -400.0f;
 		
-
+		// it iss forthe movement part
 
 	}
 
