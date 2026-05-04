@@ -247,9 +247,3 @@ bool LevelManager::loadLvl(int indx)
 	currentLvlIdx = indx;
 	return true;
 }
-
-
-void LevelManager::unloadLvl() {
-
-}
-
