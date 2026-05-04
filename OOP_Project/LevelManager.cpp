@@ -250,12 +250,27 @@ bool LevelManager::loadLvl(int indx)
 		int biome = lvl.getBiomeAt(i);
 		int gy;
 		if (biome == BIOME_AERIAL)
-			gy = 5 + (int)8 * sin(i * 0.15);
+			gy = 5 + (int)(8 * sin(i * 0.15));
 		else if (biome == BIOME_PLAINS)
-			gy = 26 + (int)4 * sin(i * 0.08);
+			gy = 26 + (int)(4 * sin(i * 0.08));
 		else
 			gy = lvl.seaLvl + 3;
 		if (gy < 2)gy = 2;
 		//fillColumn(&lvl, i, gy, lvl.seaLvl);
+		switch (indx)
+		{
+		case 0:
+			lvl.infantryBatches = 2;
+			lvl.aerialBatches = 1;
+			lvl.undeadBatches = 2;
+			lvl.alienBatches = 1;
+			lvl.taraBatches = 2;
+			lvl.bradleyCount = 0;
+			lvl.subCount = 1;
+			lvl.powPerBiome = 1;
+			lvl.isBossLvl = false;
+			break;
+
+		}
 	}
 }
