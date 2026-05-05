@@ -3,6 +3,7 @@
 #include"Renderer.h"
 #include"Constants.h"
 #include<iostream>
+#include<SFML/Graphics.hpp>
 
 double floor(double x)
 {
@@ -238,11 +239,13 @@ PerlinNoiseProfile* LvlProfileMaker::createProfile(int type)
 	case AMPLIFIED: return new AmplifiedProfile();
 	case FLAT:return new FlatProfile();
 	default:return new NormalProfile();
+
+	}
 }
 
-	LevelManager::LevelManager(): currentLvl(nullptr), currentLvlIdx(-1), gameMode(SURVIVAL),
-	cameraX(0), cameraY(0), noise(nullptr), profile(nullptr), raining(false), rainTimer(60), rainDur(0), rainInterval(60),
-	craterCount(0), scrollX(0), scrollY(0), screenX(0), screenY(0)
+LevelManager::LevelManager(): currentLvl(nullptr), currentLvlIdx(-1), gameMode(SURVIVAL),
+cameraX(0), cameraY(0), noise(nullptr), profile(nullptr), raining(false), rainTimer(60), rainDur(0), rainInterval(60),
+craterCount(0), scrollX(0), scrollY(0), screenX(0), screenY(0)
 {
 
 	for (int i = 0; i < MAX_LEVELS; i++)
@@ -366,7 +369,6 @@ void LevelManager::fillColumn(Level* lvl, int col, int groundY, int seaY)
 	}
 }
 
-
 void LevelManager::update(float t)
 {
 	if (raining)handleRain(t);
@@ -376,6 +378,21 @@ void LevelManager::update(float t)
 		if (rainTimer <= 0.0f)triggerRain();
 	}
 }
+
+float LevelManager::fractalHeight(float x)
+{
+	if (!noise || !profile)return (float)(LEVEL_H / 2);
+	return profile->getHeight(*noise, x);
+}
+
+int LevelManager::generateHeightAt(int col)
+{
+	int r = (int)fractalHeight((float)col);
+	if (r < 2)r = 2;
+	if (r > LEVEL_H - 3)r = LEVEL_H - 3;
+	return r;
+}
+
 
 void LevelManager::scrollCamera(int x, int y)
 {
@@ -413,7 +430,7 @@ void LevelManager::render()
 	int biome = currentLvl->getBiomeAt(camCenCol);
 	if (biome == BIOME_AERIAL) Renderer::drawBackground(TEX_BG_SKY);
 	else if (biome == BIOME_PLAINS)Renderer::drawBackground(TEX_BG_PLAINS);
-	else Renderer::drawBackground(TEX_BG_OCEAN);
+	else Renderer::drawBackground(TEX_BG_OCEANS);
 
 	int startCol = cameraX / BLOCK_SIZE;
 	int startRow = cameraY / BLOCK_SIZE;
@@ -430,8 +447,8 @@ void LevelManager::render()
 		{
 			char block = currentLvl->getBlock(i, j);
 			if (block == BLOCK_AIR)continue;
-			int screenX = i * BLOCK_SIZE - cameraX;
-			int screenY = j * BLOCK_SIZE - cameraY;
+			int sX = i * BLOCK_SIZE - cameraX;
+			int sY = j * BLOCK_SIZE - cameraY;
 
 			int texture;
 			if (block == BLOCK_SOLID)texture = TEX_SOLID;
@@ -439,9 +456,122 @@ void LevelManager::render()
 			else if (block == BLOCK_INDESTRUCTIBLE)texture = TEX_INDESTRUCTIBLE;
 			else texture = TEX_SOLID;
 
-			Renderer::drawTile(texture, screenX, screenY);
+			Renderer::drawTile(texture, sX, sY);
 
 		}
 
 	}
+	if (raining)
+	{
+		Renderer::drawRainOverlay();
+	}
 }
+
+int LevelManager::getBiomeAt(int x)const
+{
+	if (!currentLvl)return BIOME_PLAINS;
+	return currentLvl->getBiomeAt(x/BLOCK_SIZE);
+}
+
+int LevelManager::getBiomeAt(int x, int y)
+{
+	return getBiomeAt(x);
+}
+
+bool LevelManager::isDestructible(int col, int row)const
+{
+	if (!currentLvl)return false;
+	char c = currentLvl->getBlock(col, row);
+	return c == BLOCK_SOLID || c == BLOCK_WATER;
+}
+
+bool LevelManager::isDestructible(int x, int y)
+{
+	return isDestructible(x / BLOCK_SIZE, y / BLOCK_SIZE);
+}
+
+void LevelManager::destroyBlocks(int x, int y, int r)
+{
+	if (!currentLvl)return;
+	for (int i = y - r; i < y + r; i++)
+	{
+		for (int j = x - r; j < x + r; j++)
+		{
+			int dx = i - x;
+			int dy = j - y;
+			if (dx * dx + dy * dy > r * r || !isDestructible(i, j))continue;
+			currentLvl->setBlock(i, j, BLOCK_AIR);
+		}
+	}
+	if (r * 2 <= 3)recordCrater(x - r, y, r * 2, 1);
+}
+
+bool LevelManager::isCampaignDone()const
+{
+	return false;
+}
+
+void LevelManager::applyPerlinNoise(PerlinNoiseProfile* p)
+{
+	delete profile;
+	profile = p;
+}
+
+void LevelManager::triggerRain()
+{
+	rainDur = 10 + (float)(rand() % 30);
+	raining = true;
+	rainTimer = 0;
+
+}
+
+void LevelManager::stopRain()
+{
+	rainTimer = 30 + (float)(rand() % 90);
+	raining = 0;
+
+}
+
+void LevelManager::handleRain(float t)
+{
+	rainTimer += t;
+	if (rainTimer >= rainDur) {
+		stopRain();
+		return;
+	}
+	for (int i = 0; i < craterCount; i++)
+		fillCrater(i, t);
+}
+
+void LevelManager::recordCrater(int x, int y, int w, int d)
+{
+	if (craterCount >= MAX_CRATERS || w > 3 || d < 1)return;
+	
+	
+	
+	Crater& c = craters[craterCount++];
+	c.x = x; c.y = y; c.width = w; c.depth = d;
+	c.exposedTimer = 0;
+	c.filled = false;
+
+}
+
+void LevelManager::fillCrater(int indx, float t)
+{
+	Crater& c = craters[indx];;
+	if (c.filled)return;
+	c.exposedTimer += t;
+	if (c.exposedTimer > 5 && currentLvl)
+	{
+		for (int i = c.x; i < c.width; i++)
+		{
+			for (int j = c.y; j < c.depth; j++)
+			{
+				if (currentLvl->getBlock(i, j) == BLOCK_AIR)
+					currentLvl->setBlock(i, j, BLOCK_WATER);
+			}
+		}
+	}
+	c.filled = true;
+}
+

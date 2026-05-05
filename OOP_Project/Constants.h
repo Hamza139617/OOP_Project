@@ -44,3 +44,16 @@ const int CAMPAIGN = 1;
 const int BASE_HP = 100;
 
 const int CHUNK_W = 64;
+
+const int TEX_SOLID = 0;
+const int TEX_WATER = 1;
+const int TEX_INDESTRUCTIBLE = 2;
+const int TEX_BG_SKY = 3;
+const int TEX_BG_PLAINS = 4;
+const int TEX_BG_OCEANS = 5;
+const int TEX_BAR_GREEN = 6;
+const int TEX_BAR_DARK = 7;
+const int TEX_DMG_LIGHT = 8;
+const int TEX_DMG_HEAVY = 9;
+const int TEX_RAIN_OVERLAY = 10;
+const int TEX_RENDERER_COUNT = 11;
