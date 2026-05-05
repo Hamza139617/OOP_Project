@@ -1,5 +1,6 @@
 #include "Game.h"
-
+#include "Renderer.h"
+#include "Soldier.h"
 
 void Menu::moveButton() {
 	float newY = MENU_START_Y + selection * OBJECT_SPACING;
@@ -163,6 +164,9 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 }
 
 PlayState::PlayState(int m): mode(m) {
+	entityManager = new EntityManager();
+	levelManager = new LevelManager();
+
 	bgTexture.loadFromFile("Sprites/level1Biome1.png");
 	music.openFromFile("Sprites/themeSong1.ogg");
 	music.play();
@@ -190,6 +194,16 @@ PlayState::PlayState(int m): mode(m) {
 	bgA.setPosition(0.0, 0.0);
 	bgB.setPosition(scaledWidth, 0.0);
 
+	//levelManager = new LevelManager();
+	//levelManager->init(mode, 42);
+	//levelManager->loadLvl(0);
+
+	entityManager = new EntityManager();
+	Marco* marco = new Marco();
+
+	marco->setPos(SCREEN_W / 2 + 400, 100);
+	entityManager->add(marco);
+
 }
 
 void PlayState::handleInput(sf::RenderWindow& window, float dt) {
@@ -211,6 +225,10 @@ void PlayState::update(float dt) {
 		bgB.setPosition(bgA.getPosition().x + scaledWidth, 0.0);
 	}
 
+	if (levelManager) levelManager->update(dt);
+	if (entityManager) entityManager->update(dt);
+	
+
 	music.setLoop(true);
 
 }
@@ -218,6 +236,9 @@ void PlayState::update(float dt) {
 void PlayState::render(sf::RenderWindow& window) {
 	window.draw(bgA);
 	window.draw(bgB);
+	if (levelManager) levelManager->render();
+
+	if (entityManager && levelManager) entityManager->render(levelManager->getCamX(), levelManager->getCamY());
 }
 
 
@@ -250,6 +271,7 @@ GameStateManager::GameStateManager() : currentState(nullptr) {
 
 Game::Game() :window(sf::VideoMode(1000, 700), "Metal Slug") {
 	window.setFramerateLimit(60);
+	Renderer::init(&window, "Sprites/blocks/", "Sprites/ARCADE_N.TTF");
 	stateManager.setState(new Menu(&stateManager));
 }
 

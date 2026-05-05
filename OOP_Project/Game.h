@@ -64,6 +64,7 @@ private:
 	Clock blinkClock;
 	bool showEnter;
 
+
 	int selection;
 
 	Clock inputClock;
@@ -98,6 +99,7 @@ public:
 
 
 
+
 class PlayState : public GameState { // Inherits from game state 
 	// it will represent the mode 
 
@@ -116,7 +118,7 @@ public:
 
 
   void render(RenderWindow& window) override;
-
+  ~PlayState() { delete levelManager; }
 
 };
 

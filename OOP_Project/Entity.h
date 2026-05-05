@@ -1,28 +1,24 @@
 #pragma once
 #include"Constants.h"
-class EntityManager
-{
-
-};
-
 
 struct EntityRect
 {
 	int x, y, width, height;
-  bool overlaps(const EntityRect& other)const
+	bool overlaps(const EntityRect& other)const
 	{
 		return x<other.x + other.width && x + width>other.x && y<other.y + other.height && y + height>other.y;
 	}
 };
+
 
 class Entity
 {
 protected:
 	int x, y, width, height, type;
 	float speedX, speedY;
-	bool active,facingRight;
+	bool active, facingRight;
 public:
- Entity() :x(0), y(0), width(16), height(16), type(0), speedX(0.0f), speedY(0.0f), active(true),facingRight(true) {}
+	Entity() :x(0), y(0), width(16), height(16), type(0), speedX(0.0f), speedY(0.0f), active(true), facingRight(true) {}
 	virtual ~Entity() {}
 	virtual void update(float dt) = 0;
 	virtual  void render(int camX, int camY) = 0;
@@ -32,17 +28,18 @@ public:
 	virtual void playerNearby(int indx) {}
 	virtual bool isEnemy()const { return false; }
 	virtual bool isPlayer()const { return false; }
-	virtual bool isVehicle()const { return false;}
+	virtual bool isVehicle()const { return false; }
 	virtual bool isProjectile()const { return false; }
 	virtual bool isBoss()const { return false; }
 
-	int getX()const { return x;}
+	int getX()const { return x; }
 	int getY()const { return y; }
 	int getW()const { return width; }
 	int getH()const { return height; }
 	int getType()const { return type; }
 	bool isActive()const { return active; }
 	bool isFacingRight()const { return facingRight; }
+
 
 	void setActive(bool x)
 	{
@@ -56,6 +53,10 @@ public:
 	{
 		this->x = x; this->y = y;
 	}
+
+	float getSpeedX() const { return speedX; }
+	float getSpeedY() const { return speedY; }
+
 	void setSize(int w, int h)
 	{
 		width = w;
@@ -66,9 +67,9 @@ public:
 	{
 		speedX += x; speedY += y;
 	}
-  EntityRect getBounds()const
+	EntityRect getBounds()const
 	{
-      EntityRect r;
+		EntityRect r;
 		r.x = x; r.y = y; r.width = width; r.height = height;
 		return r;
 	}
@@ -85,6 +86,79 @@ public:
 
 
 };
+
+
+
+class EntityManager
+{
+
+	private:
+		Entity** entities;
+
+		int count;
+		int capacity;
+
+public:
+	EntityManager() {
+		capacity = 64;
+		count = 0;
+		entities = new Entity * [capacity];
+	}
+
+	~EntityManager() {
+		
+		for (int i = 0; i < count; i++) {
+			delete entities[i];
+		}
+
+		delete[] entities;
+
+	}
+
+	void add(Entity* e) {
+		if (count < capacity) {
+
+			entities[count] = e;
+			count++;
+		}
+	}
+
+	void update(float dt) {
+
+		for (int i = 0; i < count; i++) {
+
+			if (entities[i]->isActive());
+			entities[i]->update(dt);
+		}
+	}
+
+	void render(int camX, int camY) {
+
+		for (int i = 0; i < count; i++) {
+			if (entities[i]->isActive()) entities[i]->render(camX, camY);
+		}
+
+	}
+
+	void cleanup() {
+		for (int i = 0; i < count; i++) {
+			if (!entities[i]->isActive()) {
+				delete entities[i];
+				for (int j = i; j < count - 1; j++) {
+					entities[j] = entities[j + 1];
+					count--;
+					i--;
+				}
+			}
+		}
+	}
+
+	int getCount() const { return count; }
+
+};
+
+
+
 
 
 

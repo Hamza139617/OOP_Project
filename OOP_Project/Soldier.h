@@ -1,31 +1,27 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
+#include "Entity.h"
+#include "Renderer.h"
 using namespace sf;
 
 class Soldier : public DamagableEntity {
 
 protected:
 	Texture bodyIdleTexture;
-	Sprite bodyIdleSprite;
-
 	Texture legIdleTexture;
+	Sprite bodyIdleSprite;
 	Sprite legIdleSprite;
 
-	bool isIdle;
-
-	// image details
 	float imageWidth;
-	float imageHeight; // for the idle image
+	float imageHeight;
 	float imageY;
-	
 
 public:
-	virtual void handleInput(RenderWindow& window, float dt) = 0;
+
 	virtual void update(float dt) = 0;
-	virtual void render(RenderWindow& window) = 0;
-
-
+	virtual void render(int camX, int camY) = 0;
+	virtual void handleInput(RenderWindow& window, float dt) = 0;
 
 };
 
@@ -43,6 +39,15 @@ protected:
 
 
 public:
+	PlayerSoldier() {
+		isJumping = false;
+		speed = 5.0;
+		power = false;
+		powerTime = 0;
+		powerMaxTime = 10;
+	}
+
+	bool isOnGround() { return !isJumping; }
 
 };
 
@@ -109,9 +114,20 @@ public:
 
 	}
 
-	void render(RenderWindow& window) {
-		window.draw(bodyIdleSprite);
-		window.draw(legIdleSprite);
+	void render(int camX, int camY ) {
+
+		int screenX = x - camX;
+		int screenY = y - camY;
+
+		if (screenX + width < 0 || screenX > SCREEN_W) return;
+		if (screenY + height < 0 || screenY > SCREEN_H) return;
+
+		bodyIdleSprite.setPosition((float)screenX, (float)screenY);
+		bodyIdleSprite.setPosition((float)screenX, (float)screenY);
+
+
+		Renderer::window->draw(bodyIdleSprite);
+		Renderer::window->draw(legIdleSprite);
 	}
 
 };
