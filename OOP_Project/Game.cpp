@@ -241,7 +241,7 @@ void PlayState::update(float dt) {
 	if (entityManager) entityManager->update(dt);
 
 	if (playableCharacter->getChange()) { 
-		delete playableCharacter;
+		playableCharacter->setActive(false);
 		playableCharacter = new Tarma(); 
 		playableCharacter->setPos(SCREEN_W / 2, 100);
 		entityManager->add(playableCharacter);

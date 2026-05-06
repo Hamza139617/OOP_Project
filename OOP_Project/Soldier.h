@@ -38,6 +38,7 @@ protected:
 	bool isJumping;
 	float speed;
 	bool change;
+	
 
 
 public:
@@ -52,6 +53,7 @@ public:
 		width = 24;
 		height = 40;
 		change = false;
+		
 	}
 
 	bool& getChange()  { return change; }
@@ -66,8 +68,18 @@ public:
 			velocityX = -speed;
 		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping)
 			velocityY = -400.0f;
+
+		static bool zWasDown = false;
 		if (Keyboard::isKeyPressed(Keyboard::Z)) {
-			change = true;
+			
+			if (!zWasDown) {
+				change = true;
+				zWasDown = true;
+			}
+			else {
+				zWasDown = false;
+			}
+
 		}
 
 		// it iss forthe movement part
