@@ -175,7 +175,7 @@ PlayState::PlayState(int m): mode(m) {
 	stripHeight = 360.0;
 	stripY = 46.0f;
 
-	scrollSpeed = 120.0;
+	scrollSpeed = 160.0;
 
 	bgA.setTexture(bgTexture);
 	bgB.setTexture(bgTexture);
@@ -226,8 +226,21 @@ void PlayState::update(float dt) {
 
 	float scaledWidth = bgA.getScale().x * stripWidth;
 
-/*	bgA.move(-scrollSpeed * dt, 0.0);
-	bgB.move(-scrollSpeed * dt, 0.0);*/
+	if (playableCharacter->getX() >= 700) {
+		bgA.move(-scrollSpeed * dt, 0.0);
+		bgB.move(-scrollSpeed * dt, 0.0);
+		playableCharacter->getRightEdge() = true;
+
+	}
+	else if (playableCharacter->getX() <= 250) {
+		bgA.move(scrollSpeed * dt, 0.0);
+		bgB.move(scrollSpeed * dt, 0.0);
+
+		playableCharacter->getLeftEdge() = true;
+	}
+
+	if (playableCharacter->getX() < 700) playableCharacter->getRightEdge() = false;
+	if (playableCharacter->getX() > 250) playableCharacter->getLeftEdge() = false;
 
 	if (bgA.getPosition().x + scaledWidth <= 0) {
 		bgA.setPosition(bgB.getPosition().x + scaledWidth, 0.0);
@@ -242,7 +255,37 @@ void PlayState::update(float dt) {
 
 	if (playableCharacter->getChange()) { 
 		playableCharacter->setActive(false);
-		playableCharacter = new Tarma(); 
+
+		int value = playableCharacter->getType();
+
+		value = (value + 1) % 4;
+
+		if (value == 0) {
+			// for marco 
+
+			playableCharacter = new Marco();
+
+		}
+		else if (value == 1) {
+			// space for tarma 
+
+			playableCharacter = new Tarma();
+
+
+		}
+		else if (value == 2) {
+			// space for eri 
+
+			playableCharacter = new Eri();
+
+		}
+		else if (value == 3) {
+			// space for fiolina 
+
+			playableCharacter = new Fiolina();
+		}
+
+		
 		playableCharacter->setPos(SCREEN_W / 2, 100);
 		entityManager->add(playableCharacter);
 	

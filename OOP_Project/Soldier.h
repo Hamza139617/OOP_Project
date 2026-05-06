@@ -29,7 +29,7 @@ public:
 
 class PlayerSoldier: public Soldier {
 protected:
-	int type;
+	int type; // 0 for marco 1 for tarma 2 for eri and 3 for fiolina 
 	bool power;
 	int powerMaxTime;
 	int powerTime;
@@ -38,11 +38,14 @@ protected:
 	bool isJumping;
 	float speed;
 	bool change;
+	bool hitLeftEdge;
+	bool hitRightEdge;
 	
 
 
 public:
 	PlayerSoldier() {
+	
 		isJumping = false;
 		speed = 5.0;
 		power = false;
@@ -53,6 +56,8 @@ public:
 		width = 24;
 		height = 40;
 		change = false;
+		hitLeftEdge = false;
+		hitRightEdge = false;
 		
 	}
 
@@ -61,10 +66,10 @@ public:
 	void handleInput() {
 		velocityX = 0.0f;
 
-		if (Keyboard::isKeyPressed(Keyboard::Right))
+		if (Keyboard::isKeyPressed(Keyboard::Right) && !hitRightEdge )
 			velocityX = speed;
 
-		if (Keyboard::isKeyPressed(Keyboard::Left))
+		if (Keyboard::isKeyPressed(Keyboard::Left) && !hitLeftEdge)
 			velocityX = -speed;
 		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping)
 			velocityY = -400.0f;
@@ -77,7 +82,7 @@ public:
 				zWasDown = true;
 			}
 			else {
-				zWasDown = false;
+				zWasDown = false;  // for making z press only once
 			}
 
 		}
@@ -118,6 +123,10 @@ public:
 
 	bool isOnGround() { return !isJumping; }
 
+	int getType() const { return type; }
+
+	bool& getLeftEdge() { return hitLeftEdge; }
+	bool& getRightEdge() { return hitRightEdge; }
 };
 
 
@@ -130,7 +139,7 @@ public:
 	Marco() {
 
 		// protected data members initialization
-		type = 1;
+		type = 0;
 		power = false;
 		powerMaxTime = 10;
 		powerTime = 0;
@@ -139,10 +148,12 @@ public:
 		x = 640;
 		y = 100;
 
-		bodyIdleTexture.loadFromFile("Sprites/gun/idle.png");
-		legIdleTexture.loadFromFile("Sprites/leg/idle.png");
+		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/marcoIdle.png");
+		legIdleTexture.loadFromFile("Sprites/4x upscaled/marcoIdleLeg.png");
 
 		
+		// made all the characters the 4x one now only have to make them of medium size 
+		// and bring consistency in it 
 
 		imageWidth = 29.0;
 		imageHeight = 28.0;
@@ -177,7 +188,7 @@ private:
 
 public:
 	Tarma() {
-		type = 2;
+		type = 1;
 		power = false;
 		powerMaxTime = 10;
 		powerTime = 0;
@@ -191,23 +202,101 @@ public:
 
 
 
-		imageWidth = 177.0f;
-		imageHeight = 125.0f;
+		imageWidth = 125.0f;
+		imageHeight = 117.0f;
 		imageY = 0.0;
 
 		bodyIdleSprite.setTexture(bodyIdleTexture);
 		legIdleSprite.setTexture(legIdleTexture);
 
 		bodyIdleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+		legIdleSprite.setTextureRect(IntRect(0, 0, imageWidth - 34, imageHeight - 55));
 
-
-		bodyIdleSprite.setScale(1.0f, 1.0f);
-		legIdleSprite.setScale(1.0f, 1.0f);
+		bodyIdleSprite.setScale(0.3625f, 0.448f);
+		legIdleSprite.setScale(0.3625f, 0.448f);
 
 		bodyIdleSprite.setPosition(20, 40);
-		legIdleSprite.setPosition(20, 78);
+		legIdleSprite.setPosition(20, 40);
 		
 	}
 };
 
 
+class Eri : public PlayerSoldier {
+
+private:
+
+public:
+	Eri() {
+		type = 2;
+		power = false;
+		powerMaxTime = 10;
+		powerTime = 0;
+		isJumping = false;
+		speed = 100.0f;
+		x = 640;
+		y = 100;
+
+		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/eriIdle.png");
+		legIdleTexture.loadFromFile("Sprites/4x upscaled/eriLegIdle.png");
+
+
+
+		imageWidth = 125.0f;
+		imageHeight = 117.0f;
+		imageY = 0.0;
+
+		bodyIdleSprite.setTexture(bodyIdleTexture);
+		legIdleSprite.setTexture(legIdleTexture);
+
+		bodyIdleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+		legIdleSprite.setTextureRect(IntRect(0, 0, imageWidth - 34, imageHeight - 55));
+
+		bodyIdleSprite.setScale(0.3625f, 0.448f);
+		legIdleSprite.setScale(0.3625f, 0.448f);
+
+		bodyIdleSprite.setPosition(20, 40);
+		legIdleSprite.setPosition(20, 40);
+
+	}
+};
+
+
+class Fiolina : public PlayerSoldier {
+
+private:
+
+public:
+	Fiolina() {
+		type = 3;
+		power = false;
+		powerMaxTime = 10;
+		powerTime = 0;
+		isJumping = false;
+		speed = 100.0f;
+		x = 640;
+		y = 100;
+
+		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/fiolinaIdle.png");
+		legIdleTexture.loadFromFile("Sprites/4x upscaled/eriLegIdle.png");
+
+
+
+		imageWidth = 125.0f;
+		imageHeight = 117.0f;
+		imageY = 0.0;
+
+		bodyIdleSprite.setTexture(bodyIdleTexture);
+		legIdleSprite.setTexture(legIdleTexture);
+
+		bodyIdleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+		legIdleSprite.setTextureRect(IntRect(0, 0, imageWidth - 34, imageHeight - 55));
+
+		bodyIdleSprite.setScale(0.3625f, 0.448f);
+		legIdleSprite.setScale(0.3625f, 0.448f);
+
+		bodyIdleSprite.setPosition(20, 40);
+		legIdleSprite.setPosition(20, 40);
+
+	}
+};
