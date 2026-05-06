@@ -201,8 +201,8 @@ public:
 		bodyIdleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
 
 
-		bodyIdleSprite.setScale(0.25f, 0.25f);
-		legIdleSprite.setScale(0.25f, 0.25f);
+		bodyIdleSprite.setScale(1.0f, 1.0f);
+		legIdleSprite.setScale(1.0f, 1.0f);
 
 		bodyIdleSprite.setPosition(20, 40);
 		legIdleSprite.setPosition(20, 78);
