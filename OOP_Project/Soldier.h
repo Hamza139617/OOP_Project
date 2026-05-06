@@ -3,6 +3,7 @@
 #include <SFML/Audio.hpp>
 #include "Entity.h"
 #include "Renderer.h"
+#include <iostream>
 using namespace sf;
 
 class Soldier : public DamagableEntity {
@@ -71,6 +72,8 @@ public:
 
 		bodyIdleTexture.loadFromFile("Sprites/gun/idle.png");
 		legIdleTexture.loadFromFile("Sprites/leg/idle.png");
+
+
 
 		imageWidth = 29.0;
 		imageHeight = 28.0;

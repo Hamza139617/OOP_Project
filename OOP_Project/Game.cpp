@@ -194,14 +194,14 @@ PlayState::PlayState(int m): mode(m) {
 	bgA.setPosition(0.0, 0.0);
 	bgB.setPosition(scaledWidth, 0.0);
 
-	//levelManager = new LevelManager();
-	//levelManager->init(mode, 42);
-	//levelManager->loadLvl(0);
+	levelManager = new LevelManager();
+	levelManager->init(mode, 42);
+	levelManager->loadLvl(0);
 
 	entityManager = new EntityManager();
 	Marco* marco = new Marco();
 
-	marco->setPos(SCREEN_W / 2 + 400, 100);
+	marco->setPos(SCREEN_W / 2, 100);
 	entityManager->add(marco);
 
 }
@@ -214,8 +214,8 @@ void PlayState::update(float dt) {
 
 	float scaledWidth = bgA.getScale().x * stripWidth;
 
-	bgA.move(-scrollSpeed * dt, 0.0);
-	bgB.move(-scrollSpeed * dt, 0.0);
+/*	bgA.move(-scrollSpeed * dt, 0.0);
+	bgB.move(-scrollSpeed * dt, 0.0);*/
 
 	if (bgA.getPosition().x + scaledWidth <= 0) {
 		bgA.setPosition(bgB.getPosition().x + scaledWidth, 0.0);
