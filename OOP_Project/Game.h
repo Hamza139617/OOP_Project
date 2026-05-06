@@ -3,6 +3,7 @@
 #include <SFML/Audio.hpp>
 #include "Entity.h"
 #include "LevelManager.h"
+#include "Soldier.h"
 using namespace sf;
 
 class EntityManager;

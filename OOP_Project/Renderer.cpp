@@ -42,7 +42,7 @@ bool Renderer::init(sf::RenderWindow* win, const char* assetF, const char* fontF
 	window = win;
 	char path[256];
 	bool ok = true;
-	makePath(path, "deepslaate_top.png", assetF);
+	makePath(path, "deepslate_top.png", assetF);
 	ok &= load(TEX_SOLID, path);
 	makePath(path, "source_water.png", assetF);
 	ok &= load(TEX_WATER, path);

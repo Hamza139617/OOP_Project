@@ -54,7 +54,7 @@ public:
 		change = false;
 	}
 
-	bool getChange() const { return change; }
+	bool& getChange()  { return change; }
 
 	void handleInput() {
 		velocityX = 0.0f;
@@ -66,7 +66,9 @@ public:
 			velocityX = -speed;
 		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping)
 			velocityY = -400.0f;
-		if (Keyboard::isKeyPressed(Keyboard::Z));
+		if (Keyboard::isKeyPressed(Keyboard::Z)) {
+			change = true;
+		}
 
 		// it iss forthe movement part
 
