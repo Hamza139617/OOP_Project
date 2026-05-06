@@ -106,6 +106,7 @@ class PlayState : public GameState { // Inherits from game state
 private:
 	EntityManager* entityManager;
 	LevelManager* levelManager;
+	PlayerSoldier* playableCharacter;
     Music music;
 	int mode;
 

@@ -165,7 +165,7 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 
 PlayState::PlayState(int m): mode(m) {
 	entityManager = new EntityManager();
-	levelManager = new LevelManager();
+	
 
 	bgTexture.loadFromFile("Sprites/level1Biome1.png");
 	music.openFromFile("Sprites/themeSong1.ogg");
@@ -199,14 +199,26 @@ PlayState::PlayState(int m): mode(m) {
 	levelManager->loadLvl(0);
 
 	entityManager = new EntityManager();
-	Marco* marco = new Marco();
 
-	marco->setPos(SCREEN_W / 2, 100);
-	entityManager->add(marco);
+
+
+
+    
+	playableCharacter = new Marco();
+	playableCharacter->setPos(SCREEN_W / 2, 100);
+	entityManager->add(playableCharacter);
+	
 
 }
 
 void PlayState::handleInput(sf::RenderWindow& window, float dt) {
+
+	for (int i = 0; i < entityManager->getCount(); i++) {
+
+		PlayerSoldier* ps = dynamic_cast<PlayerSoldier*>(entityManager->getEntity(i));
+		if (ps) ps->handleInput();
+	}
+	
 
 }
 
@@ -227,6 +239,10 @@ void PlayState::update(float dt) {
 
 	if (levelManager) levelManager->update(dt);
 	if (entityManager) entityManager->update(dt);
+
+	if (playableCharacter->getChange()) { playableCharacter = new Tarma(); 
+	  
+	}
 	
 
 	music.setLoop(true);

@@ -31,6 +31,8 @@ public:
 	virtual bool isVehicle()const { return false; }
 	virtual bool isProjectile()const { return false; }
 	virtual bool isBoss()const { return false; }
+	
+	
 
 	int getX()const { return x; }
 	int getY()const { return y; }
@@ -105,6 +107,11 @@ public:
 		entities = new Entity * [capacity];
 	}
 
+	Entity* getEntity(int i) {
+		if (i >= 0 && i < count) return entities[i];
+		return nullptr;
+	}
+
 	~EntityManager() {
 		
 		for (int i = 0; i < count; i++) {
@@ -127,7 +134,7 @@ public:
 
 		for (int i = 0; i < count; i++) {
 
-			if (entities[i]->isActive());
+			if (entities[i]->isActive())
 			entities[i]->update(dt);
 		}
 	}
@@ -144,11 +151,11 @@ public:
 		for (int i = 0; i < count; i++) {
 			if (!entities[i]->isActive()) {
 				delete entities[i];
-				for (int j = i; j < count - 1; j++) {
+				for (int j = i; j < count - 1; j++) 
 					entities[j] = entities[j + 1];
 					count--;
 					i--;
-				}
+				
 			}
 		}
 	}
