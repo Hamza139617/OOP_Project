@@ -22,18 +22,37 @@ long int factorial(int n)
 	return fact;
 }
 
-double pow(double x, int n)
+double pow(double x, double n)
 {
+	if (x < 0)return 0;
+	double lnx = 0;
+	double y = (x - 1.0) / (x + 1.0);
+	double y_y = y * y;
+	double term = y;
+	for (int i = 0; i < 20; i++)
+	{
+		lnx += term / (2 * i + 1);
+		term *= y_y;
+	}
+	lnx *= 2;
+	double arg = n * lnx;
+
+	double power = 1;
 	double res = 1;
+	long long fact = 1;
 	for (int i = 1; i <= n; i++)
 	{
-		res *= x;
+		power *= arg;
+		fact *= i;
+		res *= power/fact;
 	}
 	return res;
 }
 
 double sin(double x)
 {
+	x = x - TWO_PI * floor(x / TWO_PI);
+	if (x > PI)x -= TWO_PI;
 	double res = 0;
 	int s = 1;
 	for (int i = 1; i <= 9; i+=2)
@@ -194,36 +213,36 @@ float AmplifiedProfile::getHeight(const PerlinNoise& noise, float x)const
 {
 	double n = fractalNoise(noise, x * 0.005, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
-	n = pow(n, 0.6);
-	return (float)(3 + n * 44);
+	n = pow(n, 0.7);
+	return (float)(20 + n * 22);
 }
 
 float FlatProfile::getHeight(const PerlinNoise& noise, float x)const
 {
 	double n = fractalNoise(noise, x * 0.003, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
-	return (float)(25 + n * 13);
+	return (float)(36 + n * 4);
 }
 
 float NormalProfile::getHeight(const PerlinNoise& noise, float x)const
 {
 	double n = fractalNoise(noise, x * 0.004, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
-	return (float)(10 + n * 40);
+	return (float)(33 + n * 10);
 }
 int AmplifiedProfile::getOctaves()const
 {
 	return 6;
 }
-float AmplifiedProfile::getPersistence()const { return 0.6; }
-float AmplifiedProfile::getLacunarity()const { return 2.2; }
+float AmplifiedProfile::getPersistence()const { return 0.55; }
+float AmplifiedProfile::getLacunarity()const { return 2; }
 
 int FlatProfile::getOctaves()const
 {
 	return 3;
 }
 float FlatProfile::getPersistence()const { return 0.3; }
-float FlatProfile::getLacunarity()const { return 1; }
+float FlatProfile::getLacunarity()const { return 1.8; }
 
 int NormalProfile::getOctaves()const
 {
@@ -241,6 +260,35 @@ PerlinNoiseProfile* LvlProfileMaker::createProfile(int type)
 	default:return new NormalProfile();
 
 	}
+}
+
+static float survivalGroundY(int col, int aerialEnd, int plainsEnd, int seaLvl)
+{
+	const int BLEND_W = 12;
+	float gyAerial = 5.0f + 8.0f * (float)sin(col * 0.15);
+	float gyPlains = 36.0f + 4.0f * (float)sin(col * 0.08);
+	float gyAquatic = (float)(seaLvl + 3);
+
+	if (gyAerial < 1.0f)gyAerial = 1.0f;
+	if (col < aerialEnd - BLEND_W) return gyAerial;
+	if (col < aerialEnd + BLEND_W)
+	{
+		float t = (float)(col - (aerialEnd - BLEND_W)) / (float)(2 * BLEND_W);
+		if (t < 0)t = 0;
+		if (t > 1)t = 1;
+		t = t * t * (3.0f - 2.0f * t);
+		return gyAerial + t * (gyPlains - gyAerial);
+	}
+	if (col < plainsEnd - BLEND_W)return gyPlains;
+	if (col < plainsEnd + BLEND_W)
+	{
+		float t = (float)(col - (plainsEnd - BLEND_W)) / (float)(2 * BLEND_W);
+		if (t < 0)t = 0;
+		if (t > 1)t = 1;
+		t = t * t * (3.0f - 2.0f * t);
+		return gyPlains + t * (gyAquatic - gyPlains);
+	}
+	return gyAquatic;
 }
 
 LevelManager::LevelManager(): currentLvl(nullptr), currentLvlIdx(-1), gameMode(SURVIVAL),
@@ -270,8 +318,7 @@ void LevelManager::init(int mode, int seed)
 	delete noise;
 	noise = new PerlinNoise(seed);
 	delete profile;
-	LvlProfileMaker l;
-	profile = l.createProfile(NORMAL);
+	profile = LvlProfileMaker::createProfile(NORMAL);
 }
 
 bool LevelManager::loadLvl(int indx)
@@ -287,7 +334,7 @@ bool LevelManager::loadLvl(int indx)
 	{
 		lvl.map[LEVEL_H - 1][i] = BLOCK_INDESTRUCTIBLE;
 	}
-	for (int i = 0; i < LEVEL_W; i++)
+	/*for (int i = 0; i < LEVEL_W; i++)
 	{
 		int biome = lvl.getBiomeAt(i);
 		int gy;
@@ -299,6 +346,14 @@ bool LevelManager::loadLvl(int indx)
 			gy = lvl.seaLvl + 3;
 		if (gy < 2) gy = 2;
 		fillColumn(&lvl, i, gy, lvl.seaLvl);
+	}*/
+	for (int i = 0; i < LEVEL_W; i++)
+	{
+		float fgy = survivalGroundY(i, lvl.aerialEnd, lvl.plainsEnd, lvl.seaLvl);
+		int groundY = (int)fgy;
+		if (groundY < 2)groundY = 2;
+		if (groundY > LEVEL_H - 3)groundY = LEVEL_H - 3;
+		fillColumn(&lvl, i, groundY, lvl.seaLvl);
 	}
 	switch (indx)
 	{
@@ -369,6 +424,7 @@ void LevelManager::fillColumn(Level* lvl, int col, int groundY, int seaY)
 	}
 }
 
+
 void LevelManager::update(float t)
 {
 	if (raining)handleRain(t);
@@ -416,10 +472,7 @@ void LevelManager::generateCompaignPart(int px)
 	int end = start + CHUNK_W;
 	for (int i = start; i < end && i < currentLvl->width; i++)
 	{
-		int gy = (int)fractalHeight((float)i);
-		if (gy < 2)gy = 2;
-		if (gy > currentLvl->height - 3)gy = currentLvl->height - 3;
-		fillColumn(currentLvl, i, gy, currentLvl->seaLvl);
+		fillColumn(currentLvl, i, generateHeightAt(i), currentLvl->seaLvl);
 	}
 }
 
@@ -528,7 +581,7 @@ void LevelManager::triggerRain()
 void LevelManager::stopRain()
 {
 	rainTimer = 30 + (float)(rand() % 90);
-	raining = 0;
+	raining = false;
 
 }
 
@@ -563,15 +616,15 @@ void LevelManager::fillCrater(int indx, float t)
 	c.exposedTimer += t;
 	if (c.exposedTimer > 5 && currentLvl)
 	{
-		for (int i = c.x; i < c.width; i++)
+		for (int i = c.x; i < c.x+c.width; i++)
 		{
-			for (int j = c.y; j < c.depth; j++)
+			for (int j = c.y; j <c.y+ c.depth; j++)
 			{
 				if (currentLvl->getBlock(i, j) == BLOCK_AIR)
 					currentLvl->setBlock(i, j, BLOCK_WATER);
 			}
+			c.filled = true;
 		}
 	}
-	c.filled = true;
 }
 

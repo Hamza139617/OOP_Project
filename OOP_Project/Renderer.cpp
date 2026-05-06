@@ -46,13 +46,13 @@ bool Renderer::init(sf::RenderWindow* win, const char* assetF, const char* fontF
 	ok &= load(TEX_SOLID, path);
 	makePath(path, "source_water.png", assetF);
 	ok &= load(TEX_WATER, path);
-//	makePath(path, "deepslatde_top.png",assetF); 
+	makePath(path, "deepslatde_top.png",assetF);
 	ok &= load(TEX_INDESTRUCTIBLE, path);
 //	makePath(path, "source_bgsky.png", assetF);
 	ok &= load(TEX_BG_SKY, path);
-	//makePath(path, "deepslate_top.png", assetF);
+//	makePath(path, "deepslate_top.png", assetF);
 	ok &= load(TEX_BG_PLAINS, path);
-	//makePath(path, "bgoceqans.png", assetF);
+//	makePath(path, "bgoceqans.png", assetF);
 	ok &= load(TEX_BG_OCEANS, path);
 
 	// others remaining

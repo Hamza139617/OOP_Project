@@ -57,3 +57,6 @@ const int TEX_DMG_LIGHT = 8;
 const int TEX_DMG_HEAVY = 9;
 const int TEX_RAIN_OVERLAY = 10;
 const int TEX_RENDERER_COUNT = 11;
+
+const double PI = 3.14159565358979;
+const double TWO_PI = 2 * PI;
