@@ -44,6 +44,8 @@ protected:
 	bool hitRightEdge;
 	bool knifeAttack; // for the knife attack
 	int knifeFrame; // for the knifeFrame
+	bool movingLeft;
+	bool movingRight;
 	
 
 
@@ -63,18 +65,43 @@ public:
 		hitLeftEdge = false;
 		hitRightEdge = false;
 		knifeAttack = false;
+		movingLeft = false;
+		movingRight = false;
 	}
+
+	bool getMovingLeft() const { return movingLeft; }
+	bool getMovingRight() const { return movingRight; }
 
 	bool& getChange()  { return change; }
 
 	void handleInput() {
 		velocityX = 0.0f;
 
-		if (Keyboard::isKeyPressed(Keyboard::Right) && !hitRightEdge )
+		if (Keyboard::isKeyPressed(Keyboard::Right)) {
+			if(!hitRightEdge)
 			velocityX = speed;
 
-		if (Keyboard::isKeyPressed(Keyboard::Left) && !hitLeftEdge)
+			movingRight = true;
+			movingLeft = false;
+			
+		}
+		else {
+			movingRight = false;
+		}
+		
+
+		if (Keyboard::isKeyPressed(Keyboard::Left) ) {
+			if(!hitLeftEdge)
 			velocityX = -speed;
+
+			movingLeft = true;
+			movingRight = false;
+		}
+		else {
+			movingLeft = false;
+		}
+		
+
 		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping)
 			velocityY = -400.0f;
 

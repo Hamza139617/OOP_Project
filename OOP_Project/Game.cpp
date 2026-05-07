@@ -226,16 +226,24 @@ void PlayState::update(float dt) {
 
 	float scaledWidth = bgA.getScale().x * stripWidth;
 
-	if (playableCharacter->getX() >= 700) {
-		bgA.move(-scrollSpeed * dt, 0.0);
-		bgB.move(-scrollSpeed * dt, 0.0);
+	if (playableCharacter->getX() >= 700  ) {
+
+		if (playableCharacter->getMovingRight()) {
+			bgA.move(-scrollSpeed * dt, 0.0);
+			bgB.move(-scrollSpeed * dt, 0.0);
+		}
+
 		playableCharacter->getRightEdge() = true;
 		levelManager->scrollCamera((int)(scrollSpeed * dt), 0);
 
 	}
-	else if (playableCharacter->getX() <= 250) {
-		bgA.move(scrollSpeed * dt, 0.0);
-		bgB.move(scrollSpeed * dt, 0.0);
+	else if (playableCharacter->getX() <= 250 ) {
+
+		if (playableCharacter->getMovingLeft()) {
+			bgA.move(scrollSpeed * dt, 0.0);
+			bgB.move(scrollSpeed * dt, 0.0);
+		}
+
 		playableCharacter->getLeftEdge() = true;
 		levelManager->scrollCamera(-(int)(scrollSpeed * dt), 0);
 
