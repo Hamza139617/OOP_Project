@@ -189,12 +189,13 @@ public:
 	void update(float dt) {
 
 		applyGravity(dt);
+		velocityY += GRAVITY * dt;
 		x += (int)(velocityX * dt);
 		y += (int)(velocityY * dt);
 		if (y > SCREEN_H - height)
 		{
 			y = SCREEN_H - height;
-			speedY = 0;
+			velocityY = 0;
 			isJumping = false;
 		}
 		if (type >= 0 && type < 2) {
