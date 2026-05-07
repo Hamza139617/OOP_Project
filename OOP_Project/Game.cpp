@@ -175,7 +175,7 @@ PlayState::PlayState(int m) : mode(m) {
 	stripHeight = 360.0;
 	stripY = 46.0f;
 
-	scrollSpeed = 160.0;
+	scrollSpeed = 100.0;
 
 	bgA.setTexture(bgTexture);
 	bgB.setTexture(bgTexture);
@@ -291,9 +291,9 @@ void PlayState::update(float dt) {
 	{
 		playableCharacter->getIsJumping() = true;
 	}
-	if (playableCharacter->getX() >= 700  ) {
+	if (playableCharacter->getX() >= 900  ) {
 
-		if (playableCharacter->getMovingRight()) {
+		if (playableCharacter->getMovingRight()  ) { // work on the camera y one 
 			bgA.move(-scrollSpeed * dt, 0.0);
 			bgB.move(-scrollSpeed * dt, 0.0);
 
@@ -303,18 +303,25 @@ void PlayState::update(float dt) {
 		playableCharacter->getRightEdge() = true;
 
 	}
-	else if (playableCharacter->getX() <= 250 ) {
+	else if (playableCharacter->getX() <= 200 ) {
 
-		if (playableCharacter->getMovingLeft()) {
+		if (playableCharacter->getMovingLeft() && levelManager->getCamX() > 0 ) {
 			bgA.move(scrollSpeed * dt, 0.0);
 			bgB.move(scrollSpeed * dt, 0.0);
 			levelManager->scrollCamera(-(int)(scrollSpeed * dt), 0);
+			playableCharacter->getLeftEdge() = true;
 
 		}
-
-		playableCharacter->getLeftEdge() = true;
+		else {
+			playableCharacter->getLeftEdge() = false;
+		}
 
 		
+		
+	}
+
+	if (levelManager->getCamX() == 0) {
+		playableCharacter->getLeftEdge() = true;
 	}
 
 	if (playableCharacter->getX() < 700) playableCharacter->getRightEdge() = false;

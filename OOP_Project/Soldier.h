@@ -114,7 +114,7 @@ public:
 		
 
 		if (Keyboard::isKeyPressed(Keyboard::Left) ) {
-			if(!hitLeftEdge)
+			if(!hitLeftEdge  )
 			velocityX = -speed;
 
 			movingLeft = true;
@@ -124,9 +124,13 @@ public:
 			movingLeft = false;
 		}
 		
-
-		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping)
+		
+		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping) {
 			velocityY = -400.0f;
+			isJumping = true;
+		}
+		
+
 
 		static bool zWasDown = false;
 		if (Keyboard::isKeyPressed(Keyboard::Z)) {
@@ -149,6 +153,8 @@ public:
 			if (!kWasDown) {//
 				knifeAttack = true;
 				kWasDown = true;
+				knifeTime = 0.0f;
+				knifeFrameCurrent = 0;
 			}
 
 		}
@@ -245,7 +251,7 @@ public:
 
 		}
 		else if (knifeAttack && type >= 2) {
-			knifeSprite.setPosition((float)screenX, (float)screenY - 60);
+			knifeSprite.setPosition((float)screenX, (float)screenY );
 		}
 		else {
 
@@ -472,10 +478,10 @@ public:
 		legIdleSprite.setScale(scaleX, scaleY);
 
 
-		scaleX = 58.0f / knifeFrameWidth;
-		scaleY = 58.0f / knifeFrameHeight;
+	scaleX = 58.0f / (knifeFrameWidth - 6);
+	/*	scaleY = 58.0f / knifeFrameHeight;*/
 
-		knifeSprite.setScale(scaleX, scaleY); // knife scale
+		knifeSprite.setScale(scaleX, scaleX); // knife scale
 		knifeSprite.setTextureRect(IntRect(0, 0, knifeFrameWidth, knifeFrameHeight));
 
 
@@ -540,10 +546,9 @@ public:
 
 		legIdleSprite.setScale(scaleX, scaleY);
 
-		scaleX = 58.0f / knifeFrameWidth;
-		scaleY = 58.0f / knifeFrameHeight;
+		scaleX = 58.0f / (knifeFrameWidth - 6);
 
-		knifeSprite.setScale(scaleX, scaleY); // knife scale
+		knifeSprite.setScale(scaleX, scaleX); // knife scale
 		knifeSprite.setTextureRect(IntRect(0, 0, knifeFrameWidth, knifeFrameHeight));
 
 
