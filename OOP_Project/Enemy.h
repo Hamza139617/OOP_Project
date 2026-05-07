@@ -11,23 +11,38 @@ using namespace sf;
 
 class Enemy : public DamagableEntity {
 
-	//The enemy is going to be stroing the EnemyAiState
+	// the enemy is going to be storing enemyAistate
+
 protected:
+	Texture bodyIdleTexture;
+	Sprite bodySprite;
 
-    sf::Texture bodyTexture;
-	sf::Sprite bodySprite;
-	bool isIdle;
-	float speed;
-	
 
+	float imageWidth;
+	float imageHeight;
+	float imageY;
 
 public:
+
+	virtual void update(float dt) = 0;
+	virtual void render(int camX, int camY) = 0;
+	virtual void handleInput() = 0;
+
+};
+
+class Infantry : Enemy {
+
+protected:
+	int type;
 	
-	
+
+public:
+
 
 
 
 };
+
 
 
 class EnemyAiState {
