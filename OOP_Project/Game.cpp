@@ -216,7 +216,7 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt) {
 	for (int i = 0; i < entityManager->getCount(); i++) {
 
 		PlayerSoldier* ps = dynamic_cast<PlayerSoldier*>(entityManager->getEntity(i));
-		if (ps) ps->handleInput();
+		if (ps && ps->isActive()) ps->handleInput();
 	}
 	
 

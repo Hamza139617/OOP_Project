@@ -42,6 +42,8 @@ protected:
 	bool change;
 	bool hitLeftEdge;
 	bool hitRightEdge;
+	bool knifeAttack; // for the knife attack
+	int knifeFrame; // for the knifeFrame
 	
 
 
@@ -60,7 +62,7 @@ public:
 		change = false;
 		hitLeftEdge = false;
 		hitRightEdge = false;
-		
+		knifeAttack = false;
 	}
 
 	bool& getChange()  { return change; }
@@ -91,7 +93,26 @@ public:
 			
 		}
 
+		static bool kWasDown = false;
+		if (Keyboard::isKeyPressed(Keyboard::K)) {
+
+			if (!kWasDown) {
+				knifeAttack = true;
+				kWasDown = true;
+			}
+
+		}
+		else {
+			kWasDown = false;
+		}
+
+
+
 		// it iss forthe movement part
+
+	}
+
+	void meleeAttack() {
 
 	}
 
@@ -100,9 +121,23 @@ public:
 		x += velocityX * dt;
 		y += velocityY * dt;
 
-		bodyIdleSprite.setPosition(x, y);
-		legIdleSprite.setPosition(x, y + 45);
+		if (type >= 0 && type < 2) {
+			bodyIdleSprite.setPosition(x, y);
+			legIdleSprite.setPosition(x, y + 45);
+		}
+		else {
+			bodyIdleSprite.setPosition(x, y);
+			legIdleSprite.setPosition(x, y + 25);
 
+		}
+
+
+		if (knifeAttack) {
+			
+			meleeAttack();
+
+			if (knifeFrame == 5) knifeAttack = false;
+		}
 		
 
 
