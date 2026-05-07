@@ -351,6 +351,9 @@ void PlayState::update(float dt) {
 
 	if (levelManager) levelManager->update(dt);
 	if (entityManager) entityManager->update(dt);
+
+	
+
 	if (playableCharacter && playableCharacter->isActive())
 	{
 		collision(playableCharacter);

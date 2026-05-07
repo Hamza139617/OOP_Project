@@ -122,6 +122,7 @@ public:
 		// working on the sprite
 
 		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/rebelSoldier.png");
+		bodySprite.setTexture(bodyIdleTexture);
 		bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
 
 		float scaleX = 58.0f / imageWidth;
