@@ -15,10 +15,10 @@ class Entity
 {
 protected:
 	int x, y, width, height, type;
-	float speedX, speedY;
+	float velocityX, velocityY;
 	bool active, facingRight;
 public:
-	Entity() :x(0), y(0), width(16), height(16), type(0), speedX(0.0f), speedY(0.0f), active(true), facingRight(true) {}
+	Entity() :x(0), y(0), width(16), height(16), type(0), velocityX(0.0f), velocityY(0.0f), active(true), facingRight(true) {}
 	virtual ~Entity() {}
 	virtual void update(float dt) = 0;
 	virtual  void render(int camX, int camY) = 0;
@@ -49,15 +49,15 @@ public:
 	}
 	void setVel(float x, float y)
 	{
-		speedX = x; speedY = y;
+		velocityX = x; velocityY = y;
 	}
 	void setPos(int x, int y)
 	{
 		this->x = x; this->y = y;
 	}
 
-	float getSpeedX() const { return speedX; }
-	float getSpeedY() const { return speedY; }
+	float getSpeedX() const { return velocityX; }
+	float getSpeedY() const { return velocityY; }
 
 	void setSize(int w, int h)
 	{
@@ -67,7 +67,7 @@ public:
 	void setFacing(bool x) { facingRight = x; }
 	void addVel(float x, float y)
 	{
-		speedX += x; speedY += y;
+		velocityX += x; velocityY += y;
 	}
 	EntityRect getBounds()const
 	{
@@ -77,13 +77,13 @@ public:
 	}
 	void applyGravity(float x)
 	{
-		speedY += GRAVITY * x;
+		velocityY += GRAVITY * x;
 		//y += (int)(speedY * x);
 	}
 
 	void applyMovement(float s)
 	{
-		x += (speedX * s);
+		x += (velocityX * s);
 	}
 
 
