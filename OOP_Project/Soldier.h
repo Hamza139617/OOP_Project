@@ -35,8 +35,8 @@ protected:
 	bool power;
 	int powerMaxTime;
 	int powerTime;
-	float velocityX;
-	float velocityY;
+/*	float velocityX;
+	float velocityY;*/
 	bool isJumping;
 	float speed;
 	bool change;

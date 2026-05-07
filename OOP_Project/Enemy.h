@@ -33,19 +33,53 @@ public:
 class Infantry : Enemy {
 
 protected:
-	int type;
-	
+	int type;// 1 Rebel soldier, 2 shielded soldier, 3 bazooka soldier
+	float velocityX;
+	float velocityY;
+	float speed;
+	bool hitLeftEdge;
+	bool hitRightEdge;
+	bool movingLeft;
+	bool movingRight;
 
 public:
-
+	
 
 
 
 };
 
 
+class rebelSoldeir : public Infantry {
+
+private:
+
+public:
+
+	rebelSoldier(int type) : type(type) {
+
+		speed = 5.0;
+		velocityX = 0.0f;
+		velocityY = 0.0f;
+		width = 24;
+		height = 40;
+		hitLeftEdge = false;
+		hitRightEdge = false;
+		movingLeft = false;
+		movingRight = false;
+
+
+
+
+
+	}
+
+
+};
+
 
 class EnemyAiState {
+
 
 };
 
