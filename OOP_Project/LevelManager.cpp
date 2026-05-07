@@ -211,7 +211,7 @@ static double fractalNoise(const PerlinNoise& noise, double x, double y, int oct
 
 float AmplifiedProfile::getHeight(const PerlinNoise& noise, float x)const
 {
-	double n = fractalNoise(noise, x * 0.05, 0, getOctaves(), getPersistence(), getLacunarity());
+	double n = fractalNoise(noise, x * 0.02, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
 	n = pow(n, 1.3);
 	return (float)(20 + n * 22);
@@ -219,14 +219,14 @@ float AmplifiedProfile::getHeight(const PerlinNoise& noise, float x)const
 
 float FlatProfile::getHeight(const PerlinNoise& noise, float x)const
 {
-	double n = fractalNoise(noise, x * 0.03, 0, getOctaves(), getPersistence(), getLacunarity());
+	double n = fractalNoise(noise, x * 0.01, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
 	return (float)(36 + n * 4);
 }
 
 float NormalProfile::getHeight(const PerlinNoise& noise, float x)const
 {
-	double n = fractalNoise(noise, x * 0.02, 0, getOctaves(), getPersistence(), getLacunarity());
+	double n = fractalNoise(noise, x * 0.015, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
 	n = std::pow(n, 1.2);
 	return (float)(30 + n * 25);
@@ -331,9 +331,13 @@ bool LevelManager::loadLvl(int indx)
 	lvl.aerialEnd = LEVEL_W / 3;
 	lvl.plainsEnd = (LEVEL_W * 2) / 3;
 	lvl.seaLvl = LEVEL_H - 12;
+	int heights[LEVEL_W];
 	for (int i = 0; i < LEVEL_W; i++)
 	{
-		lvl.map[LEVEL_H - 1][i] = BLOCK_INDESTRUCTIBLE;
+		heights[i] = generateHeightAt(i);
+		if (heights[i] < 2)heights[i] = 2;
+		if (heights[i] > LEVEL_H - 3)heights[i] = LEVEL_H - 3;
+		//lvl.map[LEVEL_H - 1][i] = BLOCK_INDESTRUCTIBLE;
 	}
 	/*for (int i = 0; i < LEVEL_W; i++)
 	{
@@ -348,14 +352,29 @@ bool LevelManager::loadLvl(int indx)
 		if (gy < 2) gy = 2;
 		fillColumn(&lvl, i, gy, lvl.seaLvl);
 	}*/
+	//for (int i = 0; i < LEVEL_W; i++)
+	//{
+	//	//float fgy = survivalGroundY(i, lvl.aerialEnd, lvl.plainsEnd, lvl.seaLvl);
+	//	int groundY = generateHeightAt(i);
+	//	if (groundY < 2)groundY = 2;
+	//	if (groundY > LEVEL_H - 3)groundY = LEVEL_H - 3;
+	//	fillColumn(&lvl, i, groundY, lvl.seaLvl);
+	//	//std::cout << generateHeightAt(i) << std::endl;
+	//}
+	for (int i = 1; i < LEVEL_W; i++)
+	{
+		if (heights[i] > heights[i - 1] + 1)heights[i] = heights[i - 1] + 1;
+		if (heights[i] < heights[i - 1] - 1)heights[i] = heights[i - 1] - 1;
+
+	}
+	for (int i = LEVEL_W - 2; i >= 0; i--)
+	{
+		if (heights[i] > heights[i + 1] + 1)heights[i] = heights[i + 1] + 1;
+		if (heights[i] < heights[i + 1] - 1)heights[i] = heights[i + 1] - 1;
+	}
 	for (int i = 0; i < LEVEL_W; i++)
 	{
-		//float fgy = survivalGroundY(i, lvl.aerialEnd, lvl.plainsEnd, lvl.seaLvl);
-		int groundY = generateHeightAt(i);
-		if (groundY < 2)groundY = 2;
-		if (groundY > LEVEL_H - 3)groundY = LEVEL_H - 3;
-		fillColumn(&lvl, i, groundY, lvl.seaLvl);
-		//std::cout << generateHeightAt(i) << std::endl;
+		fillColumn(&lvl, i, heights[i], lvl.seaLvl);
 	}
 	switch (indx)
 	{
