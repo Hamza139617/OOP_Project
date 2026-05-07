@@ -7,12 +7,11 @@
 class Renderer
 {
 	static sf::Texture textures[TEX_RENDERER_COUNT];
-	
 	static bool load(int id, const char* path);
+
 public:
 	static bool init(sf::RenderWindow* win, const char* assetF, const char* fontF);
 	static void drawRect(int x, int y, int w, int h, sf::Color col);
-
 	static void clear(sf::Color col);
 	static void display();
 	static void drawTile(int tex, int sX, int sY);
@@ -24,5 +23,4 @@ public:
 	static void makePath(char* dest, const char* file,const char*assetF);
 	static sf::RenderWindow* window;
 	static sf::Font font;
-
 };
