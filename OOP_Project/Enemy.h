@@ -34,7 +34,7 @@ public:
 class Shooter : public Enemy {
 
 protected:
-	int type;// 0 Rebel soldier, 1 shielded soldier, 2 bazooka soldier
+	int type;// 0 Rebel soldier, 1 shielded soldier, 2 bazooka soldier, 3 zombie , 4 martian
 	float velocityX;
 	float velocityY;
 	float speed;
@@ -239,13 +239,13 @@ class Mummy : public Enemy {
 
 
 
-class Zombie : public Shooter {
+class Martian : public Shooter {
 
 private:
 
 public:
-	Zombie() {
-		type = 0;
+	Martian() {
+		type = 4;
 		speed = 5.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
@@ -260,16 +260,18 @@ public:
 
 		// working on the image
 
-		imageWidth = 162;
-		imageHeight = 144;
+		
+		imageHeight = 175;
 		currentFrame = 0;
-		maxFrame = 12;
+		maxFrame = 16;
 		currentFrameDur = 0.0f;
 		maxFrameDur = 0.08f;
 
+		imageWidth = 3640 / maxFrame;
+
 		// working on the sprite
 
-		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/rebelSoldier.png");
+		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/martian.png");
 		bodySprite.setTexture(bodyIdleTexture);
 		bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
 

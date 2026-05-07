@@ -205,6 +205,19 @@ PlayState::PlayState(int m) : mode(m) {
 	rebelSoldier* rsoldier;
 	rsoldier = new rebelSoldier();
 
+	bazookaSoldier* bsoldier;
+	bsoldier = new bazookaSoldier();
+	bsoldier->setPos(SCREEN_W / 2, 100);
+	entityManager->add(bsoldier);
+
+	Martian* martian = new Martian();
+	martian->setPos(SCREEN_W / 3, 100);
+	entityManager->add(martian);
+
+	shieldedSoldier* ssoldier = new shieldedSoldier();
+	ssoldier->setPos(SCREEN_W / 3, 100);
+	entityManager->add(ssoldier);
+
 	int placeX = SCREEN_W + 20;
 	rsoldier->setPos(SCREEN_W / 20, 100);
 	entityManager->add(rsoldier);
@@ -292,12 +305,16 @@ void PlayState::collision(PlayerSoldier* p)
 
 void PlayState::update(float dt) {
 
+
 	float scaledWidth = bgA.getScale().x * stripWidth;
 	if (playableCharacter->getSpeedY() > 0)
 	{
 		playableCharacter->getIsJumping() = true;
 	}
-	if (playableCharacter->getX() >= 900  ) {
+
+	int screenPX = playableCharacter->getX() - levelManager->getCamX();
+
+	if (screenPX >= 900  ) {
 
 		
 
@@ -308,6 +325,7 @@ void PlayState::update(float dt) {
 		
 
 			levelManager->scrollCamera((int)(scrollSpeed * dt), 0);
+			playableCharacter->getX() += (int)(scrollSpeed * dt);
 		}
 
 		playableCharacter->getRightEdge() = true;
@@ -317,29 +335,26 @@ void PlayState::update(float dt) {
 		playableCharacter->getRightEdge() = false;
 	}
 		
-		if (playableCharacter->getX() <= 200 ) {
+		if (screenPX <= 200 ) {
 
 		if (playableCharacter->getMovingLeft() && levelManager->getCamX() > 0 ) {
 			bgA.move(scrollSpeed * dt, 0.0);
 			bgB.move(scrollSpeed * dt, 0.0);
 			levelManager->scrollCamera(-(int)(scrollSpeed * dt), 0);
 			playableCharacter->getLeftEdge() = true;
+			playableCharacter->getX() -= (int)(scrollSpeed * dt);
 
 		}
-		else {
+		
+
+		
+		
+	}else {
 			playableCharacter->getLeftEdge() = false;
 		}
 
-		
-		
-	}
+		if (playableCharacter->getX() <= 100) playableCharacter->getLeftEdge() = true;
 
-	if (levelManager->getCamX() == 0) {
-		playableCharacter->getLeftEdge() = true;
-	}
-
-	if (playableCharacter->getX() < 700) playableCharacter->getRightEdge() = false;
-	if (playableCharacter->getX() > 250) playableCharacter->getLeftEdge() = false;
 
 	if (bgA.getPosition().x + scaledWidth <= 0) {
 		bgA.setPosition(bgB.getPosition().x + scaledWidth, 0.0);
@@ -408,6 +423,35 @@ void PlayState::render(sf::RenderWindow& window) {
 	if (levelManager) levelManager->render();
 
 	if (entityManager && levelManager) entityManager->render(levelManager->getCamX(), levelManager->getCamY());
+
+	Texture heartTexture;
+
+	// setting the texsture for the heart
+
+	heartTexture.loadFromFile("Sprites/4x upscaled/heart.png");
+	
+
+	int heartX;
+	int heartY;
+
+	float heartImageWidth = 115;
+	float heartImageHeight = 198;
+
+const	int heartCount = 5;
+
+	Sprite heartSprite[heartCount];
+
+	for (int i = 0; i < heartCount; i++) {
+
+		heartSprite[i].setTexture(heartTexture);
+		heartSprite[i].setScale(0.25f, 0.25f);
+		heartSprite[i].setPosition(1100 + (35 * i), 30);
+		window.draw(heartSprite[i]);
+	}
+
+	
+
+
 }
 
 
