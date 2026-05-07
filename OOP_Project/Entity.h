@@ -34,7 +34,7 @@ public:
 	
 	
 
-	int getX()const { return x; }
+	int& getX() { return x; }
 	int getY()const { return y; }
 	int getW()const { return width; }
 	int getH()const { return height; }

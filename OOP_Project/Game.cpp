@@ -293,9 +293,13 @@ void PlayState::update(float dt) {
 	}
 	if (playableCharacter->getX() >= 900  ) {
 
+		
+
 		if (playableCharacter->getMovingRight()  ) { // work on the camera y one 
 			bgA.move(-scrollSpeed * dt, 0.0);
 			bgB.move(-scrollSpeed * dt, 0.0);
+
+		
 
 			levelManager->scrollCamera((int)(scrollSpeed * dt), 0);
 		}
@@ -303,7 +307,11 @@ void PlayState::update(float dt) {
 		playableCharacter->getRightEdge() = true;
 
 	}
-	else if (playableCharacter->getX() <= 200 ) {
+	else {
+		playableCharacter->getRightEdge() = false;
+	}
+		
+		if (playableCharacter->getX() <= 200 ) {
 
 		if (playableCharacter->getMovingLeft() && levelManager->getCamX() > 0 ) {
 			bgA.move(scrollSpeed * dt, 0.0);
