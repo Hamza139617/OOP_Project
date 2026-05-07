@@ -126,7 +126,7 @@ public:
 		
 		
 		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping) {
-			velocityY = -400.0f;
+			velocityY = -500.0f;
 			isJumping = true;
 		}
 		
@@ -251,7 +251,7 @@ public:
 
 		}
 		else if (knifeAttack && type >= 2) {
-			knifeSprite.setPosition((float)screenX, (float)screenY );
+			knifeSprite.setPosition((float)screenX, (float)screenY + 90);
 		}
 		else {
 
