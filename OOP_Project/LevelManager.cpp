@@ -72,6 +72,7 @@ void Level::allocate(int w, int h)
 		map[i] = new char[w];
 		for (int j = 0; j < w; j++) map[i][j] = BLOCK_AIR;
 	}
+	terrainHeight = new float[w];
 }
 
 bool  Level::isBottomRow(int row)const
@@ -87,6 +88,8 @@ void Level::freeMap()
 		delete[] map[i];
 	delete[] map;
 	map = nullptr;
+	delete[]terrainHeight;
+	terrainHeight = nullptr;
 }
 
 char Level::getBlock(int col, int row)const
@@ -229,8 +232,9 @@ float NormalProfile::getHeight(const PerlinNoise& noise, float x)const
 	double n = fractalNoise(noise, x * 0.04, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
 	n = std::pow(n, 1.1);
-	return (float)(28 + n * 14);
+	return (float) (28 + n * 14);
 }
+
 int AmplifiedProfile::getOctaves()const
 {
 	return 6;
@@ -401,14 +405,36 @@ bool LevelManager::loadLvl(int indx)
 		if (heights[i] > LEVEL_H - 3)heights[i] = LEVEL_H - 3;
 
 	}
-	for (int i = 1; i < LEVEL_W; i++)
+	/*for (int i = 1; i < LEVEL_W; i++)
 	{
 		float d = heights[i] - heights[i - 1];
 		if (d > MAX_SLOPE)heights[i] = heights[i - 1] + MAX_SLOPE;
 		if (d < -MAX_SLOPE)heights[i] = heights[i - 1] - MAX_SLOPE;
+	}*/
+	float* temp = new float[LEVEL_W];
+	for (int pass = 0; pass < 2; pass++)
+	{
+		temp[0] = heights[0];
+		temp[LEVEL_W - 1] = heights[LEVEL_W - 1];
+		for (int j = 1; j < LEVEL_W - 1; j++)
+		{
+			temp[j] = (heights[j - 1] + heights[j]*2.0f  + heights[j + 1]) / 4.0f;
+		}
+		for (int i = 0; i < LEVEL_W; i++)
+		{
+			heights[i] = temp[i];
+		}
 	}
-
-
+	delete[]temp;
+	for (int i = 0; i < LEVEL_W; i++)
+	{
+		lvl.terrainHeight[i] = heights[i] * BLOCK_SIZE;
+	}
+	for (int i = 0; i < LEVEL_W; i++)
+	{
+		int groundY = (int)heights[i];
+		fillColumn(&lvl, i, groundY, lvl.seaLvl);
+	}
 	switch (indx)
 	{
 	case 0:
@@ -503,6 +529,18 @@ int LevelManager::generateHeightAt(int col)
 	return r;
 }
 
+float LevelManager::getGroundHeight(float wx)
+{
+	if (!currentLvl)return 0;
+	int left = (int)(wx / BLOCK_SIZE);
+	int right = left + 1;
+	if (left < 0)left = 0;
+	if (right >= currentLvl->width)right = currentLvl->width - 1;
+	float t = (wx - left * BLOCK_SIZE) / BLOCK_SIZE;
+	float h1 = currentLvl->terrainHeight[left];
+	float h2 = currentLvl->terrainHeight[right];
+	return h1 + (h2 - h1) * t;
+}
 
 void LevelManager::scrollCamera(int x, int y)
 {
@@ -556,6 +594,7 @@ void LevelManager::render()
 			if (block == BLOCK_AIR)continue;
 			int sX = i * BLOCK_SIZE - cameraX;
 			int sY = j * BLOCK_SIZE - cameraY;
+
 
 			int texture;
 			if (block == BLOCK_SOLID)texture = TEX_SOLID;
