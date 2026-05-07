@@ -42,12 +42,23 @@ protected:
 	bool change;
 	bool hitLeftEdge;
 	bool hitRightEdge;
-	bool knifeAttack; // for the knife attack
-	int knifeFrame; // for the knifeFrame
 	bool movingLeft;
 	bool movingRight;
 	
 
+	float knifeFrameWidth;
+	float knifeFrameHeight; // frames for the knife
+	
+
+	// this iss the for the knife animation of the character
+	Texture knifeTexture;
+	Sprite knifeSprite;
+	bool knifeAttack; // for the knife attack
+	int knifeFrameCurrent; // for the knifeFrame
+	float knifeTime;
+	float knifeTimeDur;
+	int knifeFrameMax;
+	
 
 public:
 	PlayerSoldier() {
@@ -67,6 +78,16 @@ public:
 		knifeAttack = false;
 		movingLeft = false;
 		movingRight = false;
+
+		knifeAttack = false;
+		knifeFrameCurrent = 0;
+		knifeTime = 0.0f;
+		knifeTimeDur = 0.08f;
+		knifeFrameMax = 5;
+
+		knifeFrameWidth = 0.0f;
+		knifeFrameHeight = 0.0f;
+
 	}
 
 	bool getMovingLeft() const { return movingLeft; }
@@ -123,7 +144,7 @@ public:
 		static bool kWasDown = false;
 		if (Keyboard::isKeyPressed(Keyboard::K)) {
 
-			if (!kWasDown) {
+			if (!kWasDown) {//
 				knifeAttack = true;
 				kWasDown = true;
 			}
@@ -139,7 +160,28 @@ public:
 
 	}
 
-	void meleeAttack() {
+	void meleeAttack(float dt) {
+
+		knifeTime += dt;
+
+		if (knifeTime >= knifeTimeDur + 0.2) {
+			knifeTime = 0.0f;
+			knifeFrameCurrent++;
+
+			if (knifeFrameCurrent >= knifeFrameMax) {
+				knifeFrameCurrent = 0;
+				knifeAttack = false;
+				return;
+			}
+
+			if(knifeFrameCurrent <3)
+			knifeSprite.setTextureRect(IntRect(knifeFrameCurrent * knifeFrameWidth, 0, knifeFrameWidth , knifeFrameHeight));
+			else 			knifeSprite.setTextureRect(IntRect(knifeFrameCurrent * knifeFrameWidth, 0, knifeFrameWidth + knifeFrameCurrent * 40, knifeFrameHeight));
+
+
+
+		}
+
 
 	}
 
@@ -161,9 +203,9 @@ public:
 
 		if (knifeAttack) {
 			
-			meleeAttack();
+			meleeAttack(dt);
 
-			if (knifeFrame == 5) knifeAttack = false;
+			
 		}
 		
 
@@ -184,7 +226,19 @@ public:
 
 
 		Renderer::window->draw(legIdleSprite);// should show the legs first then body t make the body appear above legs 
-		Renderer::window->draw(bodyIdleSprite);
+
+		if (knifeAttack) {
+
+			knifeSprite.setPosition((float)screenX, (float)screenY);
+			Renderer::window->draw(knifeSprite);
+
+		}
+		else {
+
+			Renderer::window->draw(bodyIdleSprite);
+
+		}
+
 	}
 
 	bool isOnGround() { return !isJumping; }
@@ -217,6 +271,21 @@ public:
 		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/marcoIdle.png");
 		legIdleTexture.loadFromFile("Sprites/4x upscaled/marcoIdleLeg.png");
 
+
+		// textures for the knife 
+
+		knifeTexture.loadFromFile("Sprites/4x upscaled/marcoKnife.png");
+
+
+		knifeFrameWidth = 112;
+		knifeFrameHeight = 112;
+
+		
+
+		
+
+		knifeSprite.setTexture(knifeTexture);
+		
 		
 		// made all the characters the 4x one now only have to make them of medium size 
 		// and bring consistency in it 
@@ -244,7 +313,13 @@ public:
 
 		legIdleSprite.setScale(scaleX, scaleY);
 		
-		
+		// setting all the scales 
+
+		scaleX = 58.0f / knifeFrameWidth;
+		scaleY = 58.0f / knifeFrameHeight;
+
+		knifeSprite.setScale(scaleX, scaleY); // knife scale
+
 
 		bodyIdleSprite.setPosition(20, 40);
 		legIdleSprite.setPosition(20, 78);
