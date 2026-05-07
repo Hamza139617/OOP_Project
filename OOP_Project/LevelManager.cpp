@@ -4,64 +4,64 @@
 #include"Constants.h"
 #include<iostream>
 #include<SFML/Graphics.hpp>
-
-double floor(double x)
-{
-	int intPart = (int)x;
-	if (x < 0 && x != intPart)return intPart - 1;
-	return intPart;
-}
-
-long int factorial(int n)
-{
-	long int fact = 1;
-	for (int i = 1; i <= n; i++)
-	{
-		fact *= i;
-	}
-	return fact;
-}
-
-double pow(double x, double n)
-{
-	if (x < 0)return 0;
-	double lnx = 0;
-	double y = (x - 1.0) / (x + 1.0);
-	double y_y = y * y;
-	double term = y;
-	for (int i = 0; i < 20; i++)
-	{
-		lnx += term / (2 * i + 1);
-		term *= y_y;
-	}
-	lnx *= 2;
-	double arg = n * lnx;
-
-	double power = 1;
-	double res = 1;
-	long long fact = 1;
-	for (int i = 1; i <= n; i++)
-	{
-		power *= arg;
-		fact *= i;
-		res *= power/fact;
-	}
-	return res;
-}
-
-double sin(double x)
-{
-	x = x - TWO_PI * floor(x / TWO_PI);
-	if (x > PI)x -= TWO_PI;
-	double res = 0;
-	int s = 1;
-	for (int i = 1; i <= 9; i+=2)
-	{
-		res += s * (pow(x, i) / factorial(i));
-		s *= -1;
-	}
-	return res;
-}
+#include<cmath>
+//double floor(double x)
+//{
+//	int intPart = (int)x;
+//	if (x < 0 && x != intPart)return intPart - 1;
+//	return intPart;
+//}
+//
+//long int factorial(int n)
+//{
+//	long int fact = 1;
+//	for (int i = 1; i <= n; i++)
+//	{
+//		fact *= i;
+//	}
+//	return fact;
+//}
+//
+//double pow(double x, double n)
+//{
+//	if (x < 0)return 0;
+//	double lnx = 0;
+//	double y = (x - 1.0) / (x + 1.0);
+//	double y_y = y * y;
+//	double term = y;
+//	for (int i = 0; i < 20; i++)
+//	{
+//		lnx += term / (2 * i + 1);
+//		term *= y_y;
+//	}
+//	lnx *= 2;
+//	double arg = n * lnx;
+//
+//	double power = 1;
+//	double res = 1;
+//	long long fact = 1;
+//	for (int i = 1; i <= n; i++)
+//	{
+//		power *= arg;
+//		fact *= i;
+//		res += power/fact;
+//	}
+//	return res;
+//}
+//
+//double sin(double x)
+//{
+//	x = x - TWO_PI * floor(x / TWO_PI);
+//	if (x > PI)x -= TWO_PI;
+//	double res = 0;
+//	int s = 1;
+//	for (int i = 1; i <= 9; i+=2)
+//	{
+//		res += s * (pow(x, i) / factorial(i));
+//		s *= -1;
+//	}
+//	return res;
+//}
 
 void Level::allocate(int w, int h)
 {
@@ -159,9 +159,9 @@ double PerlinNoise::grad(int hash, double x, double y, double z)const
 
 double PerlinNoise::noise(double x, double y, double z)const
 {
-	int cX = (int)floor(x) % 255;
-	int cY = (int)floor(y) % 255;
-	int cZ = (int)floor(z) % 255;
+	int cX = ((int)floor(x) & 255);
+	int cY = ((int)floor(y) & 255);
+	int cZ = ((int)floor(z) & 255);
 
 	x -= floor(x);
 	y -= floor(y);
@@ -211,24 +211,25 @@ static double fractalNoise(const PerlinNoise& noise, double x, double y, int oct
 
 float AmplifiedProfile::getHeight(const PerlinNoise& noise, float x)const
 {
-	double n = fractalNoise(noise, x * 0.005, 0, getOctaves(), getPersistence(), getLacunarity());
+	double n = fractalNoise(noise, x * 0.05, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
-	n = pow(n, 0.7);
+	n = pow(n, 1.3);
 	return (float)(20 + n * 22);
 }
 
 float FlatProfile::getHeight(const PerlinNoise& noise, float x)const
 {
-	double n = fractalNoise(noise, x * 0.003, 0, getOctaves(), getPersistence(), getLacunarity());
+	double n = fractalNoise(noise, x * 0.03, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
 	return (float)(36 + n * 4);
 }
 
 float NormalProfile::getHeight(const PerlinNoise& noise, float x)const
 {
-	double n = fractalNoise(noise, x * 0.004, 0, getOctaves(), getPersistence(), getLacunarity());
+	double n = fractalNoise(noise, x * 0.02, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
-	return (float)(33 + n * 10);
+	n = std::pow(n, 1.2);
+	return (float)(30 + n * 25);
 }
 int AmplifiedProfile::getOctaves()const
 {
@@ -349,11 +350,12 @@ bool LevelManager::loadLvl(int indx)
 	}*/
 	for (int i = 0; i < LEVEL_W; i++)
 	{
-		float fgy = survivalGroundY(i, lvl.aerialEnd, lvl.plainsEnd, lvl.seaLvl);
-		int groundY = (int)fgy;
+		//float fgy = survivalGroundY(i, lvl.aerialEnd, lvl.plainsEnd, lvl.seaLvl);
+		int groundY = generateHeightAt(i);
 		if (groundY < 2)groundY = 2;
 		if (groundY > LEVEL_H - 3)groundY = LEVEL_H - 3;
 		fillColumn(&lvl, i, groundY, lvl.seaLvl);
+		//std::cout << generateHeightAt(i) << std::endl;
 	}
 	switch (indx)
 	{
@@ -479,11 +481,11 @@ void LevelManager::generateCompaignPart(int px)
 void LevelManager::render()
 {
 	if (!currentLvl)return;
-	int camCenCol = (cameraX + SCREEN_W / 2) / BLOCK_SIZE;
+	/*int camCenCol = (cameraX + SCREEN_W / 2) / BLOCK_SIZE;
 	int biome = currentLvl->getBiomeAt(camCenCol);
 	if (biome == BIOME_AERIAL) Renderer::drawBackground(TEX_BG_SKY);
 	else if (biome == BIOME_PLAINS)Renderer::drawBackground(TEX_BG_PLAINS);
-	else Renderer::drawBackground(TEX_BG_OCEANS);
+	else Renderer::drawBackground(TEX_BG_OCEANS);*/
 
 	int startCol = cameraX / BLOCK_SIZE;
 	int startRow = cameraY / BLOCK_SIZE;
