@@ -237,7 +237,7 @@ void PlayState::collision(PlayerSoldier* p)
 	int left = p->getX();
 	int right = p->getX() + p->getW() - 1;
 	int top = p->getY();
-	int bottom = p->getY() + p->getW() - 1;
+	int bottom = p->getY() + p->getH() - 1;
 	//vertical collision
 	if (p->getSpeedY() >= 0)
 	{
