@@ -31,10 +31,10 @@ public:
 
 };
 
-class Infantry : public Enemy {
+class Shooter : public Enemy {
 
 protected:
-	int type;// 1 Rebel soldier, 2 shielded soldier, 3 bazooka soldier
+	int type;// 0 Rebel soldier, 1 shielded soldier, 2 bazooka soldier
 	float velocityX;
 	float velocityY;
 	float speed;
@@ -91,7 +91,7 @@ public:
 };
 
 
-class rebelSoldier : public Infantry {
+class rebelSoldier : public Shooter {
 
 private:
 
@@ -108,6 +108,154 @@ public:
 		hitRightEdge = false;
 		movingLeft = false;
 		movingRight = false;
+		health = 2;
+
+		// working on the image
+
+		imageWidth = 162;
+		imageHeight = 144;
+		currentFrame = 0;
+		maxFrame = 12;
+		currentFrameDur = 0.0f;
+		maxFrameDur = 0.08f;
+
+		// working on the sprite
+
+		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/rebelSoldier.png");
+		bodySprite.setTexture(bodyIdleTexture);
+		bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+
+		float scaleX = 58.0f / imageWidth;
+		float scaleY = 58.0f / imageHeight;
+
+		bodySprite.setScale(scaleX, scaleY);
+
+
+
+	}
+
+
+};
+
+
+class shieldedSoldier : public Shooter {
+
+private:
+
+
+public:
+	shieldedSoldier() {
+		type = 1;
+		speed = 5.0;
+		velocityX = 0.0f;
+		velocityY = 0.0f;
+		width = 24;
+		height = 40;
+		hitLeftEdge = false;
+		hitRightEdge = false;
+		movingLeft = false;
+		movingRight = false;
+		health = 5;
+
+		// working on the image
+
+		imageWidth = 144;
+		imageHeight = 164;
+		currentFrame = 0;
+		maxFrame = 12;
+		currentFrameDur = 0.0f;
+		maxFrameDur = 0.08f;
+
+		// working on the sprite
+
+		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/shieldSoldier.png");
+		bodySprite.setTexture(bodyIdleTexture);
+		bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+
+		float scaleX = 58.0f / imageWidth;
+		float scaleY = 58.0f / imageHeight;
+
+		bodySprite.setScale(scaleX, scaleY);
+
+
+
+	}
+
+
+};
+
+class bazookaSoldier : public Shooter {
+
+private:
+
+public:
+
+	bazookaSoldier() {
+		type = 0;
+		speed = 5.0;
+		velocityX = 0.0f;
+		velocityY = 0.0f;
+		width = 24;
+		height = 40;
+		hitLeftEdge = false;
+		hitRightEdge = false;
+		movingLeft = false;
+		movingRight = false;
+		health = 2;
+
+
+		// working on the image
+
+		imageWidth = 192;
+		imageHeight = 170;
+		currentFrame = 0;
+		maxFrame = 11;
+		currentFrameDur = 0.0f;
+		maxFrameDur = 0.08f;
+
+		// working on the sprite
+
+		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/bazookaSoldier.png");
+		bodySprite.setTexture(bodyIdleTexture);
+		bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+
+		float scaleX = 58.0f / imageWidth;
+		float scaleY = 58.0f / imageHeight;
+
+		bodySprite.setScale(scaleX, scaleY);
+
+
+
+	}
+
+
+};
+
+
+
+class Mummy : public Enemy {
+
+};
+
+
+
+class Zombie : public Shooter {
+
+private:
+
+public:
+	Zombie() {
+		type = 0;
+		speed = 5.0;
+		velocityX = 0.0f;
+		velocityY = 0.0f;
+		width = 24;
+		height = 40;
+		hitLeftEdge = false;
+		hitRightEdge = false;
+		movingLeft = false;
+		movingRight = false;
+		health = 5;
 
 
 		// working on the image
@@ -136,6 +284,7 @@ public:
 
 
 };
+
 
 
 class EnemyAiState {
