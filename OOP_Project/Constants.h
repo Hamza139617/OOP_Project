@@ -3,7 +3,7 @@
 const int SCREEN_W = 1280;
 const int SCREEN_H = 720;
 const int BLOCK_SIZE = 16;
-
+const float MAX_SLOPE = 0.35f;
 const int BLOCK_AIR = 0;
 const int BLOCK_SOLID = 1;
 const int BLOCK_WATER = 2;

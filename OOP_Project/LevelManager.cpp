@@ -331,67 +331,84 @@ bool LevelManager::loadLvl(int indx)
 	lvl.aerialEnd = LEVEL_W / 3;
 	lvl.plainsEnd = (LEVEL_W * 2) / 3;
 	lvl.seaLvl = LEVEL_H - 12;
-	int heights[LEVEL_W];
-	for (int i = 0; i < LEVEL_W; i++)
-	{
-		heights[i] = generateHeightAt(i);
-		if (heights[i] < 2)heights[i] = 2;
-		if (heights[i] > LEVEL_H - 3)heights[i] = LEVEL_H - 3;
-		//lvl.map[LEVEL_H - 1][i] = BLOCK_INDESTRUCTIBLE;
-	}
-	/*for (int i = 0; i < LEVEL_W; i++)
-	{
-		int biome = lvl.getBiomeAt(i);
-		int gy;
-		if (biome == BIOME_AERIAL)
-			gy = 5 + (int)(8 * sin(i * 0.15));
-		else if (biome == BIOME_PLAINS)
-			gy = 26 + (int)(4 * sin(i * 0.08));
-		else
-			gy = lvl.seaLvl + 3;
-		if (gy < 2) gy = 2;
-		fillColumn(&lvl, i, gy, lvl.seaLvl);
-	}*/
+	//float heights[LEVEL_W];
 	//for (int i = 0; i < LEVEL_W; i++)
 	//{
-	//	//float fgy = survivalGroundY(i, lvl.aerialEnd, lvl.plainsEnd, lvl.seaLvl);
-	//	int groundY = generateHeightAt(i);
-	//	if (groundY < 2)groundY = 2;
-	//	if (groundY > LEVEL_H - 3)groundY = LEVEL_H - 3;
-	//	fillColumn(&lvl, i, groundY, lvl.seaLvl);
-	//	//std::cout << generateHeightAt(i) << std::endl;
+	//	heights[i] = generateHeightAt(i);
+	//	if (heights[i] < 2)heights[i] = 2;
+	//	if (heights[i] > LEVEL_H - 3)heights[i] = LEVEL_H - 3;
+	//	//lvl.map[LEVEL_H - 1][i] = BLOCK_INDESTRUCTIBLE;
 	//}
-	/*for (int i = 1; i < LEVEL_W; i++)
-	{
-		if (heights[i] > heights[i - 1] + 1)heights[i] = heights[i - 1] + 1;
-		if (heights[i] < heights[i - 1] - 1)heights[i] = heights[i - 1] - 1;
+	///*for (int i = 0; i < LEVEL_W; i++)
+	//{
+	//	int biome = lvl.getBiomeAt(i);
+	//	int gy;
+	//	if (biome == BIOME_AERIAL)
+	//		gy = 5 + (int)(8 * sin(i * 0.15));
+	//	else if (biome == BIOME_PLAINS)
+	//		gy = 26 + (int)(4 * sin(i * 0.08));
+	//	else
+	//		gy = lvl.seaLvl + 3;
+	//	if (gy < 2) gy = 2;
+	//	fillColumn(&lvl, i, gy, lvl.seaLvl);
+	//}*/
+	////for (int i = 0; i < LEVEL_W; i++)
+	////{
+	////	//float fgy = survivalGroundY(i, lvl.aerialEnd, lvl.plainsEnd, lvl.seaLvl);
+	////	int groundY = generateHeightAt(i);
+	////	if (groundY < 2)groundY = 2;
+	////	if (groundY > LEVEL_H - 3)groundY = LEVEL_H - 3;
+	////	fillColumn(&lvl, i, groundY, lvl.seaLvl);
+	////	//std::cout << generateHeightAt(i) << std::endl;
+	////}
+	///*for (int i = 1; i < LEVEL_W; i++)
+	//{
+	//	if (heights[i] > heights[i - 1] + 1)heights[i] = heights[i - 1] + 1;
+	//	if (heights[i] < heights[i - 1] - 1)heights[i] = heights[i - 1] - 1;
 
-	}
-	for (int i = LEVEL_W - 2; i >= 0; i--)
-	{
-		if (heights[i] > heights[i + 1] + 1)heights[i] = heights[i + 1] + 1;
-		if (heights[i] < heights[i + 1] - 1)heights[i] = heights[i + 1] - 1;
-	}*/
+	//}
+	//for (int i = LEVEL_W - 2; i >= 0; i--)
+	//{
+	//	if (heights[i] > heights[i + 1] + 1)heights[i] = heights[i + 1] + 1;
+	//	if (heights[i] < heights[i + 1] - 1)heights[i] = heights[i + 1] - 1;
+	//}*/
 
-	for (int i = 0; i< 2; i++)
-	{
-		int temp[LEVEL_W];
-		temp[0] = heights[0];
-		temp[LEVEL_W - 1] = heights[LEVEL_W - 1];
-		for (int j = 1; j < LEVEL_W; j++)
-		{
-			temp[j] = (heights[j - 1] + heights[j] + heights[j + 1]) / 3;
+	//for (int i = 0; i< 2; i++)
+	//{
+	//	int temp[LEVEL_W];
+	//	temp[0] = heights[0];
+	//	temp[LEVEL_W - 1] = heights[LEVEL_W - 1];
+	//	for (int j = 2; j < LEVEL_W-2; j++)
+	//	{
+	//		temp[j] = (heights[j-2]+heights[j - 1] + heights[j] + heights[j + 1]+heights[j+2]) / 5.0f;
 
-		}
-		for (int j = 0; j < LEVEL_W; j++)
-		{
-			heights[i] = temp[i];
-		}
-	}
+	//	}
+	//	for (int j = 0; j < LEVEL_W; j++)
+	//	{
+	//		heights[i] = temp[j];
+	//	}
+	//}
+	//for (int i = 0; i < LEVEL_W; i++)
+	//{
+	//	fillColumn(&lvl, i, heights[i], lvl.seaLvl);
+	//}
+
+	float heights[LEVEL_W];
 	for (int i = 0; i < LEVEL_W; i++)
 	{
-		fillColumn(&lvl, i, heights[i], lvl.seaLvl);
+		heights[i] = fractalHeight((float)i);
+		if (heights[i] < 2)heights[i] = 2;
+		if (heights[i] > LEVEL_H - 3)heights[i] = LEVEL_H - 3;
+
 	}
+	for (int i = 1; i < LEVEL_W; i++)
+	{
+		float d = heights[i] - heights[i - 1];
+		if (d > MAX_SLOPE)heights[i] = heights[i - 1] + MAX_SLOPE;
+		if (d < -MAX_SLOPE)heights[i] = heights[i - 1] - MAX_SLOPE;
+	}
+
+
 	switch (indx)
 	{
 	case 0:
