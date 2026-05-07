@@ -26,11 +26,11 @@ public:
 
 	virtual void update(float dt) = 0;
 	virtual void render(int camX, int camY) = 0;
-	virtual void handleInput() = 0;
+	
 
 };
 
-class Infantry : Enemy {
+class Infantry : public Enemy {
 
 protected:
 	int type;// 1 Rebel soldier, 2 shielded soldier, 3 bazooka soldier
@@ -42,6 +42,13 @@ protected:
 	bool movingLeft;
 	bool movingRight;
 
+	float imageWidth;
+	float imageHeight;
+	int currentFrame;
+	int maxFrame;
+	float currentFrameDur;
+	float maxFrameDur;
+
 public:
 	
 
@@ -50,14 +57,14 @@ public:
 };
 
 
-class rebelSoldeir : public Infantry {
+class rebelSoldier : public Infantry {
 
 private:
 
 public:
 
-	rebelSoldier(int type) : type(type) {
-
+	rebelSoldier() {
+		type = 0;
 		speed = 5.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
@@ -69,7 +76,18 @@ public:
 		movingRight = false;
 
 
+		// working on the image
 
+		imageWidth = 144;
+		imageHeight = 160;
+		currentFrame = 0;
+		maxFrame = 12;
+		currentFrameDur = 0.0f;
+		maxFrameDur = 0.08f;
+
+		// working on the sprite
+
+		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/rebelSoldier.png");
 
 
 	}
