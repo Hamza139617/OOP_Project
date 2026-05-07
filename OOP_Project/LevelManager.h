@@ -65,8 +65,9 @@ struct Crater
 	bool filled;
 };
 
-struct Level
+class Level
 {
+public:
 	char** map;
 	int width, height;
 	int aerialEnd;
@@ -87,6 +88,7 @@ struct Level
 	void setBlock(int col, int row, char c);
 	bool  isBottomRow(int row)const;
 	int getBiomeAt(int col)const;
+	float* terrainHeight;
 };
 
 class LevelManager
@@ -137,7 +139,7 @@ public:
 	int getBiomeAt(int x, int y);
 	bool isDestructible(int x, int y);
 	void destroyBlocks(int x, int y, int r);
-	
+	float getGroundHeight(float wx);
 	bool isRaining()const { return raining; }
 	void applyPerlinNoise(PerlinNoiseProfile* profile);
 	Level* getCurrentLvl() { return currentLvl; }
