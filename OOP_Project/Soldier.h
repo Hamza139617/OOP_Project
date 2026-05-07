@@ -17,6 +17,8 @@ protected:
 	float imageWidth;
 	float imageHeight;
 	float imageY;
+	float imageLegWidth;
+	float imageLegHeight;
 
 public:
 
@@ -81,10 +83,12 @@ public:
 				change = true;
 				zWasDown = true;
 			}
-			else {
-				zWasDown = false;  // for making z press only once
-			}
+			
 
+		}
+		else {
+			zWasDown = false;  // for making z press only once
+			
 		}
 
 		// it iss forthe movement part
@@ -97,7 +101,7 @@ public:
 		y += velocityY * dt;
 
 		bodyIdleSprite.setPosition(x, y);
-		legIdleSprite.setPosition(x, y + imageHeight + 11);
+		legIdleSprite.setPosition(x, y + 45);
 
 		
 
@@ -155,20 +159,30 @@ public:
 		// made all the characters the 4x one now only have to make them of medium size 
 		// and bring consistency in it 
 
-		imageWidth = 29.0;
-		imageHeight = 28.0;
+		imageWidth = 115;
+		imageHeight = 115;
 		imageY = 0.0;
+
+		float scaleX = 58.0f / imageWidth;
+		float scaleY = 58.0f / imageHeight;
 
 		bodyIdleSprite.setTexture(bodyIdleTexture);
 		legIdleSprite.setTexture(legIdleTexture);
 
 		bodyIdleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
-
+		bodyIdleSprite.setScale(scaleX, scaleY);
 
 		
+		imageLegWidth = 83.0f;
+		imageLegHeight = 64.0f;
+		
+		legIdleSprite.setTextureRect(IntRect(0, 0, imageLegWidth, imageLegHeight));
+		scaleX = 58.0f / (imageLegWidth + 20);
+		scaleY = 58.0f / (imageLegHeight + 20);
 
-		bodyIdleSprite.setScale(2.0f, 2.0f);
-		legIdleSprite.setScale(2.0f, 2.0f);
+		legIdleSprite.setScale(scaleX, scaleY);
+		
+		
 
 		bodyIdleSprite.setPosition(20, 40);
 		legIdleSprite.setPosition(20, 78);
@@ -201,23 +215,34 @@ public:
 		legIdleTexture.loadFromFile("Sprites/4x upscaled/tarmaLeg.png");
 
 
-
-		imageWidth = 125.0f;
-		imageHeight = 117.0f;
+		imageWidth = 113;
+		imageHeight = 115;
 		imageY = 0.0;
+
+		float scaleX = 58.0f / imageWidth;
+		float scaleY = 58.0f / imageHeight;
 
 		bodyIdleSprite.setTexture(bodyIdleTexture);
 		legIdleSprite.setTexture(legIdleTexture);
 
 		bodyIdleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
-		legIdleSprite.setTextureRect(IntRect(0, 0, imageWidth - 34, imageHeight - 55));
+		bodyIdleSprite.setScale(scaleX, scaleY);
 
-		bodyIdleSprite.setScale(0.3625f, 0.448f);
-		legIdleSprite.setScale(0.3625f, 0.448f);
+
+		imageLegWidth = 83.0f;
+		imageLegHeight = 62.0f;
+
+		legIdleSprite.setTextureRect(IntRect(0, 0, imageLegWidth, imageLegHeight));
+		scaleX = 58.0f / (imageLegWidth + 20);
+		scaleY = 58.0f / (imageLegHeight + 20);
+
+		legIdleSprite.setScale(scaleX, scaleY);
+
+
 
 		bodyIdleSprite.setPosition(20, 40);
-		legIdleSprite.setPosition(20, 40);
-		
+		legIdleSprite.setPosition(20, 78);
+
 	}
 };
 
@@ -241,22 +266,33 @@ public:
 		legIdleTexture.loadFromFile("Sprites/4x upscaled/eriLegIdle.png");
 
 
-
-		imageWidth = 125.0f;
-		imageHeight = 117.0f;
+		imageWidth = 127;
+		imageHeight = 112;
 		imageY = 0.0;
+
+		float scaleX = 58.0f / imageWidth;
+		float scaleY = 58.0f / imageHeight;
 
 		bodyIdleSprite.setTexture(bodyIdleTexture);
 		legIdleSprite.setTexture(legIdleTexture);
 
 		bodyIdleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
-		legIdleSprite.setTextureRect(IntRect(0, 0, imageWidth - 34, imageHeight - 55));
+		bodyIdleSprite.setScale(scaleX, scaleY);
 
-		bodyIdleSprite.setScale(0.3625f, 0.448f);
-		legIdleSprite.setScale(0.3625f, 0.448f);
+
+		imageLegWidth = 80.0f;
+		imageLegHeight = 95.0f;
+
+		legIdleSprite.setTextureRect(IntRect(0, 0, imageLegWidth, imageLegHeight));
+		scaleX = 58.0f / (imageLegWidth + 20);
+		scaleY = 58.0f / (imageLegHeight + 20);
+
+		legIdleSprite.setScale(scaleX, scaleY);
+
+
 
 		bodyIdleSprite.setPosition(20, 40);
-		legIdleSprite.setPosition(20, 40);
+		legIdleSprite.setPosition(20, 78);
 
 	}
 };
@@ -280,23 +316,33 @@ public:
 		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/fiolinaIdle.png");
 		legIdleTexture.loadFromFile("Sprites/4x upscaled/eriLegIdle.png");
 
-
-
-		imageWidth = 125.0f;
-		imageHeight = 117.0f;
+		imageWidth = 111;
+		imageHeight = 104;
 		imageY = 0.0;
+
+		float scaleX = 58.0f / imageWidth;
+		float scaleY = 58.0f / imageHeight;
 
 		bodyIdleSprite.setTexture(bodyIdleTexture);
 		legIdleSprite.setTexture(legIdleTexture);
 
 		bodyIdleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
-		legIdleSprite.setTextureRect(IntRect(0, 0, imageWidth - 34, imageHeight - 55));
+		bodyIdleSprite.setScale(scaleX, scaleY);
 
-		bodyIdleSprite.setScale(0.3625f, 0.448f);
-		legIdleSprite.setScale(0.3625f, 0.448f);
+
+		imageLegWidth = 80.0f;
+		imageLegHeight = 95.0f;
+
+		legIdleSprite.setTextureRect(IntRect(0, 0, imageLegWidth, imageLegHeight));
+		scaleX = 58.0f / (imageLegWidth + 20);
+		scaleY = 58.0f / (imageLegHeight + 20);
+
+		legIdleSprite.setScale(scaleX, scaleY);
+
+
 
 		bodyIdleSprite.setPosition(20, 40);
-		legIdleSprite.setPosition(20, 40);
+		legIdleSprite.setPosition(20, 78);
 
 	}
 };
