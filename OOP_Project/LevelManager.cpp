@@ -226,10 +226,10 @@ float FlatProfile::getHeight(const PerlinNoise& noise, float x)const
 
 float NormalProfile::getHeight(const PerlinNoise& noise, float x)const
 {
-	double n = fractalNoise(noise, x * 0.008, 0, getOctaves(), getPersistence(), getLacunarity());
+	double n = fractalNoise(noise, x * 0.04, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
-	n = std::pow(n, 1.2);
-	return (float)(32 + n * 12);
+	n = std::pow(n, 1.1);
+	return (float)(28 + n * 14);
 }
 int AmplifiedProfile::getOctaves()const
 {
@@ -373,7 +373,7 @@ bool LevelManager::loadLvl(int indx)
 		if (heights[i] < heights[i + 1] - 1)heights[i] = heights[i + 1] - 1;
 	}*/
 
-	for (int i = 0; i< 4; i++)
+	for (int i = 0; i< 2; i++)
 	{
 		int temp[LEVEL_W];
 		temp[0] = heights[0];
