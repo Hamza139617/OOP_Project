@@ -230,13 +230,15 @@ void PlayState::update(float dt) {
 		bgA.move(-scrollSpeed * dt, 0.0);
 		bgB.move(-scrollSpeed * dt, 0.0);
 		playableCharacter->getRightEdge() = true;
+		levelManager->scrollCamera((int)(scrollSpeed * dt), 0);
 
 	}
 	else if (playableCharacter->getX() <= 250) {
 		bgA.move(scrollSpeed * dt, 0.0);
 		bgB.move(scrollSpeed * dt, 0.0);
-
 		playableCharacter->getLeftEdge() = true;
+		levelManager->scrollCamera(-(int)(scrollSpeed * dt), 0);
+
 	}
 
 	if (playableCharacter->getX() < 700) playableCharacter->getRightEdge() = false;
@@ -333,7 +335,7 @@ GameStateManager::GameStateManager() : currentState(nullptr) {
 
 }
 
-Game::Game() :window(sf::VideoMode(1000, 700), "Metal Slug") {
+Game::Game() :window(sf::VideoMode(1280, 720), "Metal Slug") {
 	window.setFramerateLimit(60);
 	Renderer::init(&window, "Sprites/blocks/", "Sprites/ARCADE_N.TTF");
 	stateManager.setState(new Menu(&stateManager));
