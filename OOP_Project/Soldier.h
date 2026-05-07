@@ -82,7 +82,7 @@ public:
 		knifeAttack = false;
 		knifeFrameCurrent = 0;
 		knifeTime = 0.0f;
-		knifeTimeDur = 0.08f;
+		knifeTimeDur = 0.1f;
 		knifeFrameMax = 5;
 
 		knifeFrameWidth = 0.0f;
@@ -92,6 +92,8 @@ public:
 
 	bool getMovingLeft() const { return movingLeft; }
 	bool getMovingRight() const { return movingRight; }
+
+	bool& getIsJumping() { return isJumping; }
 
 	bool& getChange()  { return change; }
 
@@ -164,10 +166,9 @@ public:
 
 		knifeTime += dt;
 
-		if (knifeTime >= knifeTimeDur ) {
+		if (knifeTime >= knifeTimeDur) {
 			knifeTime = 0.0f;
-			knifeFrameCurrent++;
-
+			
 			if (knifeFrameCurrent >= knifeFrameMax) {
 				knifeFrameCurrent = 0;
 				knifeAttack = false;
@@ -179,7 +180,7 @@ public:
 			else 			knifeSprite.setTextureRect(IntRect(knifeFrameCurrent * knifeFrameWidth, 0, knifeFrameWidth + knifeFrameCurrent * 40, knifeFrameHeight));
 
 
-
+			knifeFrameCurrent++;
 		}
 
 
@@ -221,8 +222,11 @@ public:
 		if (screenY + height < 0 || screenY > SCREEN_H) return;
 
 		bodyIdleSprite.setPosition((float)screenX, (float)screenY);
-		legIdleSprite.setPosition((float)screenX, (float)screenY + 43);
-
+		
+		if (type < 2)
+			legIdleSprite.setPosition((float)screenX, (float)screenY + 43);
+		else
+			legIdleSprite.setPosition((float)screenX, (float)screenY + 30);
 
 
 		Renderer::window->draw(legIdleSprite);// should show the legs first then body t make the body appear above legs 
@@ -232,6 +236,9 @@ public:
 			knifeSprite.setPosition((float)screenX, (float)screenY);
 			Renderer::window->draw(knifeSprite);
 
+		}
+		else if (knifeAttack && type >= 2) {
+			knifeSprite.setPosition((float)screenX, (float)screenY - 60);
 		}
 		else {
 
@@ -352,6 +359,18 @@ public:
 		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/tarmaIdle.png");
 		legIdleTexture.loadFromFile("Sprites/4x upscaled/tarmaLeg.png");
 
+		knifeTexture.loadFromFile("Sprites/4x upscaled/tarmaKnife.png");
+
+
+		knifeFrameWidth = 132;
+		knifeFrameHeight = 112;
+
+
+
+
+
+		knifeSprite.setTexture(knifeTexture);
+
 
 		imageWidth = 113;
 		imageHeight = 115;
@@ -376,6 +395,11 @@ public:
 
 		legIdleSprite.setScale(scaleX, scaleY);
 
+		scaleX = 58.0f / knifeFrameWidth;
+		scaleY = 58.0f / knifeFrameHeight;
+
+		knifeSprite.setScale(scaleX, scaleY); // knife scale
+		knifeSprite.setTextureRect(IntRect(0, 0, knifeFrameWidth, knifeFrameHeight));
 
 
 		bodyIdleSprite.setPosition(20, 40);
@@ -403,6 +427,19 @@ public:
 		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/eriIdle.png");
 		legIdleTexture.loadFromFile("Sprites/4x upscaled/eriLegIdle.png");
 
+		knifeTexture.loadFromFile("Sprites/4x upscaled/eriKnife.png");
+
+
+		knifeFrameWidth = 105;
+		knifeFrameHeight = 169;
+
+
+
+
+
+		knifeSprite.setTexture(knifeTexture);
+
+
 
 		imageWidth = 127;
 		imageHeight = 112;
@@ -427,6 +464,12 @@ public:
 
 		legIdleSprite.setScale(scaleX, scaleY);
 
+
+		scaleX = 58.0f / knifeFrameWidth;
+		scaleY = 58.0f / knifeFrameHeight;
+
+		knifeSprite.setScale(scaleX, scaleY); // knife scale
+		knifeSprite.setTextureRect(IntRect(0, 0, knifeFrameWidth, knifeFrameHeight));
 
 
 		bodyIdleSprite.setPosition(20, 40);
@@ -454,6 +497,19 @@ public:
 		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/fiolinaIdle.png");
 		legIdleTexture.loadFromFile("Sprites/4x upscaled/eriLegIdle.png");
 
+		knifeTexture.loadFromFile("Sprites/4x upscaled/fiolinaKnife.png");
+
+
+		knifeFrameWidth = 113;
+		knifeFrameHeight = 165;
+
+
+
+
+
+		knifeSprite.setTexture(knifeTexture);
+
+
 		imageWidth = 111;
 		imageHeight = 104;
 		imageY = 0.0;
@@ -476,6 +532,12 @@ public:
 		scaleY = 58.0f / (imageLegHeight + 20);
 
 		legIdleSprite.setScale(scaleX, scaleY);
+
+		scaleX = 58.0f / knifeFrameWidth;
+		scaleY = 58.0f / knifeFrameHeight;
+
+		knifeSprite.setScale(scaleX, scaleY); // knife scale
+		knifeSprite.setTextureRect(IntRect(0, 0, knifeFrameWidth, knifeFrameHeight));
 
 
 
