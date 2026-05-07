@@ -2,6 +2,7 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
 #include "Entity.h"
+#include "Renderer.h"
 
 using namespace sf;
 
@@ -51,6 +52,39 @@ protected:
 
 public:
 	
+	void update(float dt) {
+
+		applyGravity(dt);
+		velocityY += GRAVITY * dt;
+		x += (int)(velocityX * dt);
+		y += (int)(velocityY * dt);
+		if (y > SCREEN_H - height) {
+			y = SCREEN_H - height;
+			velocityY = 0;
+			bodySprite.setPosition(x, y);
+			
+		}
+
+	}
+
+	void render(int camX, int camY) {
+
+		int screenX = x - camX;
+		int screenY = y - camY;
+
+		if (screenX + width < 0 || screenX > SCREEN_W) return;
+		if (screenY + height < 0 || screenY > SCREEN_H) return;
+
+		bodySprite.setPosition((float)screenX, (float)screenY);
+
+		Renderer::window->draw(bodySprite);
+
+	}
+
+	int getType() const {
+		return type;
+	}
+
 
 
 
@@ -78,8 +112,8 @@ public:
 
 		// working on the image
 
-		imageWidth = 144;
-		imageHeight = 160;
+		imageWidth = 162;
+		imageHeight = 144;
 		currentFrame = 0;
 		maxFrame = 12;
 		currentFrameDur = 0.0f;
@@ -88,6 +122,13 @@ public:
 		// working on the sprite
 
 		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/rebelSoldier.png");
+		bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+
+		float scaleX = 58.0f / imageWidth;
+		float scaleY = 58.0f / imageHeight;
+
+		bodySprite.setScale(scaleX, scaleY);
+
 
 
 	}

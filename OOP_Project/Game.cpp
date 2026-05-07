@@ -1,6 +1,7 @@
 #include "Game.h"
 #include "Renderer.h"
 #include "Soldier.h"
+#include "Enemy.h"
 
 void Menu::moveButton() {
 	float newY = MENU_START_Y + selection * OBJECT_SPACING;
@@ -164,7 +165,7 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 }
 
 PlayState::PlayState(int m) : mode(m) {
-	entityManager = new EntityManager();
+	
 
 
 	bgTexture.loadFromFile("Sprites/level1Biome1.png");
@@ -201,7 +202,12 @@ PlayState::PlayState(int m) : mode(m) {
 	entityManager = new EntityManager();
 
 
+	rebelSoldier* rsoldier;
+	rsoldier = new rebelSoldier();
 
+	int placeX = SCREEN_W + 20;
+	rsoldier->setPos(SCREEN_W / 20, 100);
+	entityManager->add(rsoldier);
 
 
 	playableCharacter = new Marco();

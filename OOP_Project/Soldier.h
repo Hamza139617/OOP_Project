@@ -246,13 +246,17 @@ public:
 
 		if (knifeAttack) {
 
-			knifeSprite.setPosition((float)screenX, (float)screenY);
+			if (type < 2) {
+				knifeSprite.setPosition((float)screenX, (float)screenY );
+
+			}
+			else {
+				knifeSprite.setPosition((float)screenX, (float)screenY - 20);
+			}
 			Renderer::window->draw(knifeSprite);
 
 		}
-		else if (knifeAttack && type >= 2) {
-			knifeSprite.setPosition((float)screenX, (float)screenY + 90);
-		}
+		
 		else {
 
 			Renderer::window->draw(bodyIdleSprite);
@@ -478,7 +482,7 @@ public:
 		legIdleSprite.setScale(scaleX, scaleY);
 
 
-	scaleX = 58.0f / (knifeFrameWidth - 6);
+	scaleX = 58.0f / knifeFrameWidth ;
 	/*	scaleY = 58.0f / knifeFrameHeight;*/
 
 		knifeSprite.setScale(scaleX, scaleX); // knife scale
