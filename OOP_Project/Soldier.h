@@ -164,7 +164,7 @@ public:
 
 		knifeTime += dt;
 
-		if (knifeTime >= knifeTimeDur + 0.2) {
+		if (knifeTime >= knifeTimeDur ) {
 			knifeTime = 0.0f;
 			knifeFrameCurrent++;
 
@@ -221,7 +221,7 @@ public:
 		if (screenY + height < 0 || screenY > SCREEN_H) return;
 
 		bodyIdleSprite.setPosition((float)screenX, (float)screenY);
-		bodyIdleSprite.setPosition((float)screenX, (float)screenY);
+		legIdleSprite.setPosition((float)screenX, (float)screenY + 43);
 
 
 
@@ -319,6 +319,7 @@ public:
 		scaleY = 58.0f / knifeFrameHeight;
 
 		knifeSprite.setScale(scaleX, scaleY); // knife scale
+		knifeSprite.setTextureRect(IntRect(0, 0, knifeFrameWidth, knifeFrameHeight));
 
 
 		bodyIdleSprite.setPosition(20, 40);
