@@ -78,7 +78,7 @@ public:
 	void applyGravity(float x)
 	{
 		speedY += GRAVITY * x;
-		y += (int)(speedY * x);
+		//y += (int)(speedY * x);
 	}
 
 	void applyMovement(float s)
@@ -137,6 +137,7 @@ public:
 			if (entities[i]->isActive())
 			entities[i]->update(dt);
 		}
+
 	}
 
 	void render(int camX, int camY) {

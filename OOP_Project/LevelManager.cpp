@@ -226,10 +226,10 @@ float FlatProfile::getHeight(const PerlinNoise& noise, float x)const
 
 float NormalProfile::getHeight(const PerlinNoise& noise, float x)const
 {
-	double n = fractalNoise(noise, x * 0.015, 0, getOctaves(), getPersistence(), getLacunarity());
+	double n = fractalNoise(noise, x * 0.008, 0, getOctaves(), getPersistence(), getLacunarity());
 	n = (n + 1) * 0.5;
 	n = std::pow(n, 1.2);
-	return (float)(30 + n * 25);
+	return (float)(32 + n * 12);
 }
 int AmplifiedProfile::getOctaves()const
 {
@@ -361,7 +361,7 @@ bool LevelManager::loadLvl(int indx)
 	//	fillColumn(&lvl, i, groundY, lvl.seaLvl);
 	//	//std::cout << generateHeightAt(i) << std::endl;
 	//}
-	for (int i = 1; i < LEVEL_W; i++)
+	/*for (int i = 1; i < LEVEL_W; i++)
 	{
 		if (heights[i] > heights[i - 1] + 1)heights[i] = heights[i - 1] + 1;
 		if (heights[i] < heights[i - 1] - 1)heights[i] = heights[i - 1] - 1;
@@ -371,6 +371,22 @@ bool LevelManager::loadLvl(int indx)
 	{
 		if (heights[i] > heights[i + 1] + 1)heights[i] = heights[i + 1] + 1;
 		if (heights[i] < heights[i + 1] - 1)heights[i] = heights[i + 1] - 1;
+	}*/
+
+	for (int i = 0; i< 4; i++)
+	{
+		int temp[LEVEL_W];
+		temp[0] = heights[0];
+		temp[LEVEL_W - 1] = heights[LEVEL_W - 1];
+		for (int j = 1; j < LEVEL_W; j++)
+		{
+			temp[j] = (heights[j - 1] + heights[j] + heights[j + 1]) / 3;
+
+		}
+		for (int j = 0; j < LEVEL_W; j++)
+		{
+			heights[i] = temp[i];
+		}
 	}
 	for (int i = 0; i < LEVEL_W; i++)
 	{

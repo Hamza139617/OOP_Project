@@ -163,9 +163,9 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 
 }
 
-PlayState::PlayState(int m): mode(m) {
+PlayState::PlayState(int m) : mode(m) {
 	entityManager = new EntityManager();
-	
+
 
 	bgTexture.loadFromFile("Sprites/level1Biome1.png");
 	music.openFromFile("Sprites/themeSong1.ogg");
@@ -181,7 +181,7 @@ PlayState::PlayState(int m): mode(m) {
 	bgB.setTexture(bgTexture);
 
 
-   bgA.setTextureRect(sf::IntRect(40, (int)stripY, (int)stripWidth, (int)stripHeight));
+	bgA.setTextureRect(sf::IntRect(40, (int)stripY, (int)stripWidth, (int)stripHeight));
 	bgB.setTextureRect(sf::IntRect(40, (int)stripY, (int)stripWidth, (int)stripHeight));
 
 	float scaleY = 900.0 / stripHeight;
@@ -203,11 +203,11 @@ PlayState::PlayState(int m): mode(m) {
 
 
 
-    
+
 	playableCharacter = new Marco();
 	playableCharacter->setPos(SCREEN_W / 2, 100);
 	entityManager->add(playableCharacter);
-	
+
 
 }
 
@@ -218,14 +218,79 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt) {
 		PlayerSoldier* ps = dynamic_cast<PlayerSoldier*>(entityManager->getEntity(i));
 		if (ps && ps->isActive()) ps->handleInput();
 	}
-	
 
+
+}
+bool  PlayState::isSolidPixel(int px, int py)
+{
+	if (!levelManager || !levelManager->getCurrentLvl())
+	{
+		return false;
+	}
+	int col = px / BLOCK_SIZE;
+	int row = py / BLOCK_SIZE;
+	char b = levelManager->getCurrentLvl()->getBlock(col, row);
+	return b == BLOCK_SOLID || b == BLOCK_INDESTRUCTIBLE;
+}
+void PlayState::collision(PlayerSoldier* p)
+{
+	int left = p->getX();
+	int right = p->getX() + p->getW() - 1;
+	int top = p->getY();
+	int bottom = p->getY() + p->getW() - 1;
+	//vertical collision
+	if (p->getSpeedY() >= 0)
+	{
+		if (isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, bottom))
+		{
+			int landRow = bottom / BLOCK_SIZE;
+			int snapY = landRow * BLOCK_SIZE - p->getH();
+			p->setPos(p->getX(), snapY);
+			p->setVel(p->getSpeedX(), 0);
+			p->getIsJumping() = false;
+		}
+	}
+	else
+	{
+		if (isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, bottom))
+		{
+			int upR = top / BLOCK_SIZE;
+			int snapY = (upR + 1) * BLOCK_SIZE;
+			p->setPos(p->getX(), snapY);
+			p->setVel(p->getSpeedX(), 0);
+		}
+	}
+	//horizontal one
+	if (p->getSpeedX() > 0)
+	{
+		int midY = p->getY() + p->getH() / 2;
+		if (isSolidPixel(right, midY))
+		{
+			int snapX = (right / BLOCK_SIZE) * BLOCK_SIZE - p->getW();
+			p->setPos(snapX, p->getY());
+			p->setVel(0, p->getSpeedY());
+		}
+
+	}
+	else if (p->getSpeedX() < 0)
+	{
+		int midY = p->getY() + p->getH() / 2;
+		if (isSolidPixel(left, midY))
+		{
+			int snapX = (left / BLOCK_SIZE + 1) * BLOCK_SIZE;
+			p->setPos(snapX, p->getY());
+			p->setVel(0, p->getSpeedY());
+		}
+	}
 }
 
 void PlayState::update(float dt) {
 
 	float scaledWidth = bgA.getScale().x * stripWidth;
-
+	if (playableCharacter->getSpeedY() > 0)
+	{
+		playableCharacter->getIsJumping() = true;
+	}
 	if (playableCharacter->getX() >= 700  ) {
 
 		if (playableCharacter->getMovingRight()) {
@@ -265,7 +330,10 @@ void PlayState::update(float dt) {
 
 	if (levelManager) levelManager->update(dt);
 	if (entityManager) entityManager->update(dt);
-
+	if (playableCharacter && playableCharacter->isActive())
+	{
+		collision(playableCharacter);
+	}
 	if (playableCharacter->getChange()) { 
 		playableCharacter->setActive(false);
 

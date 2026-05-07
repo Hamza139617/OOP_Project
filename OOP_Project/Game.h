@@ -110,7 +110,8 @@ private:
 	PlayerSoldier* playableCharacter;
     Music music;
 	int mode;
-
+	bool  isSolidPixel(int px, int py);
+	void collision(PlayerSoldier* p);
 public:
 	PlayState(int m);
 
