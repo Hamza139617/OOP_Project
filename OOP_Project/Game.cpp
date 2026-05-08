@@ -159,7 +159,7 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 
 		inputClock.restart();
 	}
-
+	
 
 
 }
@@ -240,7 +240,32 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt) {
 		PlayerSoldier* ps = dynamic_cast<PlayerSoldier*>(entityManager->getEntity(i));
 		if (ps && ps->isActive()) ps->handleInput();
 	}
+	static bool eWasDown = false;
+	if (Keyboard::isKeyPressed(Keyboard::E))
+	{
+		if (!eWasDown)
+		{
+			eWasDown = true;
+			// exit the pilot if it is there
 
+		}
+		else
+		{
+			EntityRect pr = playableCharacter->getBounds();
+			EntityRect sr;
+			//player ki bounds sr ko do
+			if (pr.overlaps(sr))
+			{
+				//apply animation of enter exit
+				//player enters (pilots)
+				//playablecharacter not active
+			}
+		}
+	}
+	else
+	{
+		eWasDown = false;
+	}
 
 }
 
@@ -653,7 +678,7 @@ GameStateManager::GameStateManager() : currentState(nullptr) {
 
 Game::Game() :window(sf::VideoMode(1280, 720), "Metal Slug") {
 	window.setFramerateLimit(60);
-	Renderer::init(&window, "Sprites/blocks/", "Sprites/ARCADE_N.TTF");
+	Renderer::init(&window, "Sprites/", "Sprites/ARCADE_N.TTF");
 	stateManager.setState(new Menu(&stateManager));
 }
 

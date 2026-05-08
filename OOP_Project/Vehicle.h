@@ -42,7 +42,7 @@ class PlayerVehicle :public Vehicle
 protected:
 	int type;
 public:
-	virtual void move() = 0;
+	virtual void move(float t) = 0;
 	virtual void attack() = 0;
 };
 
@@ -99,15 +99,55 @@ public:
 	virtual ~AquaticVehicle() {}
 };
 
+class MetalSlugBullet :public Entity
+{
+	bool right;
+	bool vertical;
+	float speed;
+	int damage;
+public:
+	MetalSlugBullet(int startX, int startY, bool right, bool vertical = false);
+	void update(float t);
+	void render(int cx, int cy);
+	bool isProjectile()const { return true; }
+};
 class MetalSlug :public GroundVehicle
 {
 	int fireTimer;
 	float fireRate;
 	float angle;
 	bool isFiring;
+
+	int currentAnim;
+
+	int currentFrame;
+	int maxFrames;
+	float frameTimer;
+	float frameRate;
+
+	bool shootingUp;
+	bool shootingDown;
+
+	MetalSlugBullet* bullets[MAX_BULLETS];
+	int bulletCount;
+	struct AnimationData
+	{
+		int frameW;
+		int frameH;
+		int frameCount;
+		float fps;
+	};
+	AnimationData animTable[8];
+
+	void setupAnimationTable();
+	void transitionAnimation(int next);
+	void updateAnimation(float t);
+	void updateBullets(float t);
+	void spawnBullet();
+	void renderBullets(int cx, int cy);
 public:
 	MetalSlug();
-	virtual ~MetalSlug() {}
+	virtual ~MetalSlug();
 
 	void enter(PlayerSoldier* p)override;
 	void exit()override;
@@ -116,6 +156,7 @@ public:
 	void update(float t)override;
 	void render(int camX, int camY)override;
 
+	void handleInput();
 	void setAngle(float a) { angle = a; }
 	float getAngle()const { return angle; }
 	void startFiring() { isFiring = true; }
