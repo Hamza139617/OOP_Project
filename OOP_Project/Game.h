@@ -116,6 +116,7 @@ public:
 	PlayState(int m);
 
    void handleInput(RenderWindow& window, float dt) override;
+   void groundCollision(Entity* e);
 
   void update(float dt) override;
 

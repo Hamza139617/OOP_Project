@@ -195,15 +195,16 @@ public:
 	void update(float dt) {
 
 		applyGravity(dt);
-		velocityY += GRAVITY * dt;
+		if (velocityY > MAX_FALL)velocityY = MAX_FALL;
+
 		x += (int)(velocityX * dt);
 		y += (int)(velocityY * dt);
-		if (y > SCREEN_H - height)
+		/*if (y > SCREEN_H - height)
 		{
 			y = SCREEN_H - height;
 			velocityY = 0;
 			isJumping = false;
-		}
+		}*/
 		if (type >= 0 && type < 2) {
 			bodyIdleSprite.setPosition(x, y);
 			legIdleSprite.setPosition(x, y + 45);

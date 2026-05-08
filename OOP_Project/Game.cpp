@@ -240,6 +240,187 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt) {
 
 
 }
+
+
+void PlayState::collision(PlayerSoldier* p)
+{
+	if (!p || !p->isActive())return;
+
+	bool wasAbove = p->getSpeedY() >= 0;
+	float oldvy = p->getSpeedY();
+	groundCollision(p);
+	if (wasAbove && p->getSpeedY() == 0)
+	{
+		p->getIsJumping() = false;
+	}
+
+	int left = p->getX();
+	int right = p->getX() + p->getW()-1;
+	int top = p->getY();
+	int bottom = p->getY() + p->getH()-1;
+	//vertical collision
+	/*if (p->getSpeedY() >= 0)
+	{
+		bool hitGround = isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, bottom);
+		if (hitGround)
+		{
+			float smoothG = levelManager->getGroundHeight((float)(p->getX() + p->getW() / 2));
+			if (bottom >= smoothG)
+			{
+				int snapY = (int)smoothG - p->getH();
+				if (smoothG <= 0)
+
+				{
+					int landR = bottom / BLOCK_SIZE;
+					snapY = landR * BLOCK_SIZE - p->getH();
+				}
+				p->setPos(p->getX(), snapY);
+				p->setVel(p->getSpeedX(), 0);
+				p->getIsJumping() = false;
+			}
+			
+			
+
+		}
+	}
+	else
+	{
+		if (isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, top))
+		{
+			int upR = top / BLOCK_SIZE;
+			int snapY = (upR + 1) * BLOCK_SIZE;
+			p->setPos(p->getX(), snapY);
+			p->setVel(p->getSpeedX(), 0);
+		}
+	}
+
+	left = p->getX();
+	 right = p->getX() + p->getW() - 1;
+	 top = p->getY();
+	 bottom = p->getY() + p->getH() - 1;*/
+	//horizontal one
+	if (p->getSpeedX() > 0)
+	{
+		bool hitTop = isSolidPixel(right, top + 4);
+		bool hitMid = isSolidPixel(right, top + p->getH() / 2);
+		bool hitBot = isSolidPixel(right, bottom - 2);
+		
+		if (hitBot || hitMid || hitTop)
+		{
+			if (hitBot && !hitMid && !hitTop)
+			{
+				int stepY = p->getY();
+				for (int i = 1; i <= MAX_STEP; i++)
+				{
+					if (!isSolidPixel(right, bottom - i))
+					{
+						stepY = p->getY() - i;
+						break;
+					}
+				}
+				p->setPos(p->getX(), stepY);
+				p->getIsJumping() = false;
+			}
+			else
+			{
+				int snapX = (right / BLOCK_SIZE) * BLOCK_SIZE - p->getW();
+				p->setPos(snapX, p->getY());
+				p->setVel(0, p->getSpeedY());
+			}
+		}
+		/*int midY = p->getY() + p->getH() / 2;
+		if (isSolidPixel(right, midY))
+		{
+			int snapX = (right / BLOCK_SIZE) * BLOCK_SIZE - p->getW();
+			p->setPos(snapX, p->getY());
+			p->setVel(0, p->getSpeedY());
+		}*/
+
+	}
+	else if (p->getSpeedX() < 0)
+	{
+		bool hitTop = isSolidPixel(left, top + 4);
+		bool hitMid = isSolidPixel(left, top + p->getH() / 2);
+		bool hitBot = isSolidPixel(left, bottom - 2);
+		if (hitBot || hitMid || hitTop)
+		{
+			if (hitBot && !hitMid && !hitTop)
+			{
+				int stepY = p->getY();
+				for (int i = 1; i < MAX_STEP; i++)
+				{
+					if (!isSolidPixel(left, bottom - i))
+					{
+						stepY = p->getY() - i;
+						break;
+					}
+				}
+				p->setPos(p->getX(), stepY);
+				p->getIsJumping() = false;
+			}
+			else
+			{
+				int snapX = (left / BLOCK_SIZE+1) * BLOCK_SIZE - p->getW();
+				p->setPos(snapX, p->getY());
+				p->setVel(0, p->getSpeedY());
+			}
+		}
+
+	}
+	if (p->getX() < 0)p->setPos(0, p->getY());
+
+	if (p->getY() < 0)
+	{
+		p->setPos(p->getX(), 0);
+		p->setVel(p->getSpeedX(), 0);
+	}
+}
+
+void PlayState::groundCollision(Entity* e)
+{
+	if (!e || !e->isActive())return;
+	int left = e->getX();
+	int right = e->getX() + e->getW() - 1;
+	int top = e->getY();
+	int bottom = e->getY() + e->getH() - 1;
+
+	if (e->getSpeedY() >= 0)
+	{
+		bool hit = isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, bottom);
+		if (hit)
+		{
+			int groundR = bottom / BLOCK_SIZE;
+			while (groundR > 0 && isSolidPixel(left + 2, groundR * BLOCK_SIZE - 1))
+				groundR--;
+			int snapY = groundR * BLOCK_SIZE - e->getH();
+			if (snapY < e->getY() - BLOCK_SIZE)snapY = e->getY();
+			e->setPos(e->getX(), snapY);
+			e->setVel(e->getSpeedX(), 0);
+		}
+
+	}
+	else
+	{
+		bool hit = isSolidPixel(left + 2, top) || isSolidPixel(right - 2, top);
+		if (hit)
+		{
+			int snapY = (top / BLOCK_SIZE + 1) * BLOCK_SIZE;
+			e->setPos(e->getX(), snapY);
+			e->setVel(e->getSpeedX(), 0);
+		}
+	}
+	/*if (e->getY() + e->getH() > SCREEN_H + levelManager->getCamY() - e->getH())
+	{
+		e->setPos(e->getX(), SCREEN_H + levelManager->getCamY() - e->getH());
+		e->setVel(e->getSpeedX(), 0);
+	}*/
+	if (e->getY() < 0)
+	{
+		e->setPos(e->getX(), 0);
+		e->setVel(e->getSpeedX(), 0);
+	}
+}
+
 bool  PlayState::isSolidPixel(int px, int py)
 {
 	if (!levelManager || !levelManager->getCurrentLvl())
@@ -251,66 +432,14 @@ bool  PlayState::isSolidPixel(int px, int py)
 	char b = levelManager->getCurrentLvl()->getBlock(col, row);
 	return b == BLOCK_SOLID || b == BLOCK_INDESTRUCTIBLE;
 }
-void PlayState::collision(PlayerSoldier* p)
-{
-	int left = p->getX();
-	int right = p->getX() + p->getW() - 1;
-	int top = p->getY();
-	int bottom = p->getY() + p->getH() - 1;
-	//vertical collision
-	if (p->getSpeedY() >= 0)
-	{
-		if (isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, bottom))
-		{
-			int landRow = bottom / BLOCK_SIZE;
-			int snapY = landRow * BLOCK_SIZE - p->getH();
-			p->setPos(p->getX(), snapY);
-			p->setVel(p->getSpeedX(), 0);
-			p->getIsJumping() = false;
-		}
-	}
-	else
-	{
-		if (isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, bottom))
-		{
-			int upR = top / BLOCK_SIZE;
-			int snapY = (upR + 1) * BLOCK_SIZE;
-			p->setPos(p->getX(), snapY);
-			p->setVel(p->getSpeedX(), 0);
-		}
-	}
-	//horizontal one
-	if (p->getSpeedX() > 0)
-	{
-		int midY = p->getY() + p->getH() / 2;
-		if (isSolidPixel(right, midY))
-		{
-			int snapX = (right / BLOCK_SIZE) * BLOCK_SIZE - p->getW();
-			p->setPos(snapX, p->getY());
-			p->setVel(0, p->getSpeedY());
-		}
-
-	}
-	else if (p->getSpeedX() < 0)
-	{
-		int midY = p->getY() + p->getH() / 2;
-		if (isSolidPixel(left, midY))
-		{
-			int snapX = (left / BLOCK_SIZE + 1) * BLOCK_SIZE;
-			p->setPos(snapX, p->getY());
-			p->setVel(0, p->getSpeedY());
-		}
-	}
-}
-
 void PlayState::update(float dt) {
 
 
 	float scaledWidth = bgA.getScale().x * stripWidth;
-	if (playableCharacter->getSpeedY() > 0)
+	/*if (playableCharacter->getSpeedY() > 0)
 	{
 		playableCharacter->getIsJumping() = true;
-	}
+	}*/
 
 	int screenPX = playableCharacter->getX() - levelManager->getCamX();
 
@@ -367,6 +496,12 @@ void PlayState::update(float dt) {
 	if (levelManager) levelManager->update(dt);
 	if (entityManager) entityManager->update(dt);
 
+	for (int i = 0; i < entityManager->getCount(); i++)
+	{
+		Entity* e = entityManager->getEntity(i);
+		if (e && e->isActive() && e != playableCharacter)
+			groundCollision(e);
+	}
 	
 
 	if (playableCharacter && playableCharacter->isActive())
