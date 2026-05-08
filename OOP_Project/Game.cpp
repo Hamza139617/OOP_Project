@@ -201,6 +201,11 @@ PlayState::PlayState(int m) : mode(m) {
 
 	entityManager = new EntityManager();
 
+	playableCharacter = new Marco();
+	playableCharacter->setPos(SCREEN_W / 2, 100);
+	entityManager->add(playableCharacter);
+
+
 
 	rebelSoldier* rsoldier;
 	rsoldier = new rebelSoldier();
@@ -224,10 +229,7 @@ PlayState::PlayState(int m) : mode(m) {
 	entityManager->add(rsoldier);
 
 
-	playableCharacter = new Marco();
-	playableCharacter->setPos(SCREEN_W / 2, 100);
-	entityManager->add(playableCharacter);
-
+	
 
 }
 
@@ -496,8 +498,11 @@ void PlayState::update(float dt) {
 		bgB.setPosition(bgA.getPosition().x + scaledWidth, 0.0);
 	}
 
+	playableCharacter->getX();
 	if (levelManager) levelManager->update(dt);
 	if (entityManager) entityManager->update(dt);
+
+
 
 	for (int i = 0; i < entityManager->getCount(); i++)
 	{

@@ -35,7 +35,7 @@ public:
 	virtual int getType() const { return type; }
 	
 
-	int& getX() { return x; }
+	virtual int& getX() { return x; }
 	int getY()const { return y; }
 	int getW()const { return width; }
 	int getH()const { return height; }
@@ -136,33 +136,25 @@ public:
 
 		for (int i = 0; i < count; i++) {
 
-			if (entities[i]->isActive())
-			entities[i]->update(dt);
+			if (entities[i]->getType() >= 25 && entities[i]->getType() <= 29 && entities[i]->isActive()) {
 
-			if (entities[i]->getType() >= 25 && entities[i]->getType() <= 29) {
-				
-				if (entities[0]->isActive()) {
+				for (int j = 0; j < count; j++) {
 
-					entities[i]->moveTowardPlayer(entities[0]->getX());
+					if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) {
 
-				}
-				else if (entities[1]->isActive()) {
 
-					entities[i]->moveTowardPlayer(entities[1]->getX());
+						entities[i]->moveTowardPlayer(entities[j]->getX());
 
-				}
-				else if (entities[2]->isActive()) {
 
-					entities[i]->moveTowardPlayer(entities[0]->getX());
-
-				}
-				else if (entities[3]->isActive()) {
-
-					entities[i]->moveTowardPlayer(entities[0]->getX());
-
+					}
 				}
 
 			}
+
+			if (entities[i]->isActive())
+			entities[i]->update(dt);
+
+			
 
 		}
 

@@ -92,7 +92,7 @@ public:
 
 	bool getMovingLeft() const { return movingLeft; }
 	bool getMovingRight() const { return movingRight; }
-
+	int& getX() { return x; }
 	bool& getIsJumping() { return isJumping; }
 
 	bool& getChange()  { return change; }

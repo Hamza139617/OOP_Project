@@ -34,7 +34,7 @@ private:
 
 public:
 	Turkey(int xC, int yC) {
-		type = 0;
+		type = 40;
 		healthUnit;
 
 		collectibleTexture.loadFromFile("Sprites/4x upscaled/turkeyImage.png");
