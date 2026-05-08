@@ -376,6 +376,8 @@ void PlayState::collision(PlayerSoldier* p)
 	}
 }
 
+PlayerSoldier* PlayState::getPlayerSoldier() { return playableCharacter; }
+
 void PlayState::groundCollision(Entity* e)
 {
 	if (!e || !e->isActive())return;

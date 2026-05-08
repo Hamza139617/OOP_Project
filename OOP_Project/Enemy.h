@@ -3,6 +3,7 @@
 #include <SFML/Audio.hpp>
 #include "Entity.h"
 #include "Renderer.h"
+#include "Game.h"
 
 using namespace sf;
 
@@ -34,7 +35,7 @@ public:
 class Shooter : public Enemy {
 
 protected:
-	int type;// 0 Rebel soldier, 1 shielded soldier, 2 bazooka soldier, 3 zombie , 4 martian
+	int type;// 25 Rebel soldier, 26 shielded soldier, 27 bazooka soldier, 28 zombie , 29 martian
 	float velocityX;
 	float velocityY;
 	float speed;
@@ -47,12 +48,73 @@ protected:
 	float imageHeight;
 	int currentFrame;
 	int maxFrame;
-	float currentFrameDur;
+	float currentFrameDur; // for the duration of the current frame
 	float maxFrameDur;
 
 public:
 	
+	void moveTowardPlayer(int playerX) {
+
+		if (playerX < x) {
+			movingLeft = true;
+			movingRight = false;
+			
+		}
+		else {
+			movingRight = true;
+			movingLeft = false;
+			
+		}
+
+	
+
+
+	}
+
+	void move(float dt) {
+
+		currentFrameDur += dt;
+
+		if (currentFrameDur >= maxFrameDur) {
+
+			currentFrameDur = 0.0f;
+
+			currentFrame++;
+
+			if (currentFrame >= maxFrame) {
+				currentFrame = 0;
+				return;
+			}
+
+			bodySprite.setTextureRect(IntRect(currentFrame * imageWidth, 0, imageWidth, imageHeight));
+
+			if (movingLeft) {
+
+				float scaleX = 80.0f / imageWidth;
+				float scaleY = 80.0f / imageHeight;
+
+				bodySprite.setScale(scaleX, scaleY);
+
+
+			}
+			else {
+				float scaleX = 80.0f / imageWidth;
+				float scaleY = 80.0f / imageHeight;
+
+				bodySprite.setScale(-scaleX, scaleY);
+
+			}
+
+		}
+		
+
+	}
+
+
 	void update(float dt) {
+
+		move(dt);
+
 
 		//applyGravity(dt);
 		velocityY += GRAVITY * dt;
@@ -65,6 +127,12 @@ public:
 			bodySprite.setPosition(x, y);
 			
 		}
+
+		
+		
+
+		
+		
 
 	}
 
@@ -99,7 +167,7 @@ private:
 public:
 
 	rebelSoldier() {
-		type = 0;
+		type = 25;
 		speed = 5.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
@@ -146,7 +214,7 @@ private:
 
 public:
 	shieldedSoldier() {
-		type = 1;
+		type = 26;
 		speed = 5.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
@@ -192,7 +260,7 @@ private:
 public:
 
 	bazookaSoldier() {
-		type = 0;
+		type = 27;
 		speed = 5.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
@@ -247,7 +315,7 @@ private:
 
 public:
 	Martian() {
-		type = 4;
+		type = 28;
 		speed = 5.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;

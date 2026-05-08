@@ -31,6 +31,7 @@ public:
 	virtual bool isVehicle()const { return false; }
 	virtual bool isProjectile()const { return false; }
 	virtual bool isBoss()const { return false; }
+	virtual void moveTowardPlayer(int x) {}
 	
 	
 
@@ -132,10 +133,38 @@ public:
 
 	void update(float dt) {
 
+		
+
 		for (int i = 0; i < count; i++) {
 
 			if (entities[i]->isActive())
 			entities[i]->update(dt);
+
+			if (entities[i]->getType() >= 25 && entities[i]->getType() <= 29) {
+				
+				if (entities[0]->isActive()) {
+
+					entities[i]->moveTowardPlayer(entities[0]->getX());
+
+				}
+				else if (entities[1]->isActive()) {
+
+					entities[i]->moveTowardPlayer(entities[1]->getX());
+
+				}
+				else if (entities[2]->isActive()) {
+
+					entities[i]->moveTowardPlayer(entities[0]->getX());
+
+				}
+				else if (entities[3]->isActive()) {
+
+					entities[i]->moveTowardPlayer(entities[0]->getX());
+
+				}
+
+			}
+
 		}
 
 	}
