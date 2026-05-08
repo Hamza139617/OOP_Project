@@ -90,7 +90,19 @@ public:
 				return;
 			}
 
-			bodySprite.setTextureRect(IntRect(currentFrame * imageWidth, 0, imageWidth, imageHeight));
+
+			if(type == 26)
+				bodySprite.setTextureRect(IntRect(currentFrame * imageWidth, 0, imageWidth, imageHeight));
+
+
+			if( type == 28)
+			bodySprite.setTextureRect(IntRect(currentFrame * imageWidth , 0, imageWidth - (currentFrame * 3), imageHeight));
+
+			if(type == 25)
+			bodySprite.setTextureRect(IntRect(currentFrame * imageWidth, 0, imageWidth-35, imageHeight));
+
+			if (type == 27)
+				bodySprite.setTextureRect(IntRect(currentFrame * imageWidth, 0, imageWidth - (2 * currentFrame), imageHeight));
 
 			if (movingLeft) {
 
@@ -183,12 +195,12 @@ public:
 
 		// working on the image
 
-		imageWidth = 162;
+		imageWidth = 167;
 		imageHeight = 144;
 		currentFrame = 0;
 		maxFrame = 12;
 		currentFrameDur = 0.0f;
-		maxFrameDur = 0.08f;
+		maxFrameDur = 0.06f;
 
 		// working on the sprite
 
@@ -230,12 +242,12 @@ public:
 
 		// working on the image
 
-		imageWidth = 144;
+		imageWidth = 130;
 		imageHeight = 164;
 		currentFrame = 0;
 		maxFrame = 12;
 		currentFrameDur = 0.0f;
-		maxFrameDur = 0.08f;
+		maxFrameDur = 0.06f;
 
 		// working on the sprite
 
@@ -277,12 +289,12 @@ public:
 
 		// working on the image
 
-		imageWidth = 192;
+		imageWidth = 174;
 		imageHeight = 170;
 		currentFrame = 0;
 		maxFrame = 11;
 		currentFrameDur = 0.0f;
-		maxFrameDur = 0.08f;
+		maxFrameDur = 0.06f;
 
 
 		// working on the sprite
@@ -337,7 +349,7 @@ public:
 		currentFrame = 0;
 		maxFrame = 16;
 		currentFrameDur = 0.0f;
-		maxFrameDur = 0.08f;
+		maxFrameDur = 0.06f;
 
 		imageWidth = 3640 / maxFrame;
 
