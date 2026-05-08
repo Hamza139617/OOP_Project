@@ -14,11 +14,26 @@ protected:
 	Sprite bodyIdleSprite;
 	Sprite legIdleSprite;
 
+
+	// runing details
+	Texture runningTexture;
+	float runningImageWidth;
+	float runningImageHeight;
+	int currentRunningFrame;
+	int maxRunningFrame;
+	float runningFrameDur;
+	float runningFrameMax;
+
+
+
+
 	float imageWidth;
 	float imageHeight;
 	float imageY;
 	float imageLegWidth;
 	float imageLegHeight;
+
+	
 
 public:
 
@@ -205,6 +220,12 @@ public:
 			velocityY = 0;
 			isJumping = false;
 		}*/
+
+		if (movingLeft || movingRight) {
+
+		}
+
+
 		if (type >= 0 && type < 2) {
 			bodyIdleSprite.setPosition(x, y);
 			legIdleSprite.setPosition(x, y + 45);
@@ -219,6 +240,47 @@ public:
 		if (knifeAttack) {
 			
 			meleeAttack(dt);
+
+			
+		}
+
+		if (movingRight || movingLeft)legIdleSprite.setTexture(runningTexture);
+
+		if (movingRight || movingLeft) {
+
+			runningFrameDur += dt;
+
+			if (currentRunningFrame >= runningFrameMax) {
+
+				runningFrameDur = 0.0f;
+
+				currentRunningFrame++;
+
+				if (currentRunningFrame >= maxRunningFrame) {
+					currentRunningFrame = 0;
+					return;
+				}
+
+				
+
+				legIdleSprite.setTextureRect(IntRect(knifeFrameCurrent * runningImageWidth, 0, runningImageWidth, runningImageHeight));
+
+				float scaleX = 80.0f / runningImageWidth;
+				float scaleY = 80.0f / runningImageHeight;
+
+				if (movingRight) legIdleSprite.setScale(scaleX, scaleY);
+				if (movingLeft) legIdleSprite.setScale(-scaleX, scaleY);
+
+			}
+
+		}
+		else {
+			legIdleSprite.setTexture(legIdleTexture);
+
+
+			
+			float scaleX = 58.0f / (imageLegWidth + 20);
+			float scaleY = 58.0f / (imageLegHeight + 20);
 
 			
 		}
@@ -243,8 +305,7 @@ public:
 			legIdleSprite.setPosition((float)screenX, (float)screenY + 30);
 
 
-		Renderer::window->draw(legIdleSprite);// should show the legs first then body t make the body appear above legs 
-
+		
 		if (knifeAttack) {
 
 			if (type < 2) {
@@ -263,6 +324,14 @@ public:
 			Renderer::window->draw(bodyIdleSprite);
 
 		}
+
+		
+
+			Renderer::window->draw(legIdleSprite);// should show the legs first then body t make the body appear above legs 
+
+
+		
+
 
 	}
 
@@ -300,6 +369,17 @@ public:
 		// textures for the knife 
 
 		knifeTexture.loadFromFile("Sprites/4x upscaled/marcoKnife.png");
+
+		// textur for the running 
+
+		runningTexture.loadFromFile("Sprites/4x upscaled/marcoRunning.png");
+
+		currentRunningFrame = 0;
+		runningImageWidth = 108.75;
+		runningImageHeight = 78;
+		runningFrameMax = 0.06f;
+		maxRunningFrame = 12;
+
 
 
 		knifeFrameWidth = 112;
