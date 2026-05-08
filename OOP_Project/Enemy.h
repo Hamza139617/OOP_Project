@@ -135,6 +135,7 @@ public:
 		applyGravity(dt);
 		velocityY += GRAVITY * dt;
 		if (velocityY >= MAX_FALL)velocityY = MAX_FALL;
+
 		x += (int)(velocityX * dt);
 		y += (int)(velocityY * dt);
 		if (y > SCREEN_H - height) {
