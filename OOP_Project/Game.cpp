@@ -425,15 +425,15 @@ void PlayState::groundCollision(Entity* e)
 				e->setPos(e->getX(), snapY);
 				e->setVel(e->getSpeedX(), 0);
 			}
-			e->setPos(e->getX(), snapY);
-			e->setVel(e->getSpeedX(), 0);
+			//e->setPos(e->getX(), snapY);
+			//e->setVel(e->getSpeedX(), 0);
 		}
 
 	}
 	else
 	{
-		bool hit = isSolidPixel(left + 2, top) || isSolidPixel(right - 2, top);
-		if (hit)
+		bool hitCell = isSolidPixel(left + 2, top) || isSolidPixel(right - 2, top);
+		if (hitCell)
 		{
 			int snapY = (top / BLOCK_SIZE + 1) * BLOCK_SIZE;
 			e->setPos(e->getX(), snapY);
