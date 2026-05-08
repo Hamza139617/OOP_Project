@@ -103,6 +103,9 @@ public:
 		knifeFrameWidth = 0.0f;
 		knifeFrameHeight = 0.0f;
 
+		runningFrameDur = 0.0;
+		runningFrameMax = 0.6f;
+
 	}
 
 	bool getMovingLeft() const { return movingLeft; }
@@ -244,13 +247,15 @@ public:
 			
 		}
 
-		if (movingRight || movingLeft)legIdleSprite.setTexture(runningTexture);
-
+		
 		if (movingRight || movingLeft) {
 
 			runningFrameDur += dt;
 
-			if (currentRunningFrame >= runningFrameMax) {
+			if (legIdleSprite.getTexture() != &runningTexture) legIdleSprite.setTexture(runningTexture);
+
+
+			if (runningFrameDur >= runningFrameMax + 1) {
 
 				runningFrameDur = 0.0f;
 
@@ -258,15 +263,15 @@ public:
 
 				if (currentRunningFrame >= maxRunningFrame) {
 					currentRunningFrame = 0;
-					return;
+					
 				}
 
 				
 
-				legIdleSprite.setTextureRect(IntRect(knifeFrameCurrent * runningImageWidth, 0, runningImageWidth, runningImageHeight));
+				legIdleSprite.setTextureRect(IntRect(currentRunningFrame * runningImageWidth, 0, runningImageWidth, runningImageHeight));
 
-				float scaleX = 80.0f / runningImageWidth;
-				float scaleY = 80.0f / runningImageHeight;
+				float scaleX = 58.0f / runningImageWidth;
+				float scaleY = 58.0f / runningImageHeight;
 
 				if (movingRight) legIdleSprite.setScale(scaleX, scaleY);
 				if (movingLeft) legIdleSprite.setScale(-scaleX, scaleY);
