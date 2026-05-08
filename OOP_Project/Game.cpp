@@ -207,7 +207,7 @@ PlayState::PlayState(int m) : mode(m) {
 
 	bazookaSoldier* bsoldier;
 	bsoldier = new bazookaSoldier();
-	bsoldier->setPos(SCREEN_W / 2, 100);
+	bsoldier->setPos(SCREEN_W , 100);
 	entityManager->add(bsoldier);
 
 	Martian* martian = new Martian();
@@ -216,6 +216,7 @@ PlayState::PlayState(int m) : mode(m) {
 
 	shieldedSoldier* ssoldier = new shieldedSoldier();
 	ssoldier->setPos(SCREEN_W / 3, 100);
+	/*ssoldier->getType();*/
 	entityManager->add(ssoldier);
 
 	int placeX = SCREEN_W + 20;

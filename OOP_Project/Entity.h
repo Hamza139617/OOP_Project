@@ -32,14 +32,13 @@ public:
 	virtual bool isProjectile()const { return false; }
 	virtual bool isBoss()const { return false; }
 	virtual void moveTowardPlayer(int x) {}
-	
+	virtual int getType() const { return type; }
 	
 
 	int& getX() { return x; }
 	int getY()const { return y; }
 	int getW()const { return width; }
 	int getH()const { return height; }
-	int getType()const { return type; }
 	bool isActive()const { return active; }
 	bool isFacingRight()const { return facingRight; }
 

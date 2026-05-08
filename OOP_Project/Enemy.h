@@ -35,7 +35,7 @@ public:
 class Shooter : public Enemy {
 
 protected:
-	int type;// 25 Rebel soldier, 26 shielded soldier, 27 bazooka soldier, 28 zombie , 29 martian
+	// 25 Rebel soldier, 26 shielded soldier, 27 bazooka soldier, 28 zombie , 29 martian
 	float velocityX;
 	float velocityY;
 	float speed;
@@ -52,18 +52,22 @@ protected:
 	float maxFrameDur;
 
 public:
+
+	int getType() const { return type; }
 	
 	void moveTowardPlayer(int playerX) {
 
 		if (playerX < x) {
 			movingLeft = true;
 			movingRight = false;
+
+			velocityX = -speed;
 			
 		}
 		else {
 			movingRight = true;
 			movingLeft = false;
-			
+			velocityX = speed;
 		}
 
 	
@@ -150,9 +154,7 @@ public:
 
 	}
 
-	int getType() const {
-		return type;
-	}
+
 
 
 
@@ -168,7 +170,7 @@ public:
 
 	rebelSoldier() {
 		type = 25;
-		speed = 5.0;
+		speed = 90.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
 		width = 24;
@@ -215,7 +217,7 @@ private:
 public:
 	shieldedSoldier() {
 		type = 26;
-		speed = 5.0;
+		speed = 90.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
 		width = 24;
@@ -261,7 +263,7 @@ public:
 
 	bazookaSoldier() {
 		type = 27;
-		speed = 5.0;
+		speed = 90.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
 		width = 24;
@@ -316,7 +318,7 @@ private:
 public:
 	Martian() {
 		type = 28;
-		speed = 5.0;
+		speed = 90.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
 		width = 24;
