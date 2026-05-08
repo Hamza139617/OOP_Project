@@ -71,7 +71,7 @@ public:
 		velocityX = 0.0f;
 		velocityY = 0.0f;
 		width = 24;
-		height = 40;
+		height = 86;
 		change = false;
 		hitLeftEdge = false;
 		hitRightEdge = false;
@@ -442,6 +442,8 @@ public:
 		x = 640;
 		y = 100;
 
+		height = 79; // height should be less for females becaus they are short 
+
 		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/eriIdle.png");
 		legIdleTexture.loadFromFile("Sprites/4x upscaled/eriLegIdle.png");
 
@@ -522,7 +524,7 @@ public:
 		knifeFrameHeight = 165;
 
 
-
+		height = 79;
 
 
 		knifeSprite.setTexture(knifeTexture);

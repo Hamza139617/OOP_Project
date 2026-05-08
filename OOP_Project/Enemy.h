@@ -104,7 +104,7 @@ public:
 		velocityX = 0.0f;
 		velocityY = 0.0f;
 		width = 24;
-		height = 40;
+		height = 80;
 		hitLeftEdge = false;
 		hitRightEdge = false;
 		movingLeft = false;
@@ -151,7 +151,7 @@ public:
 		velocityX = 0.0f;
 		velocityY = 0.0f;
 		width = 24;
-		height = 40;
+		height = 80;
 		hitLeftEdge = false;
 		hitRightEdge = false;
 		movingLeft = false;
@@ -197,7 +197,7 @@ public:
 		velocityX = 0.0f;
 		velocityY = 0.0f;
 		width = 24;
-		height = 40;
+		height = 80;
 		hitLeftEdge = false;
 		hitRightEdge = false;
 		movingLeft = false;
@@ -252,7 +252,7 @@ public:
 		velocityX = 0.0f;
 		velocityY = 0.0f;
 		width = 24;
-		height = 40;
+		height = 80;
 		hitLeftEdge = false;
 		hitRightEdge = false;
 		movingLeft = false;
