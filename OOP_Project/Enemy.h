@@ -125,8 +125,8 @@ public:
 		bodySprite.setTexture(bodyIdleTexture);
 		bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
 
-		float scaleX = 58.0f / imageWidth;
-		float scaleY = 58.0f / imageHeight;
+		float scaleX = 80.0f / imageWidth;
+		float scaleY = 80.0f / imageHeight;
 
 		bodySprite.setScale(scaleX, scaleY);
 
@@ -172,8 +172,8 @@ public:
 		bodySprite.setTexture(bodyIdleTexture);
 		bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
 
-		float scaleX = 58.0f / imageWidth;
-		float scaleY = 58.0f / imageHeight;
+		float scaleX = 80.0f / imageWidth;
+		float scaleY = 80.0f / imageHeight;
 
 		bodySprite.setScale(scaleX, scaleY);
 
@@ -213,14 +213,15 @@ public:
 		currentFrameDur = 0.0f;
 		maxFrameDur = 0.08f;
 
+
 		// working on the sprite
 
 		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/bazookaSoldier.png");
 		bodySprite.setTexture(bodyIdleTexture);
 		bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
 
-		float scaleX = 58.0f / imageWidth;
-		float scaleY = 58.0f / imageHeight;
+		float scaleX = 80.0f / imageWidth;
+		float scaleY = 80.0f / imageHeight;
 
 		bodySprite.setScale(scaleX, scaleY);
 
@@ -275,8 +276,8 @@ public:
 		bodySprite.setTexture(bodyIdleTexture);
 		bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
 
-		float scaleX = 58.0f / imageWidth;
-		float scaleY = 58.0f / imageHeight;
+		float scaleX = 80.0f / imageWidth;
+		float scaleY = 80.0f / imageHeight;
 
 		bodySprite.setScale(scaleX, scaleY);
 

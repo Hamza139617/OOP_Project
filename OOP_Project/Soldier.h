@@ -172,7 +172,7 @@ public:
 
 		knifeTime += dt;
 
-		if (knifeTime >= knifeTimeDur) {
+		if (knifeTime >= knifeTimeDur + 0.1) {
 			knifeTime = 0.0f;
 			
 			if (knifeFrameCurrent >= knifeFrameMax) {
