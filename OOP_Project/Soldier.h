@@ -59,7 +59,8 @@ protected:
 	bool hitRightEdge;
 	bool movingLeft;
 	bool movingRight;
-	
+	bool face;
+
 
 	float knifeFrameWidth;
 	float knifeFrameHeight; // frames for the knife
@@ -73,7 +74,7 @@ protected:
 	float knifeTime;
 	float knifeTimeDur;
 	int knifeFrameMax;
-	
+	bool hasRun; // for showing has run once
 
 public:
 	PlayerSoldier() {
@@ -94,6 +95,10 @@ public:
 		movingLeft = false;
 		movingRight = false;
 
+		face = false; // face basically means the direction in which it is facing 
+
+		hasRun = false;
+
 		knifeAttack = false;
 		knifeFrameCurrent = 0;
 		knifeTime = 0.0f;
@@ -104,7 +109,7 @@ public:
 		knifeFrameHeight = 0.0f;
 
 		runningFrameDur = 0.0;
-		runningFrameMax = 0.6f;
+		runningFrameMax = 0.1f;
 
 	}
 
@@ -224,9 +229,7 @@ public:
 			isJumping = false;
 		}*/
 
-		if (movingLeft || movingRight) {
-
-		}
+		
 
 
 		if (type >= 0 && type < 2) {
@@ -250,12 +253,14 @@ public:
 		
 		if (movingRight || movingLeft) {
 
+			hasRun = true;
+
 			runningFrameDur += dt;
 
 			if (legIdleSprite.getTexture() != &runningTexture) legIdleSprite.setTexture(runningTexture);
 
 
-			if (runningFrameDur >= runningFrameMax + 1) {
+			if (runningFrameDur >= runningFrameMax) {
 
 				runningFrameDur = 0.0f;
 
@@ -270,23 +275,46 @@ public:
 
 				legIdleSprite.setTextureRect(IntRect(currentRunningFrame * runningImageWidth, 0, runningImageWidth, runningImageHeight));
 
-				float scaleX = 58.0f / runningImageWidth;
-				float scaleY = 58.0f / runningImageHeight;
+				float scaleX = 64.0f / runningImageWidth;
+				float scaleY = 54.0f / runningImageHeight;
 
-				if (movingRight) legIdleSprite.setScale(scaleX, scaleY);
-				if (movingLeft) legIdleSprite.setScale(-scaleX, scaleY);
+				if (movingRight) { legIdleSprite.setScale(scaleX, scaleY);
+				
+				scaleX = 58.0f / imageWidth;
+				scaleY = 58.0f / imageHeight;
 
+				bodyIdleSprite.setScale(scaleX, scaleY);
+
+				face = true; // means right 
+
+				}
+				if (movingLeft) {
+					legIdleSprite.setScale(-scaleX, scaleY);
+
+
+					scaleX = 64.0f / imageWidth;
+					scaleY = 54.0f / imageHeight;
+
+					bodyIdleSprite.setScale(-scaleX, scaleY);
+
+					face = false; // means left
+
+				}
 			}
 
 		}
 		else {
 			legIdleSprite.setTexture(legIdleTexture);
-
+			legIdleSprite.setTextureRect(IntRect(0, 0, imageLegWidth, imageLegHeight));
 
 			
 			float scaleX = 58.0f / (imageLegWidth + 20);
 			float scaleY = 58.0f / (imageLegHeight + 20);
 
+			if (!face && hasRun)
+				legIdleSprite.setScale(-scaleX, scaleY);
+			else legIdleSprite.setScale(scaleX, scaleY);
+		
 			
 		}
 		
@@ -302,39 +330,55 @@ public:
 		if (screenX + width < 0 || screenX > SCREEN_W) return;
 		if (screenY + height < 0 || screenY > SCREEN_H) return;
 
+
 		bodyIdleSprite.setPosition((float)screenX, (float)screenY);
 		
-		if (type < 2)
-			legIdleSprite.setPosition((float)screenX, (float)screenY + 43);
-		else
+		
+		if (type < 2) {
+			if (movingRight)
+				legIdleSprite.setPosition((float)screenX - 10, (float)screenY + 43);
+			else if (movingLeft)legIdleSprite.setPosition((float)screenX + 10, (float)screenY + 43);
+			else legIdleSprite.setPosition((float)screenX, (float)screenY + 43);
+		}
+		else {
 			legIdleSprite.setPosition((float)screenX, (float)screenY + 30);
 
-
-		
-		if (knifeAttack) {
-
-			if (type < 2) {
-				knifeSprite.setPosition((float)screenX, (float)screenY );
-
-			}
-			else {
-				knifeSprite.setPosition((float)screenX, (float)screenY - 20);
-			}
-			Renderer::window->draw(knifeSprite);
-
 		}
 		
-		else {
-
-			Renderer::window->draw(bodyIdleSprite);
-
-		}
+		
 
 		
 
 			Renderer::window->draw(legIdleSprite);// should show the legs first then body t make the body appear above legs 
 
+			if (knifeAttack) {
 
+
+			float	scaleX = 58.0f / knifeFrameWidth;
+			float	scaleY = 58.0f / knifeFrameHeight;
+
+			if (face)
+				knifeSprite.setScale(scaleX, scaleY); // knife scale
+			else knifeSprite.setScale(-scaleX, scaleY);
+				
+
+				if (type < 2) {
+
+					knifeSprite.setPosition((float)screenX, (float)screenY);
+				
+				}
+				else {
+					knifeSprite.setPosition((float)screenX, (float)screenY - 20);
+				}
+				Renderer::window->draw(knifeSprite);
+
+			}
+
+			else {
+
+				Renderer::window->draw(bodyIdleSprite);
+
+			}
 		
 
 
@@ -380,10 +424,10 @@ public:
 		runningTexture.loadFromFile("Sprites/4x upscaled/marcoRunning.png");
 
 		currentRunningFrame = 0;
-		runningImageWidth = 108.75;
+		runningImageWidth = 105;
 		runningImageHeight = 78;
-		runningFrameMax = 0.06f;
-		maxRunningFrame = 12;
+		runningFrameMax = 0.1f;
+		maxRunningFrame = 6;
 
 
 
