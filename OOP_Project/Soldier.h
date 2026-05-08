@@ -341,7 +341,10 @@ public:
 			else legIdleSprite.setPosition((float)screenX, (float)screenY + 43);
 		}
 		else {
-			legIdleSprite.setPosition((float)screenX, (float)screenY + 30);
+			if (movingRight)
+				legIdleSprite.setPosition((float)screenX - 10, (float)screenY + 30);
+			else if (movingLeft)legIdleSprite.setPosition((float)screenX + 10, (float)screenY + 30);
+			else legIdleSprite.setPosition((float)screenX, (float)screenY + 30);
 
 		}
 		
@@ -513,6 +516,14 @@ public:
 		knifeFrameHeight = 112;
 
 
+		runningTexture.loadFromFile("Sprites/4x upscaled/tarmaRunning.png");
+
+		currentRunningFrame = 0;
+		runningImageWidth = 151.5;
+		runningImageHeight = 79;
+		runningFrameMax = 0.1f;
+		maxRunningFrame = 6;
+
 
 
 
@@ -581,6 +592,20 @@ public:
 
 		knifeFrameWidth = 105;
 		knifeFrameHeight = 169;
+
+
+		runningTexture.loadFromFile("Sprites/4x upscaled/fiolinaRunning.png");
+
+		currentRunningFrame = 0;
+		runningImageWidth = 108;
+		runningImageHeight = 104;
+		runningFrameMax = 0.1f;
+		maxRunningFrame = 6;
+
+
+
+
+		knifeSprite.setTexture(knifeTexture);
 
 
 
@@ -656,7 +681,21 @@ public:
 		height = 79;
 
 
+
+
 		knifeSprite.setTexture(knifeTexture);
+
+
+		runningTexture.loadFromFile("Sprites/4x upscaled/fiolinaRunning.png");
+
+		currentRunningFrame = 0;
+		runningImageWidth = 108;
+		runningImageHeight = 104;
+		runningFrameMax = 0.1f;
+		maxRunningFrame = 6;
+
+
+
 
 
 		imageWidth = 111;
