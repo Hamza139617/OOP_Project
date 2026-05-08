@@ -6,6 +6,7 @@ const int BLOCK_SIZE = 16;
 const float MAX_SLOPE = 0.35f;
 const int MAX_STEP = BLOCK_SIZE + 2;
 const float MAX_FALL = 600;
+
 const int BLOCK_AIR = 0;
 const int BLOCK_SOLID = 1;
 const int BLOCK_WATER = 2;
@@ -62,3 +63,27 @@ const int TEX_RENDERER_COUNT = 11;
 
 const double PI = 3.14159565358979;
 const double TWO_PI = 2 * PI;
+
+const int METAL_SLUG = 0;
+const int SLUG_FLYER = 1;
+const int SLUG_MARINER = 2;
+const int AMBIGUOUS = 3;
+
+const int ENEMY_TARA = 0;
+const int ENEMY_BRADLEY = 1;
+const int ENEMY_SUB = 2;
+
+const int MISSILE_HORIZONTAL = 0;
+const int MISSILE_VERTICAL = 1;
+const int MISSILE_REVERSE = 2;
+
+const int STATE_GROUND = 0;
+const int STATE_AIR = 1;
+const int STATE_WATER = 2;
+
+const int METAL_SLUG_HP = 0;
+const int SLUG_FLYER_HP = 1;
+const int SLUG_MARINER_HP = 2;
+const int ENEMY_SUB_HP = 3;
+const int BRADLEY_HP = 4;
+
