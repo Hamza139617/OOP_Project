@@ -60,7 +60,7 @@ void MetalSlug::move(float x)
 	}
 	else if (movingLeft)
 	{
-		this->x += (int)(speed * x);
+		this->x -= (int)(speed * x);
 		facingRight = false;
 	}
 	velocityY += GRAVITY * x;
@@ -104,7 +104,17 @@ void MetalSlug::render(int cx, int cy)
 	if (sx + width<0 || sx>SCREEN_W)return;
 	if (sy + height<0 || sy>SCREEN_H)return;
 
-	Renderer::drawTile(TEX_SOLID, sx, sy);//TEX_SOLID to be replaced by metal slug
+	sf::Sprite sp;
+	sp.setTexture(Renderer::textures[TEX_METAL_SLUG]);
+	int frameW = 56; int frameH = 36;
+	//sp.setTextureRect(sf::IntRect(currentFrame * frameW, 0, frameW, frameH));
+	sp.setPosition(sx, sy);
+	if (!facingRight) {
+		sp.setScale(-1, 1);
+		sp.move(frameW, 0);
+	}
+	Renderer::window->draw(sp);
+	Renderer::drawTile(TEX_METAL_SLUG, sx, sy);
 
 
 }
@@ -198,8 +208,7 @@ void SlugFlyer::render(int cx, int cy)
 	if (sx + width<0 || sx>SCREEN_W)return;
 	if (sy + height<0 || sy>SCREEN_H)return;
 
-	Renderer::drawTile(TEX_SOLID, sx, sy);
-	//TEX_SOLID to be replaced by slugflyer texture indx
+	Renderer::drawTile(TEX_SLUG_FLYER, sx, sy);
 }
 
 SlugMariner::SlugMariner() :isFiring(false), fireTimer(0.0f), fireRate(3.0f)
@@ -445,7 +454,7 @@ void FlyingTara::update(float t)
 void FlyingTara::render(int cx, int cy)
 {
 	if (!active)return;
-	int sx = x = cx;
+	int sx = x - cx;
 	int sy = y - cy;
 	if (sx + width<0 || sx>SCREEN_W)return;
 	if (sy + height<0 || sy>SCREEN_H)return;
@@ -491,7 +500,7 @@ void Bradley::update(float t)
 void Bradley::render(int cx, int cy)
 {
 	if (!active)return;
-	int sx = x = cx;
+	int sx = x - cx;
 	int sy = y - cy;
 	if (sx + width<0 || sx>SCREEN_W)return;
 	if (sy + height<0 || sy>SCREEN_H)return;
@@ -536,10 +545,10 @@ void EnemySub::update(float t)
 void EnemySub::render(int cx, int cy)
 {
 	if (!active)return;
-	int sx = x = cx;
+	int sx = x - cx;
 	int sy = y - cy;
 	if (sx + width<0 || sx>SCREEN_W)return;
 	if (sy + height<0 || sy>SCREEN_H)return;
-	Renderer::drawTile(TEX_SOLID, sx, sy);
+	Renderer::drawTile(TEX_ENEMY_SUB, sx, sy);
 	//texx-solod be replaced by enemy sub sprite indx
 }

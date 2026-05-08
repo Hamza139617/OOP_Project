@@ -391,14 +391,40 @@ void PlayState::groundCollision(Entity* e)
 
 	if (e->getSpeedY() >= 0)
 	{
-		bool hit = isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, bottom);
-		if (hit)
+		//bool hit = isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, bottom);
+		int checkCol1 = (left + 2) / BLOCK_SIZE;
+		int checkCol2 = (right - 2) / BLOCK_SIZE;
+		int startR = bottom / BLOCK_SIZE;
+		int endR = levelManager->getCurrentLvl() ? levelManager->getCurrentLvl()->height - 1 : startR + 4;
+		int solidR = -1;
+		for (int i = startR; i <= endR; i++)
 		{
-			int groundR = bottom / BLOCK_SIZE;
-			while (groundR > 0 && isSolidPixel(left + 2, groundR * BLOCK_SIZE - 1))
-				groundR--;
-			int snapY = groundR * BLOCK_SIZE - e->getH();
-			if (snapY < e->getY() - BLOCK_SIZE)snapY = e->getY();
+			char b1 = levelManager->getCurrentLvl() ? levelManager->getCurrentLvl()->getBlock(checkCol1, i) : BLOCK_AIR;
+			char b2 = levelManager->getCurrentLvl() ? levelManager->getCurrentLvl()->getBlock(checkCol2, i) : BLOCK_AIR;
+
+			bool solid1 = (b1 == BLOCK_SOLID || b1 == BLOCK_INDESTRUCTIBLE);
+			bool solid2 = b2 == BLOCK_SOLID || b2 == BLOCK_INDESTRUCTIBLE;
+
+			if (solid1 || solid2)
+			{
+				solidR = i;
+				break;
+			}
+		}
+		if (solidR!=-1)
+		{
+			//int groundR = bottom / BLOCK_SIZE;
+			//while (groundR > 0 && isSolidPixel(left + 2, groundR * BLOCK_SIZE - 1))
+			//	groundR--;
+
+			int snapY = solidR * BLOCK_SIZE - e->getH();
+
+			if (e->getY() + e->getH() >= solidR * BLOCK_SIZE)
+			{
+				//snapY = e->getY();
+				e->setPos(e->getX(), snapY);
+				e->setVel(e->getSpeedX(), 0);
+			}
 			e->setPos(e->getX(), snapY);
 			e->setVel(e->getSpeedX(), 0);
 		}

@@ -22,6 +22,7 @@ const int CRITICAL = 2;
 const int DEAD = 3;
 
 const float DAMAGE_WINDOW = 1;
+
 const int AMPLIFIED = 0;
 const int FLAT = 1;
 const int NORMAL = 2;
@@ -40,13 +41,12 @@ const int LEVEL_H = 48;
 const int MAX_LEVELS = 4;
 const int MAX_CRATERS = 64;
 const int PART_X = 64;
+const int CHUNK_W = 64;
 
 const int SURVIVAL = 0;
 const int CAMPAIGN = 1;
 
 const int BASE_HP = 100;
-
-const int CHUNK_W = 64;
 
 const int TEX_SOLID = 0;
 const int TEX_WATER = 1;
@@ -59,7 +59,14 @@ const int TEX_BAR_DARK = 7;
 const int TEX_DMG_LIGHT = 8;
 const int TEX_DMG_HEAVY = 9;
 const int TEX_RAIN_OVERLAY = 10;
-const int TEX_RENDERER_COUNT = 11;
+const int TEX_METAL_SLUG = 11;
+const int TEX_SLUG_FLYER = 12;
+const int TEX_SLUG_MARINER = 13;
+const int TEX_FLYING_TARA = 14;
+const int TEX_BRADLEY = 15;
+const int TEX_ENEMY_SUB = 16;
+const int TEX_EXPLOSION = 17;
+const int TEX_RENDERER_COUNT = 18;
 
 const double PI = 3.14159565358979;
 const double TWO_PI = 2 * PI;
@@ -81,9 +88,9 @@ const int STATE_GROUND = 0;
 const int STATE_AIR = 1;
 const int STATE_WATER = 2;
 
-const int METAL_SLUG_HP = 0;
-const int SLUG_FLYER_HP = 1;
-const int SLUG_MARINER_HP = 2;
-const int ENEMY_SUB_HP = 3;
-const int BRADLEY_HP = 4;
+const int METAL_SLUG_HP = 3;
+const int SLUG_FLYER_HP = 3;
+const int SLUG_MARINER_HP = 4;
+const int ENEMY_SUB_HP = 7;
+const int BRADLEY_HP = 7;
 

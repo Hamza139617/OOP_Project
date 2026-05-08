@@ -132,7 +132,7 @@ public:
 		move(dt);
 
 
-		//applyGravity(dt);
+		applyGravity(dt);
 		velocityY += GRAVITY * dt;
 		if (velocityY >= MAX_FALL)velocityY = MAX_FALL;
 		x += (int)(velocityX * dt);
