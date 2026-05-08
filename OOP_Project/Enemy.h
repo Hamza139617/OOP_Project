@@ -29,6 +29,8 @@ public:
 	virtual void update(float dt) = 0;
 	virtual void render(int camX, int camY) = 0;
 	
+	// set and get health already exists for enemy
+	
 
 };
 
