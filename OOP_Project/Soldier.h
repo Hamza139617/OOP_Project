@@ -199,8 +199,17 @@ public:
 		static bool eWasDown = false;
 		if (Keyboard::isKeyPressed(Keyboard::E)) {
 
-			if (inVehicle) inVehicle = false;
-			else inVehicle = true;
+			if (!eWasDown) {
+				
+				inVehicle = !inVehicle;
+
+				eWasDown = true;
+			}
+			else {
+				eWasDown = false;
+			}
+
+			
 
 		}
 
@@ -240,7 +249,7 @@ public:
 
 	}
 
-	bool getInVehicle() const { return inVehicle; }
+	bool& getInVehicle()  { return inVehicle; }
 
 	void firePistol(float dt){
 	

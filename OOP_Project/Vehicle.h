@@ -80,16 +80,7 @@ public:
 
 	void enterExit(PlayerSoldier* player) {
 
-		//if (occupier == nullptr ) {
-		//	occupier = player;
-		//	active = true;
-		//}
-		//else {
-		//	occupier = nullptr;
-		//	active = false;
-		//}
-
-		if (player->getInVehicle()) {
+		if (occupier == nullptr ) {
 			occupier = player;
 			active = true;
 		}
@@ -97,6 +88,8 @@ public:
 			occupier = nullptr;
 			
 		}
+
+		
 
 	}
 

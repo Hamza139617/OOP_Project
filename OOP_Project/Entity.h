@@ -36,7 +36,9 @@ public:
 	virtual void moveTowardPlayer(int x) {}
 	virtual int getType() const { return type; }
 	virtual bool getMeleeAttack() const { return true; }
-	virtual bool getInVehicle() const { return false; }
+	virtual bool& getInVehicle()  { 
+		bool temp = false;
+		return temp; }
 	virtual void enterExit(PlayerSoldier* player) { return; }
 	virtual PlayerSoldier* getPlayerSoldier() { return nullptr; }
 	
@@ -219,6 +221,11 @@ public:
 
 									if (playerBox.overlaps(vehicleBox)) {
 										entities[t]->enterExit(entities[j]->getPlayerSoldier());
+									
+										if (entities[j]->getPlayerSoldier()) {
+											entities[j]->getInVehicle() = false;
+										}
+
 									}
 
 
