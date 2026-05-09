@@ -7,7 +7,7 @@ const float MAX_SLOPE = 0.35f;
 const int MAX_STEP = BLOCK_SIZE + 2;
 const float MAX_FALL = 600;
 
-const int MAX_BULLETS = 32;
+const int MAX_BULLETS = 24;
 
 const int BLOCK_AIR = 0;
 const int BLOCK_SOLID = 1;
@@ -121,3 +121,4 @@ const int SHOOT_UP = 4;
 const int SHOOT_DOWN = 5;
 const int SHOOT_LEFT = 6;
 const int SHOOT_RIGHT = 7;
+const int ANIMATION_COUNT = 8;

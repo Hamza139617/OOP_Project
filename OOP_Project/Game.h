@@ -3,6 +3,7 @@
 #include <SFML/Audio.hpp>
 #include "Entity.h"
 #include "LevelManager.h"
+#include"Vehicle.h"
 #include "Soldier.h"
 using namespace sf;
 
@@ -109,15 +110,17 @@ private:
 	LevelManager* levelManager;
 	PlayerSoldier* playableCharacter;
     Music music;
+	MetalSlug* metalSlug;
 	int mode;
 	bool  isSolidPixel(int px, int py);
 	void collision(PlayerSoldier* p);
+	void handleEnterExit();
 public:
 	PlayState(int m);
 
    void handleInput(RenderWindow& window, float dt) override;
    void groundCollision(Entity* e);
-
+   
    PlayerSoldier* getPlayerSoldier();
 
   void update(float dt) override;

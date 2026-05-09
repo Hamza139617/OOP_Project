@@ -28,18 +28,27 @@ AquaticVehicle::AquaticVehicle() :missileType(MISSILE_HORIZONTAL), missilePerTyp
 	type = SLUG_MARINER;
 }
 
-MetalSlugBullet::MetalSlugBullet(int startX, int startY, bool right, bool vertical):right(right),vertical(vertical),speed(600.0f),damage(3)
+MetalSlugBullet::MetalSlugBullet() {
+	x = y = 0;
+	width = 8; height = 4;
+	active = false;
+	vertical = false;
+	right = true;
+	speed = 620.0f;
+} 
+
+void MetalSlugBullet::set(int sx, int sy, bool right, bool vertical)
 {
-	x = startX;
-	y = startY;
-	width = 8;
-	height = 4;
+	x = sx; y = sy; this->right = right; this->vertical = vertical;
+	speed = 620.0f;
 	if (vertical)
 	{
 		width = 4; height = 8;
 	}
-	type = 99;
-	active = true;
+	else
+	{
+		width = 8; height = 4;
+	}
 }
 
 void MetalSlugBullet::update(float t)
@@ -53,7 +62,7 @@ void MetalSlugBullet::update(float t)
 	{
 		x += right ? (int)(speed * t) : -(int)(speed * t);
 	}
-	if (x < 0 || x>3200 || y < 0 || y>2000)active = false;
+	if (x < -200 || x>6400 || y < -200 || y>4000)active = false;
 }
 
 void MetalSlugBullet::render(int cx, int cy)
@@ -61,23 +70,58 @@ void MetalSlugBullet::render(int cx, int cy)
 	if (!active)return;
 	int sx = x - cx;
 	int sy = y - cy;
-	if (sx<0 || sx>SCREEN_W || sy<0 || sy>SCREEN_H)return;
+	if (sx + width<0 || sx>SCREEN_W || sy + height<0 || sy>SCREEN_H)return;
 	int texId = vertical ? TEX_METAL_SLUG_BULLETUPDOWN : TEX_METAL_SLUG_BULLETLEFTRIGHT;
-	Renderer::drawTile(texId, sx, sy);
+	sf::Sprite sp;
+	sp.setTexture(Renderer::textures[texId]);
+	sp.setPosition(sx, sy);
+	Renderer::window->draw(sp);
 }
 
 void MetalSlug::setupAnimationTable()
 {
-	animTable[IDLE] = { 56,36,1,1 };
-	animTable[FORWARD] = { 56,36,8,12 };
-	animTable[BACKWARD] = { 56,36,8,12 };
-	animTable[ENTER_EXIT] = { 56,36,6,10 };
-	animTable[SHOOT_UP] = { 56,36,3,10 };
-	animTable[SHOOT_DOWN] = { 56,36,3,10 };
-	animTable[SHOOT_LEFT] = { 56,36,3,10 };
-	animTable[SHOOT_RIGHT] = { 56,36,3,10 };
+	animFrameH[IDLE] = 56;
+	animFrameW[IDLE] = 60;
+	animMaxFrames[IDLE] = 1;
+	animFPS[IDLE] = 1.0f;
+
+	animFrameH[FORWARD] = 56;
+	animFrameW[FORWARD] = 60;
+	animMaxFrames[FORWARD] = 8;
+	animFPS[FORWARD] = 12.0f;
+
+	animFrameH[BACKWARD] = 56;
+	animFrameW[BACKWARD] = 60;
+	animMaxFrames[BACKWARD] = 8;
+	animFPS[BACKWARD] = 12.0f;
+
+	animFrameH[ENTER_EXIT] = 46;
+	animFrameW[ENTER_EXIT] = 60;
+	animMaxFrames[ENTER_EXIT] = 6;
+	animFPS[ENTER_EXIT] = 12.0f;
+
+	animFrameH[SHOOT_UP] = 63;
+	animFrameW[SHOOT_UP] = 13;
+	animMaxFrames[SHOOT_UP] = 4;
+	animFPS[SHOOT_UP] = 10.0f;
+
+	animFrameH[SHOOT_DOWN] = 63;
+	animFrameW[SHOOT_DOWN] = 13;
+	animMaxFrames[SHOOT_DOWN] = 4;
+	animFPS[SHOOT_DOWN] = 10.f;
+
+	animFrameH[SHOOT_LEFT] = 17;
+	animFrameW[SHOOT_LEFT] = 64;
+	animMaxFrames[SHOOT_LEFT] = 4;
+	animFPS[SHOOT_LEFT] = 10.f;
+
+	animFrameH[SHOOT_RIGHT] = 17;
+	animFrameW[SHOOT_RIGHT] = 64;
+	animMaxFrames[SHOOT_RIGHT] = 4;
+	animFPS[SHOOT_RIGHT] = 10.f;
+
 }
-MetalSlug::MetalSlug() :fireTimer(0), fireRate(8.0f), angle(0), isFiring(false), shootingUp(false), shootingDown(false), currentAnim(IDLE),currentFrame(0),maxFrames(1), frameTimer(0.0f),frameRate(1.0/12.0f),bulletCount(0)
+MetalSlug::MetalSlug() :state(IDLE),fireTimer(0), fireRate(8.0f), angle(0), isFiring(false), shootingUp(false), shootingDown(false), currentFrame(0),maxFrames(1), frameTimer(0.0f),frameRate(1.0/12.0f),bulletCount(0)
 {
 	type = METAL_SLUG;
 	speed = 160;
@@ -87,29 +131,24 @@ MetalSlug::MetalSlug() :fireTimer(0), fireRate(8.0f), angle(0), isFiring(false),
 	setHealth(METAL_SLUG_HP);
 	for (int i = 0; i < MAX_BULLETS; i++)
 	{
-		bullets[i] = nullptr;
+		bullets[i] = MetalSlugBullet();
 	}
 	setupAnimationTable();
 }
 
 MetalSlug::~MetalSlug()
 {
-	for (int i = 0; i < bulletCount; i++)
-	{
-		delete bullets[i];
-		bullets[i] = nullptr;
-	}
 }
 
 void MetalSlug::transitionAnimation(int next)
 {
-	if (currentAnim == next)return;
-	currentAnim = next;
-	currentAnim = 0;
+	if (state == next)return;
+	state = next;
+	state = 0;
 	frameTimer = 0.0f;
-	const AnimationData& d = animTable[next];
-	maxFrames = d.frameCount;
-	frameRate = 1.0f / d.fps;
+	//const AnimationData& d = animTable[next];
+	maxFrames = animMaxFrames[next];
+	frameRate = animFPS[next] > 0 ? 1 / animFPS[next] : 1;
 }
 
 void MetalSlug::updateAnimation(float t)
@@ -121,7 +160,7 @@ void MetalSlug::updateAnimation(float t)
 		currentFrame++;
 		if (currentFrame >= maxFrames)
 		{
-			if (currentAnim == SHOOT_UP || currentAnim == SHOOT_DOWN || currentAnim == SHOOT_LEFT || currentAnim == SHOOT_RIGHT || currentAnim == ENTER_EXIT)
+			if (state == SHOOT_UP || state == SHOOT_DOWN || state == SHOOT_LEFT || state == SHOOT_RIGHT || state == ENTER_EXIT)
 			{
 				transitionAnimation(IDLE);
 			}
@@ -165,18 +204,24 @@ void MetalSlug::spawnBullet()
 
 	for (int i = 0; i < MAX_BULLETS; i++)
 	{
-		if (bullets[i] == nullptr || !bullets[i]->isActive())
+		if (!bullets[i].isActive())
 		{
-			delete bullets[i];
 
 			bool vertical = shootingUp || shootingDown;
 			int bx = x + facingRight ? width : 0;
 			int by = y + height / 2;
-			if (shootingUp)by = y;
-			if (shootingDown)by = y + height;
+			if (shootingUp)
+			{
+				by = y;
+				bx = x + width / 2;
+				bullets[i].set(bx, by, facingRight, true);
+			}
+			else
+			{
+				bullets[i].set(bx, by, facingRight, false);
+			}
 
-			bullets[i] = new MetalSlugBullet(bx, by, facingRight, vertical);
-			if (bulletCount <= i)bulletCount = i + 1;
+			
 			return;
 		}
 	}
@@ -186,8 +231,8 @@ void MetalSlug::updateBullets(float t)
 {
 	for (int i = 0; i < MAX_BULLETS; i++)
 	{
-		if (bullets[i] && bullets[i]->isActive())
-			bullets[i]->update(t);
+		if (bullets[i].isActive())
+			bullets[i].update(t);
 	}
 }
 
@@ -195,14 +240,15 @@ void MetalSlug::renderBullets(int cx, int cy)
 {
 	for (int i = 0; i < MAX_BULLETS; i++)
 	{
-		if (bullets[i] && bullets[i]->isActive())
-			bullets[i]->render(cx, cy);
+		if (bullets[i].isActive())
+			bullets[i].render(cx, cy);
 	}
 }
 
 
 void MetalSlug::enter(PlayerSoldier* p)
 {
+	transitionAnimation(ENTER_EXIT);
 	pilot = p;
 	active = true;
 }
@@ -211,6 +257,8 @@ void MetalSlug::exit()
 {
 	pilot = nullptr;
 	active = false;
+	transitionAnimation(ENTER_EXIT);
+
 }
 
 void MetalSlug::move(float x)
@@ -226,6 +274,7 @@ void MetalSlug::move(float x)
 		this->x -= (int)(speed * x);
 		facingRight = false;
 	}
+	//gravity
 	velocityY += GRAVITY * x;
 	if (velocityY > MAX_FALL)velocityY = MAX_FALL;
 	this->y += (int)(velocityY * x);
@@ -244,6 +293,8 @@ void MetalSlug::update(float t)
 	move(t);
 	updateDamageState(t);
 	updateBullets(t);
+
+	//firing handking
 	if (isFiring)
 	{
 		fireTimer += t;
@@ -253,6 +304,8 @@ void MetalSlug::update(float t)
 			spawnBullet();
 		}
 	}
+	else  fireTimer = 0;
+
 
 	if (pilot)
 	{
@@ -277,7 +330,7 @@ void MetalSlug::render(int cx, int cy)
 	if (sy + height<0 || sy>SCREEN_H)return;
 
 	int texId;
-	switch (currentAnim)
+	switch (state)
 	{
 	case FORWARD:texId = TEX_METAL_SLUG_FORWARD; break;
 	case BACKWARD:texId = TEX_METAL_SLUG_BACKWARD; break;
@@ -288,7 +341,6 @@ void MetalSlug::render(int cx, int cy)
 	case SHOOT_RIGHT:texId = TEX_METAL_SLUG_SHOOTRIGHT; break;
 	default:texId = TEX_METAL_SLUG_IDLE; break;
 	}
-	const AnimationData& d = animTable[currentAnim];
 
 	
 
@@ -297,15 +349,16 @@ void MetalSlug::render(int cx, int cy)
 
 
 
+	int fw = animFrameW[state];
+	int fh = animFrameH[state];
 
 
 	sf::Sprite sp;
 	sp.setTexture(Renderer::textures[texId]);
-	int frameW = 56; int frameH = 36;
-	sp.setTextureRect(sf::IntRect(currentFrame * d.frameW, 0, d.frameW, d.frameH));
+	sp.setTextureRect(sf::IntRect(currentFrame * fw, 0, fw, fh));
 	//sp.setPosition(sx, sy);
-	float scaleX = width / (float)d.frameW;
-	float scaleY = height / (float)d.frameH;
+	float scaleX = width / (float)fw;
+	float scaleY = height / (float)fh;
 	if (!facingRight) {
 		sp.setScale(-scaleX,scaleY);
 		sp.setPosition((float)(sx + width), (float)sy);

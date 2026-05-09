@@ -105,11 +105,13 @@ class MetalSlugBullet :public Entity
 	bool vertical;
 	float speed;
 	int damage;
+	bool active;
 public:
-	MetalSlugBullet(int startX, int startY, bool right, bool vertical = false);
+	MetalSlugBullet();
 	void update(float t);
+	void  set(int sx, int sy, bool right, bool up);
 	void render(int cx, int cy);
-	bool isProjectile()const { return true; }
+	///bool isProjectile()const { return true; }
 };
 class MetalSlug :public GroundVehicle
 {
@@ -118,26 +120,31 @@ class MetalSlug :public GroundVehicle
 	float angle;
 	bool isFiring;
 
-	int currentAnim;
+	int state;
 
 	int currentFrame;
 	int maxFrames;
 	float frameTimer;
 	float frameRate;
 
+	int animFrameW[ANIMATION_COUNT];
+	int animFrameH[ANIMATION_COUNT];
+	int animMaxFrames[ANIMATION_COUNT];
+	float animFPS[ANIMATION_COUNT];
+	
 	bool shootingUp;
 	bool shootingDown;
 
-	MetalSlugBullet* bullets[MAX_BULLETS];
+	MetalSlugBullet bullets[MAX_BULLETS];
 	int bulletCount;
-	struct AnimationData
-	{
-		int frameW;
-		int frameH;
-		int frameCount;
-		float fps;
-	};
-	AnimationData animTable[8];
+	//struct AnimationData
+	//{
+	//	int frameW;
+	//	int frameH;
+	//	int frameCount;
+	//	float fps;
+	//};
+	//AnimationData animTable[8];
 
 	void setupAnimationTable();
 	void transitionAnimation(int next);
