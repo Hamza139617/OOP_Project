@@ -229,6 +229,11 @@ PlayState::PlayState(int m) : mode(m) {
 	rsoldier->setPos(SCREEN_W / 20, 100);
 	entityManager->add(rsoldier);
 
+	GroundVehicle* metalSlug = new MetalSlug();
+	metalSlug->setPos(SCREEN_W / 2, 100);
+	metalSlug->setActive(true);
+	entityManager->add(metalSlug);
+
 
 	
 

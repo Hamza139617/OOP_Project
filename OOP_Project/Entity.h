@@ -1,6 +1,8 @@
 #pragma once
 #include"Constants.h"
 
+class PlayerSoldier;
+
 struct EntityRect
 {
 	int x, y, width, height;
@@ -34,6 +36,9 @@ public:
 	virtual void moveTowardPlayer(int x) {}
 	virtual int getType() const { return type; }
 	virtual bool getMeleeAttack() const { return true; }
+	virtual bool getInVehicle() const { return false; }
+	virtual void enterExit(PlayerSoldier* player) { return; }
+	virtual PlayerSoldier* getPlayerSoldier() { return nullptr; }
 	
 	virtual bool getFace() const { return true; }
 
@@ -184,6 +189,51 @@ public:
 							if (attackBox.overlaps(enemyBox)) {
 								entities[i]->getHealth() -= 3;
 								if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
+							}
+
+						}
+
+						// writting the logic for sitting in the car
+						if (entities[j]->getInVehicle()) {
+
+							for (int t = 0; t < count; t++) {
+
+								if (entities[t]->getType() == 60 && entities[t]->isActive()) {
+
+
+
+									int enemyX = entities[i]->getX();
+									int enemyY = entities[i]->getY();
+									int enemyW = entities[i]->getW();
+									int enemyH = entities[i]->getH();
+
+
+									int playerX = entities[j]->getX();
+									int playerY = entities[j]->getY();
+									int playerW = entities[j]->getW();
+									int playerH = entities[j]->getH();
+
+
+
+									int attackW = 30;
+									int attackH = 40;
+									int attackX = 50;
+									int attackY = playerY + playerH / 2 - attackH / 2;
+
+
+									EntityRect attackBox(attackX, attackY, attackW, attackH);
+									EntityRect enemyBox(enemyX, enemyY, enemyW, enemyH);
+
+									if (attackBox.overlaps(enemyBox)) {
+									
+										entities[t]->enterExit(entities[j]->getPlayerSoldier());
+
+									}
+
+
+
+								}
+
 							}
 
 						}
