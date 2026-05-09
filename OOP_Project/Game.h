@@ -117,6 +117,7 @@ private:
 	long elapsedMs;
 	sf::Clock msClock;
 
+	sf::Font termFont;
 
 	int mode;
 	bool  isSolidPixel(int px, int py);

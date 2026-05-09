@@ -206,7 +206,8 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	playableCharacter->setPos(SCREEN_W / 2, 100);
 	entityManager->add(playableCharacter);
 
-
+	termFont.loadFromFile("Sprites/ARCADE_N.TTF");
+	terminal.init(termFont, SCREEN_W, SCREEN_H, &runtime);
 
 	rebelSoldier* rsoldier;
 	rsoldier = new rebelSoldier();

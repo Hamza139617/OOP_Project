@@ -1225,7 +1225,7 @@ public:
 
 		if (polling.justPressed(sf::Keyboard::Down))
 		{
-			const char* next = history.navigateUp();
+			const char* next = history.navigateDown();
 			setInput(next ? next : "");
 			return;
 		}
