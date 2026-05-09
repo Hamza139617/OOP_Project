@@ -147,6 +147,7 @@
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="Entity.h" />
+    <ClInclude Include="KeyComboDetector.h" />
     <ClInclude Include="InteractableObject.h" />
     <ClInclude Include="Vehicle.h" />
     <ClInclude Include="Renderer.h" />

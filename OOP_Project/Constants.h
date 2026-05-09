@@ -122,3 +122,43 @@ const int SHOOT_DOWN = 5;
 const int SHOOT_LEFT = 6;
 const int SHOOT_RIGHT = 7;
 const int ANIMATION_COUNT = 8;
+
+const int LIVE_BUF_CAP = 44100 * 3;
+const int COMBO_MAX_PRESSES = 8;
+const int HISTORY_MAX = 20;
+const int HISTORY_ENTRY_LEN = 256;
+
+const int TOKEN_KEYWORD = 0;
+const int TOKEN_FIELD = 1;
+const int TOKEN_NUMBER = 2;
+const int TOKEN_COMMA = 3;
+const int TOKEN_UNKNOWN = 4;
+const int TOKEN_END = 5;
+
+const int ADD = 0;
+const int SUBTRACT = 1;
+const int SET = 2;
+const int PRINT = 3;
+const int UNKNOWN = -1;
+
+const int MAX_FIELDS = 16;
+const int MAX_OUTPUT = 512;
+
+const char* JAMA = "JAMA";
+const char* NIKALO = "NIKALO";
+const char* RAKH = "RAKH";
+const char* DIKHA = "DIKHA";
+
+const char* LIVES = "LIVES";
+const char* AMMO = "AMMO";
+const char* GRENADES = "GRENADES";
+const char* HEALTH = "HEALTH";
+const char* SCORE = "SCORE";
+
+const int INPUT_MAX = 256;
+const int DISPLAY_MAX = 512;
+const int OUTPUT_LINES = 18;
+const int LINE_BUF_LEN = 80;
+
+const float CHAR_W = 8.4f;
+const int PROMPT_LEN = 3;
