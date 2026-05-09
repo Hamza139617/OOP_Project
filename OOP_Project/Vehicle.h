@@ -1,297 +1,366 @@
 #pragma once
-#include"Constants.h"
-#include"Entity.h"
+#include <SFML/Graphics.hpp>
+#include "Entity.h"
+#include "Soldier.h"
+using namespace sf;
 
-class PlayerSoldier;
 
-class Vehicle :public DamagableEntity
-{
+
+class Vehicle : public DamagableEntity{
+
 protected:
-	int type;
-	//int count;
-	int speed;
-	bool movingRight;
-	bool movingLeft;
-	PlayerSoldier* pilot;
-public:
-	Vehicle();
-	virtual~Vehicle() {}
+	Texture vehicleTexture;
+	Sprite vehicleSprite;
+	PlayerSoldier* occupier;
 
-
-	virtual void enter(PlayerSoldier*p) = 0;
-	virtual void exit() = 0;
-	virtual void move(float x) = 0;
-	virtual void attack() = 0;
-	virtual void update(float x) = 0;
-	virtual void render(int camX, int camY) = 0;
-
-	virtual void transitionToMetal() {}
-	virtual void transitionToFlyer() {}
-	virtual void transitionToMariner() {}
-
-	bool hasPilot()const { return pilot != nullptr; }
-	PlayerSoldier* getPilot()const { return pilot; }
-	int getVehicleType()const { return type; }
-	bool getMovingRight()const { return movingRight; }
-	bool getMovingLeft()const { return movingLeft; }
-};
-
-
-class PlayerVehicle :public Vehicle
-{
-protected:
-	int type;
-public:
-	virtual void move(float t) = 0;
-	virtual void attack() = 0;
-};
-
-class EnemyVehicle : public DamagableEntity
-{
-protected:
-	int type;
-	int speed;
-	bool movingRight;
-	bool movingLeft;
-
-public:
-	EnemyVehicle();
-	virtual ~EnemyVehicle() {}
-
-	virtual void move(float t) = 0;
-	virtual  void attack() = 0;
-	virtual void update(float t) = 0;
-	virtual void render(int camX, int camY) = 0;
-
-	int getEnemyVehicleType()const { return type; }
-
+	// bulllet texture
 	
-};
+	Texture bulletTexture;
+	Sprite bulletSprite;
+	bool isFire;
+	float bulletX;
+	float bulletY;
+	bool bulletShow; // for showing the bullet on screen
+	float bulletImageWidth;
+	float bulletImageHeight;
+	bool bulletOut; // for showing the bullet is out
+	bool bulletDirection; // false for left and true for right 
+	
+	
 
-
-
-class GroundVehicle :public Vehicle
-{
-protected:
-	float bulletSpeed;
-public:
-	GroundVehicle();
-	virtual ~GroundVehicle() {}
-};
-
-class AerialVehicle :public Vehicle
-{
-protected:
-	float flyHeight;
-	int missileCount;
-public:
-	AerialVehicle();
-	virtual ~AerialVehicle() {}
-};
-
-class AquaticVehicle :public Vehicle
-{
-protected:
-	int missileType;
-	int missilePerType;
-public:
-	AquaticVehicle();
-	virtual ~AquaticVehicle() {}
-};
-
-class MetalSlugBullet :public Entity
-{
-	bool right;
-	bool vertical;
-	float speed;
-	int damage;
-	bool active;
-public:
-	MetalSlugBullet();
-	void update(float t);
-	void  set(int sx, int sy, bool right, bool up);
-	void render(int cx, int cy);
-	///bool isProjectile()const { return true; }
-};
-class MetalSlug :public GroundVehicle
-{
-	int fireTimer;
-	float fireRate;
-	float angle;
-	bool isFiring;
-
-	int state;
-
+	// looks 
+	float imageWidth;
+	float imageHeight;
 	int currentFrame;
-	int maxFrames;
-	float frameTimer;
-	float frameRate;
+	int maxFrame;
+	float currentFrameDur;
+	float maxFrameDur;
+	int direction; // 1 for left and 2 for right
 
-	int animFrameW[ANIMATION_COUNT];
-	int animFrameH[ANIMATION_COUNT];
-	int animMaxFrames[ANIMATION_COUNT];
-	float animFPS[ANIMATION_COUNT];
+
+
+public:
+	virtual void update(float dt) = 0;
+	virtual void render(int camX, int camY) = 0;
+	virtual void handleInput() = 0;
+
+	// this is the base structure of the vehicle class
+
+};
+
+
+class GroundVehicle : public Vehicle {
+
+protected:
+
+	float speed;
+	bool hitLeftEdge;
+	bool hitRightEdge;
+	bool movingLeft;
+	bool movingRight;
+	bool face;
+	bool hasRun;
+
+
+public:
+	GroundVehicle() {
+
+		currentFrame = 0;
+		currentFrameDur = 0.0f;
+		maxFrameDur = 0.08f;
+		direction = 0;
+
+		face = false;
+		hasRun = false;
+
+		occupier = nullptr; // initially no one is going to be sitting in the car
+
+		height = 120;
+
+		speed = 180.0f;
+		hitLeftEdge = false;
+		hitRightEdge = false;
+		movingLeft = false;
+		movingRight = false;
+		active = false;
+
+	}
+
+	int& getX()  { return x; }
+	int getY() const { return y; }
+	int getW() const { return width; }
+	int getH() const { return height; }
+
+	bool checkOccupier() const {
+
+		if (occupier) return true;
+		else return false;
+
+	}
+
+	void enterExit(PlayerSoldier* player) {
+
+		if (occupier == nullptr ) {
+			occupier = player;
+			active = true;
+			player->setActive(false);
+
+		}
+		else {
+			occupier->setActive(true);
+
+			occupier = nullptr;
+			
+			
+		}
+
+		
+
+	}
+
+	void handleInput() {
+
+		velocityX = 0.0f;
+
+		if (Keyboard::isKeyPressed(Keyboard::Right) && occupier != nullptr ) {
+			if (!hitRightEdge)
+				velocityX = speed;
+
+			movingRight = true;
+			movingLeft = false;
+			
+		}
+		else {
+			movingRight = false;
+		}
+
+		if (Keyboard::isKeyPressed(Keyboard::Left) && occupier != nullptr ) {
+			if (!hitLeftEdge)
+				velocityX = -speed;
+
+			movingLeft = true;
+			movingRight = false;
+		}
+		else {
+			movingLeft = false;
+		}
+
+		static bool eWasDown = false;
+		if (Keyboard::isKeyPressed(Keyboard::E) && occupier != nullptr) {
+
+			if (!eWasDown) {
+
+
+				occupier->setActive(true);
+				occupier = nullptr;
+
+			}
+
+		}
+
+		static bool xWasDown = false;
+		if (Keyboard::isKeyPressed(Keyboard::X) && occupier != nullptr ) {
+
+			if (!xWasDown && !bulletShow) {
+				isFire = true;
+				xWasDown = true;
+				bulletShow = true;
+				bulletOut = true;
+			}
+
+		}
+		else {
+			xWasDown = false;
+		}
+
+		
+
+	}
+
+	void move( float dt ) {
+
+		hasRun = true;
+
+		currentFrameDur += dt;
+
+		if (currentFrameDur >= maxFrameDur) {
+			currentFrameDur = 0.0f;
+
+			if (currentFrame >= maxFrame) {
+				currentFrame = 0;
+				
+			}
+
+			vehicleSprite.setTextureRect(IntRect(currentFrame * imageWidth, 0, imageWidth, imageHeight));
+
+			float scaleX = 140.0f / imageWidth;
+			float scaleY = 140.0f / imageHeight;
+
+
+			if (movingLeft) { vehicleSprite.setScale(-scaleX, scaleY); 
+			face = false;
+			}
+			else {
+				vehicleSprite.setScale(scaleX, scaleY);
+				face = true;
+			}
+			currentFrame++;
+		}
+
+
+	}
+
 	
-	bool shootingUp;
-	bool shootingDown;
 
-	MetalSlugBullet bullets[MAX_BULLETS];
-	int bulletCount;
-	//struct AnimationData
-	//{
-	//	int frameW;
-	//	int frameH;
-	//	int frameCount;
-	//	float fps;
-	//};
-	//AnimationData animTable[8];
 
-	void setupAnimationTable();
-	void transitionAnimation(int next);
-	void updateAnimation(float t);
-	void updateBullets(float t);
-	void spawnBullet();
-	void renderBullets(int cx, int cy);
-public:
-	MetalSlug();
-	virtual ~MetalSlug();
+	void update(float dt) {
 
-	void enter(PlayerSoldier* p)override;
-	void exit()override;
-	void move(float t)override;
-	void attack()override;
-	void update(float t)override;
-	void render(int camX, int camY)override;
+		applyGravity(dt);
 
-	void handleInput();
-	void setAngle(float a) { angle = a; }
-	float getAngle()const { return angle; }
-	void startFiring() { isFiring = true; }
-	void stopFiring() { isFiring = false; }
+		if (velocityY > MAX_FALL)velocityY = MAX_FALL;
+
+		x += (int)(velocityX * dt);
+		y += (int)(velocityY * dt);
+
+		vehicleSprite.setPosition(x, y);
+
+		// all the attack functions
+
+	
+
+
+
+		// all the movement functions
+
+
+
+		if (movingLeft || movingRight) {
+			move(dt);
+		}
+		else {
+			vehicleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+
+			float scaleX = 140.0f / imageWidth;
+			float scaleY = 140.0f / imageHeight;
+
+			if (face)
+				vehicleSprite.setScale(scaleX, scaleY);
+			else vehicleSprite.setScale(-scaleX, scaleY);
+		}
+
+
+	}
+
+	void render(int camX, int camY) {
+
+		int screenX = x - camX;
+		int screenY = y  - camY;
+		int screeny = (y + (height / 2)) - camY;
+
+		if (screenX + width < 0 || screenX > SCREEN_W) return;
+		if (screenY + height < 0 || screenY > SCREEN_H) return;
+
+		vehicleSprite.setPosition((float)screenX, (float)screenY);
+
+		
+
+		Renderer::window->draw(vehicleSprite);
+
+		// rendiring the bullet
+
+
+		if (bulletShow && bulletOut) {
+
+			if (face) {
+				bulletSprite.setPosition((float)screenX + 10, (float)screeny);
+				bulletX = (float)screenX + 60;
+				bulletY = (float)screenY + (height / 2);
+				bulletDirection = true;
+				bulletSprite.setScale(1.5, 1.5);
+			}
+			else {
+				bulletSprite.setPosition((float)screenX - 10, (float)screeny);
+				bulletX = (float)screenX - 60;
+				bulletY = (float)screenY + (height / 2);
+				bulletDirection = false;
+
+				bulletSprite.setScale(-1.5, 1.5);
+			}
+			bulletOut = false;
+		}
+		else if (bulletShow && ((bulletX < SCREEN_W && bulletX > 0) && (bulletY < SCREEN_H && bulletY > 0))) {
+
+			if (bulletDirection) bulletX += 20;
+			else bulletX -= 20;
+
+			bulletSprite.setPosition(bulletX, bulletY);
+
+		}
+		else {
+			bulletShow = false;
+		}
+
+		if (bulletShow) Renderer::window->draw(bulletSprite);
+
+	}
+
+	int getType() const { return type; }
+
+
+
 };
 
-class SlugFlyer :public AerialVehicle
-{
-	float fireTimer;
-	float fireRate;
-	bool isFiring;
-public:
-	SlugFlyer();
-	virtual ~SlugFlyer() {}
 
-	void enter(PlayerSoldier* p);
-	void exit();
-	void move(float t);
-	void attack();
-	void update(float t);
-	void render(int camX, int camY);
-	void fireMissile();
-	int getRemainingMissiles()const { return missileCount; }
+class MetalSlug : public GroundVehicle {
+
+private:
+
+
+
+
+public:
+	MetalSlug() {
+
+		vehicleTexture.loadFromFile("Sprites/metal_slug_forward.png");
+		vehicleSprite.setTexture(vehicleTexture);
+
+		x = 400;
+		y = 100;
+
+		type = 60; 
+
+		 imageWidth = 62.75f;
+		imageHeight = 55.0f;
+		maxFrame = 4;
+
+		float scaleX = 140.0f / imageWidth;
+		float scaleY = 140.0f / imageHeight;
+		
+		vehicleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+		vehicleSprite.setScale(scaleX, scaleY);
+
+		
+		bulletTexture.loadFromFile("Sprites/metalSlugBullet.png");
+		bulletSprite.setTexture(bulletTexture);
+
+
+
+		isFire = false; // for showing if fired
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false;
+		bulletImageWidth = 51;
+		bulletImageHeight = 17;
+
+
+		bulletOut = false; // that the bullet is just fired 
+		bulletDirection = false;
+
+
+		bulletSprite.setTextureRect(IntRect(0, 0, bulletImageWidth, bulletImageHeight));
+
+	}
+
 
 };
 
-class SlugMariner :public AquaticVehicle
-{
-	int ammoPerType[3];
-	bool isFiring;
-	float fireTimer;
-	float fireRate;
-public:
-	SlugMariner();
-	virtual ~SlugMariner() {}
-
-	void enter(PlayerSoldier* p);
-	void exit();
-	void move(float t);
-	void attack();
-	void update(float t);
-	void render(int camX, int camY);
-
-	void fireMissile(int type);
-	int getAmmo(int type)const;
-};
-
-
-class AmbiguousSlug :public Vehicle
-{
-	SlugMariner* water;
-	SlugFlyer* air;
-	MetalSlug* ground;
-	Vehicle* currentVehicle;
-	int currentState;
-	void syncPilotToActive();
-public:
-	AmbiguousSlug();
- virtual ~AmbiguousSlug();
-
-	void enter(PlayerSoldier* p);
-	void exit();
-	void move(float t);
-	void attack();
-	void update(float t);
-	void render(int camX, int camY);
-
-	void transitionToMariner();
-	void transitionToFlyer();
-	void transitionToMetal();
-
-	int getState()const { return currentState; }
-};
-
-class EnemySub :public EnemyVehicle
-{
-	float range;
-	float fireTimer;
-	float fireInterval;
-public:
-
-	EnemySub();
-	virtual ~EnemySub() {}
-
-	void move(float t);
-	void attack();
-	void update(float t);
-	void render(int camX, int camY);
-
-	float getRange()const { return range; }
-};
-
-class FlyingTara :public EnemyVehicle
-{
-	float flyHeight;
-	int grenadeTimer;
-	float grenadeInterval;
-	bool isAbovePlayer;
-	float targetX;
-
-public:
-	FlyingTara();
-	virtual ~FlyingTara() {}
-
-	void move(float t);
-	void attack();
-	void update(float t);
-	void render(int camX, int camY);
-
-	void setTargetX(float x) { targetX = x; }
-	void setAbovePlayer(bool a) { isAbovePlayer = a; }
-};
-
-class Bradley :public EnemyVehicle
-{
-	float range;
-	float fireTimer;
-	float fireInterval;
-	bool isStationary;
-
-public:
-	Bradley();
-	virtual ~Bradley() {}
-
-	void move(float t);
-	void attack();
-	void update(float t);
-	void render(int camX, int camY);
-
-	float getRange()const { return range; }
-};

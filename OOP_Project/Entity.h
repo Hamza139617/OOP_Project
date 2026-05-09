@@ -1,6 +1,8 @@
 #pragma once
 #include"Constants.h"
 
+class PlayerSoldier;
+
 struct EntityRect
 {
 	int x, y, width, height;
@@ -20,6 +22,7 @@ protected:
 public:
 	Entity() :x(0), y(0), width(16), height(16), type(0), velocityX(0.0f), velocityY(0.0f), active(true), facingRight(true) {}
 	virtual ~Entity() {}
+	virtual bool& getIsFire() { bool temp; return temp; }
 	virtual void update(float dt) = 0;
 	virtual  void render(int camX, int camY) = 0;
 	virtual void bulletHit(int dmg, int right) {}
@@ -34,8 +37,22 @@ public:
 	virtual void moveTowardPlayer(int x) {}
 	virtual int getType() const { return type; }
 	virtual bool getMeleeAttack() const { return true; }
+	virtual bool& getInVehicle()  { 
+		bool temp = false;
+		return temp; }
+	virtual void enterExit(PlayerSoldier* player) { return; }
+	virtual PlayerSoldier* getPlayerSoldier() { return nullptr; }
+	virtual bool& getShowBullet() { bool temp = true; return temp; }
 	
 	virtual bool getFace() const { return true; }
+
+
+	// this will help me in damage mechanism
+
+	virtual int getBulletWidth() const { return 0; } // this is for the image width
+	virtual int getBulletHeight() const { return 0; } // this is for the image height
+	virtual int getBulletX() const { return 0; }
+	virtual int getBulletY() const { return 0; }
 
 	virtual int& getX() { return x; }
 	virtual int getY()const { return y; }
@@ -141,7 +158,7 @@ public:
 
 		for (int i = 0; i < count; i++) {
 
-			if (entities[i]->getType() >= 25 && entities[i]->getType() <= 29 && entities[i]->isActive()) {
+			if (entities[i]->getType() >= 25 && entities[i]->getType() <= 30 && entities[i]->isActive()) {
 
 				for (int j = 0; j < count; j++) {
 
@@ -149,6 +166,9 @@ public:
 
 
 						entities[i]->moveTowardPlayer(entities[j]->getX());
+
+
+						
 
 
 						if (entities[j]->getMeleeAttack()) {
@@ -184,6 +204,113 @@ public:
 							if (attackBox.overlaps(enemyBox)) {
 								entities[i]->getHealth() -= 3;
 								if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
+							}
+
+						}
+
+						// check if the bullet is out
+
+						if (entities[j]->getShowBullet()) {
+
+
+							int enemyX = entities[i]->getX();
+							int enemyY = entities[i]->getY();
+							int enemyW = entities[i]->getW();
+							int enemyH = entities[i]->getH();
+
+
+							int playerX = entities[j]->getBulletX();
+							int playerY = entities[j]->getBulletY();
+							int playerW = entities[j]->getBulletWidth();
+							int playerH = entities[j]->getBulletHeight();
+
+
+
+							int attackW = 20;
+							int attackH = 20;
+							int attackX;
+							int attackY = playerY + playerH / 2 - attackH / 2;
+
+							if (entities[j]->getFace()) {
+								attackX = playerX + playerW;
+							}
+							else {
+								attackX = playerX - attackW;
+							}
+
+							EntityRect attackBox(attackX, attackY, attackW, attackH);
+							EntityRect enemyBox(enemyX, enemyY, enemyW, enemyH);
+
+							if (attackBox.overlaps(enemyBox)) {
+								
+								entities[j]->getShowBullet() = false;
+
+								entities[i]->getHealth() -= 3;
+
+								if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
+							}
+
+
+
+						}
+
+						// writting the logic for sitting in the car
+						if (entities[j]->getInVehicle()) {
+
+							for (int t = 0; t < count; t++) {
+
+								if (entities[t]->getType() == 60 && entities[t]->isActive()) {
+
+
+
+								
+
+
+									int playerX = entities[j]->getX();
+									int playerY = entities[j]->getY();
+									int playerW = entities[j]->getW();
+									int playerH = entities[j]->getH();
+
+									EntityRect playerBox(playerX, playerY, playerW, playerH);
+
+									EntityRect vehicleBox(
+										entities[t]->getX(), entities[t]->getY(),
+										entities[t]->getW(), entities[t]->getH()
+									);
+
+									if (playerBox.overlaps(vehicleBox)) {
+										entities[t]->enterExit(entities[j]->getPlayerSoldier());
+									
+										if (entities[j]->getPlayerSoldier()) {
+											entities[j]->getInVehicle() = false;
+										}
+
+									}
+
+
+								}
+
+							}
+
+						}
+
+						// the part of the playable character taking the damage of the enemy 
+
+						if (entities[i]->getIsFire()) {
+
+							int playerX = entities[j]->getX();
+							int playerY = entities[j]->getY();
+							int playerW = entities[j]->getW();
+							int playerH = entities[j]->getH();
+
+							EntityRect playerBox(playerX, playerY, playerW, playerH);
+
+							EntityRect bulletBox(entities[i]->getBulletX(), entities[i]->getBulletY(), entities[i]->getBulletWidth(), entities[i]->getBulletHeight());
+
+							if (playerBox.overlaps(bulletBox)) {
+								entities[j]->getHealth() -= 2;
+								entities[i]->getIsFire() = false;
+								entities[i]->getShowBullet() = false;
 							}
 
 						}

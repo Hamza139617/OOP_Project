@@ -80,6 +80,7 @@ protected:
 	bool movingLeft;
 	bool movingRight;
 	bool face;
+	bool inVehicle;
 
 
 	float knifeFrameWidth;
@@ -114,6 +115,7 @@ public:
 		knifeAttack = false;
 		movingLeft = false;
 		movingRight = false;
+		inVehicle = false; // showing if the player is in vehicle
 
 		face = false; // face basically means the direction in which it is facing 
 
@@ -142,7 +144,13 @@ public:
 	bool getMovingRight() const { return movingRight; }
 	bool getFace() const {return face;}
 	int& getX() { return x; }
+
+	bool& getShowBullet() {return bulletShow;}
+
 	bool& getIsJumping() { return isJumping; }
+	PlayerSoldier* getPlayerSoldier() {
+		return this;
+	}
 
 	bool& getChange()  { return change; }
 
@@ -162,7 +170,7 @@ public:
 		}
 		
 
-		if (Keyboard::isKeyPressed(Keyboard::Left) ) {
+		if (Keyboard::isKeyPressed(Keyboard::Left)) {
 			if(!hitLeftEdge  )
 			velocityX = -speed;
 
@@ -174,7 +182,7 @@ public:
 		}
 		
 		
-		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping) {
+		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping  ) {
 			velocityY = -500.0f;
 			isJumping = true;
 		}
@@ -189,6 +197,23 @@ public:
 		}
 		else {
 			xWasDown = false;
+		}
+
+		static bool eWasDown = false;
+		if (Keyboard::isKeyPressed(Keyboard::E)) {
+
+			if (!eWasDown) {
+				
+				inVehicle = !inVehicle;
+
+				eWasDown = true;
+			}
+			else {
+				eWasDown = false;
+			}
+
+			
+
 		}
 
 		static bool zWasDown = false;
@@ -226,6 +251,8 @@ public:
 		// it iss forthe movement part
 
 	}
+
+	bool& getInVehicle()  { return inVehicle; }
 
 	void firePistol(float dt){
 	
@@ -439,6 +466,8 @@ public:
 
 		// for the bullet rendering
 
+		
+
 		if (bulletShow && bulletOut) {
 			
 			if (face) {
@@ -539,6 +568,12 @@ public:
 	 int& getHealth() { return health; }
 
 	bool getMeleeAttack() const { return knifeAttack; }
+
+	int getBulletWidth() const { return bulletImageWidth; }
+
+	int getBulletX() const { return bulletX; }
+	int getBulletY() const { return bulletY; }
+
 };
 
 

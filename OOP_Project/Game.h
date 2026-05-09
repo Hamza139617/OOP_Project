@@ -110,11 +110,11 @@ private:
 	LevelManager* levelManager;
 	PlayerSoldier* playableCharacter;
     Music music;
-	MetalSlug* metalSlug;
+	
 	int mode;
 	bool  isSolidPixel(int px, int py);
 	void collision(PlayerSoldier* p);
-	void handleEnterExit();
+
 public:
 	PlayState(int m);
 

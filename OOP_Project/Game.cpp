@@ -206,9 +206,7 @@ PlayState::PlayState(int m) : mode(m) {
 	playableCharacter->setPos(SCREEN_W / 2, 100);
 	entityManager->add(playableCharacter);
 
-	metalSlug = new MetalSlug();
-	metalSlug->setPos(SCREEN_W / 2 + 160, 100);
-	metalSlug->setActive(true);
+
 
 	rebelSoldier* rsoldier;
 	rsoldier = new rebelSoldier();
@@ -216,20 +214,35 @@ PlayState::PlayState(int m) : mode(m) {
 	bazookaSoldier* bsoldier;
 	bsoldier = new bazookaSoldier();
 	bsoldier->setPos(SCREEN_W , 100);
-	entityManager->add(bsoldier);
+	//entityManager->add(bsoldier);
+
+	Zombie* zombie;
+	zombie = new Zombie();
+	zombie->setPos(SCREEN_W-200, 100);
+	//entityManager->add(zombie);
+
+	Mummy* mummy;
+	mummy = new Mummy();
+	mummy->setPos(SCREEN_W / 6, 100);
+	//entityManager->add(mummy);
 
 	Martian* martian = new Martian();
 	martian->setPos(SCREEN_W / 3, 100);
-	entityManager->add(martian);
+	//entityManager->add(martian);
 
 	shieldedSoldier* ssoldier = new shieldedSoldier();
-	ssoldier->setPos(SCREEN_W / 3, 100);
+	//ssoldier->setPos(SCREEN_W / 3, 100);
 	/*ssoldier->getType();*/
-	entityManager->add(ssoldier);
+	//entityManager->add(ssoldier);
 
 	int placeX = SCREEN_W + 20;
 	rsoldier->setPos(SCREEN_W / 20, 100);
 	entityManager->add(rsoldier);
+
+	GroundVehicle* metalSlug = new MetalSlug();
+	metalSlug->setPos(SCREEN_W / 2, 100);
+	metalSlug->setActive(true);
+	entityManager->add(metalSlug);
 
 
 	
@@ -243,52 +256,22 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt) {
 		PlayerSoldier* ps = dynamic_cast<PlayerSoldier*>(entityManager->getEntity(i));
 		if (ps && ps->isActive()) ps->handleInput();
 	}
+
+	for (int i = 0; i < entityManager->getCount(); i++) {
+		GroundVehicle* gv = dynamic_cast<GroundVehicle*>(entityManager->getEntity(i));
+		if (gv && gv->isActive()) gv->handleInput();
+	}
+
 	if (playableCharacter && playableCharacter->isActive())
 	{
 		playableCharacter->handleInput();
 
 	}
-	handleEnterExit();
+
 
 }
 
-void PlayState::handleEnterExit()
-{
-	static bool eWasDown = false;
-	if (!sf::Keyboard::isKeyPressed(sf::Keyboard::E))
-	{
-		eWasDown = false;
-		return;
-	}
-	if (eWasDown)return;
-	eWasDown = true;
 
-	if (!metalSlug)return;
-	if (metalSlug->hasPilot())
-	{
-		int exitX = metalSlug->getX() + metalSlug->getW() + 4;
-		int exitY = metalSlug->getY();
-
-		metalSlug->exit();
-
-		playableCharacter->setActive(true);
-		playableCharacter->setPos(exitX, exitY);
-	}
-
-	else
-	{
-		EntityRect pr = playableCharacter->getBounds();
-		EntityRect sr;
-		sr.x = metalSlug->getX();
-		sr.y = metalSlug->getY();
-		sr.width = metalSlug->getW() + 40;
-		sr.height = metalSlug->getH() + 40;
-
-		if (!pr.overlaps(sr))return;
-		metalSlug->enter(playableCharacter);
-		playableCharacter->setActive(false);
-	}
-}
 void PlayState::collision(PlayerSoldier* p)
 {
 	if (!p || !p->isActive())return;
@@ -572,11 +555,7 @@ void PlayState::update(float dt) {
 	if (levelManager) levelManager->update(dt);
 	if (entityManager) entityManager->update(dt);
 
-	if (metalSlug)
-	{
-		metalSlug->update(dt);
-		groundCollision(metalSlug);
-	}
+
 
 
 	for (int i = 0; i < entityManager->getCount(); i++)
@@ -640,8 +619,7 @@ void PlayState::render(sf::RenderWindow& window) {
 	window.draw(bgB);
 	if (levelManager) levelManager->render();
 
-	if (metalSlug)
-		metalSlug->render(levelManager->getCamX(), levelManager->getCamY());
+
 
 	if (entityManager && levelManager) entityManager->render(levelManager->getCamX(), levelManager->getCamY());
 
