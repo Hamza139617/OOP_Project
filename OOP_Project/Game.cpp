@@ -214,26 +214,26 @@ PlayState::PlayState(int m) : mode(m) {
 	bazookaSoldier* bsoldier;
 	bsoldier = new bazookaSoldier();
 	bsoldier->setPos(SCREEN_W , 100);
-	entityManager->add(bsoldier);
+	//entityManager->add(bsoldier);
 
 	Zombie* zombie;
 	zombie = new Zombie();
 	zombie->setPos(SCREEN_W-200, 100);
-	entityManager->add(zombie);
+	//entityManager->add(zombie);
 
 	Mummy* mummy;
 	mummy = new Mummy();
 	mummy->setPos(SCREEN_W / 6, 100);
-	entityManager->add(mummy);
+	//entityManager->add(mummy);
 
 	Martian* martian = new Martian();
 	martian->setPos(SCREEN_W / 3, 100);
-	entityManager->add(martian);
+	//entityManager->add(martian);
 
 	shieldedSoldier* ssoldier = new shieldedSoldier();
-	ssoldier->setPos(SCREEN_W / 3, 100);
+	//ssoldier->setPos(SCREEN_W / 3, 100);
 	/*ssoldier->getType();*/
-	entityManager->add(ssoldier);
+	//entityManager->add(ssoldier);
 
 	int placeX = SCREEN_W + 20;
 	rsoldier->setPos(SCREEN_W / 20, 100);

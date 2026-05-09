@@ -22,6 +22,7 @@ protected:
 public:
 	Entity() :x(0), y(0), width(16), height(16), type(0), velocityX(0.0f), velocityY(0.0f), active(true), facingRight(true) {}
 	virtual ~Entity() {}
+	virtual bool& getIsFire() { bool temp; return temp; }
 	virtual void update(float dt) = 0;
 	virtual  void render(int camX, int camY) = 0;
 	virtual void bulletHit(int dmg, int right) {}
@@ -167,6 +168,9 @@ public:
 						entities[i]->moveTowardPlayer(entities[j]->getX());
 
 
+						
+
+
 						if (entities[j]->getMeleeAttack()) {
 
 							int enemyX = entities[i]->getX();
@@ -286,6 +290,27 @@ public:
 
 								}
 
+							}
+
+						}
+
+						// the part of the playable character taking the damage of the enemy 
+
+						if (entities[i]->getIsFire()) {
+
+							int playerX = entities[j]->getX();
+							int playerY = entities[j]->getY();
+							int playerW = entities[j]->getW();
+							int playerH = entities[j]->getH();
+
+							EntityRect playerBox(playerX, playerY, playerW, playerH);
+
+							EntityRect bulletBox(entities[i]->getBulletX(), entities[i]->getBulletY(), entities[i]->getBulletWidth(), entities[i]->getBulletHeight());
+
+							if (playerBox.overlaps(bulletBox)) {
+								entities[j]->getHealth() -= 2;
+								entities[i]->getIsFire() = false;
+								entities[i]->getShowBullet() = false;
 							}
 
 						}

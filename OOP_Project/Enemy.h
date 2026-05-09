@@ -215,11 +215,18 @@ public:
 	
 	void moveTowardPlayer(int playerX) {
 
+		
+
+
 		if (playerX < x) {
 			movingLeft = true;
 			movingRight = false;
 
 			velocityX = -speed;
+
+			if (playerX - x < 500) {
+				isFire = true;
+			}
 			
 			
 		}
@@ -227,6 +234,9 @@ public:
 			movingRight = true;
 			movingLeft = false;
 			velocityX = speed;
+
+			if (x - playerX < 500) isFire = true;
+
 		}
 
 	
@@ -312,8 +322,8 @@ public:
 
 			if (movingRight) {
 
-				float scaleX = 58.0f / fireImageWidth;
-				float scaleY = 58.0f / fireImageHeight;
+				float scaleX = 80.0f / fireImageWidth;
+				float scaleY = 80.0f / fireImageHeight;
 
 				bodySprite.setScale(scaleX, scaleY);
 				bulletSprite.setScale(1, 1);
@@ -321,8 +331,8 @@ public:
 			}
 			else {
 
-				float scaleX = 58.0f / fireImageWidth;
-				float scaleY = 58.0f / fireImageHeight;
+				float scaleX = 80.0f / fireImageWidth;
+				float scaleY = 80.0f / fireImageHeight;
 
 				bodySprite.setScale(-scaleX, scaleY);
 				bulletSprite.setScale(-1, 1);
@@ -397,6 +407,7 @@ public:
 		}
 		else {
 			bulletShow = false;
+			isFire = false;
 		}
 
 		if (bulletShow) Renderer::window->draw(bulletSprite);
@@ -415,6 +426,9 @@ public:
 
 	int getBulletX() const { return bulletX; }
 	int getBulletY() const { return bulletY; }
+
+	bool& getIsFire() { return isFire; }
+	bool& getShowBullet() { return bulletShow; }
 	
 };
 
