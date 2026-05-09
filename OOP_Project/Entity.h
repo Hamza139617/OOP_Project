@@ -202,10 +202,7 @@ public:
 
 
 
-									int enemyX = entities[i]->getX();
-									int enemyY = entities[i]->getY();
-									int enemyW = entities[i]->getW();
-									int enemyH = entities[i]->getH();
+								
 
 
 									int playerX = entities[j]->getX();
@@ -213,23 +210,16 @@ public:
 									int playerW = entities[j]->getW();
 									int playerH = entities[j]->getH();
 
+									EntityRect playerBox(playerX, playerY, playerW, playerH);
 
+									EntityRect vehicleBox(
+										entities[t]->getX(), entities[t]->getY(),
+										entities[t]->getW(), entities[t]->getH()
+									);
 
-									int attackW = 30;
-									int attackH = 40;
-									int attackX = 50;
-									int attackY = playerY + playerH / 2 - attackH / 2;
-
-
-									EntityRect attackBox(attackX, attackY, attackW, attackH);
-									EntityRect enemyBox(enemyX, enemyY, enemyW, enemyH);
-
-									if (attackBox.overlaps(enemyBox)) {
-									
+									if (playerBox.overlaps(vehicleBox)) {
 										entities[t]->enterExit(entities[j]->getPlayerSoldier());
-
 									}
-
 
 
 								}

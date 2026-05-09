@@ -71,16 +71,33 @@ public:
 	int getW() const { return width; }
 	int getH() const { return height; }
 
+	bool checkOccupier() const {
+
+		if (occupier) return true;
+		else return false;
+
+	}
+
 	void enterExit(PlayerSoldier* player) {
 
-		if (!active) {
+		//if (occupier == nullptr ) {
+		//	occupier = player;
+		//	active = true;
+		//}
+		//else {
+		//	occupier = nullptr;
+		//	active = false;
+		//}
+
+		if (player->getInVehicle()) {
 			occupier = player;
 			active = true;
 		}
 		else {
 			occupier = nullptr;
-			active = false;
+			
 		}
+
 	}
 
 	void handleInput() {
