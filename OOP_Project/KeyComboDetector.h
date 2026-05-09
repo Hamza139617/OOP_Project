@@ -41,7 +41,7 @@ public:
 				pressTimes[newCount++] = pressTimes[i];
 		}
 		pressCount = newCount;
-		if (pressCount <= reqCount)
+		if (pressCount >= reqCount)
 		{
 			pressCount = 0;
 			return true;
@@ -84,7 +84,7 @@ public:
 	}
 	void push(const char* cmd)
 	{
-		if (!cmd || cmd[0] != '\0')
+		if (!cmd || cmd[0] == '\0')
 			return;
 		for (int i = HISTORY_MAX - 1; i > 0; i--)
 		{
@@ -295,7 +295,7 @@ public:
 				char ca = a[j];
 				char cb = b[j];
 				if (ca >= 'a' && ca <= 'z')ca -= 32;
-				if (cb >= 'a' && ca <= 'z')cb -= 32;
+				if (cb >= 'a' && cb <= 'z')cb -= 32;
 				if (ca != cb)
 				{
 					match = false;
@@ -412,7 +412,7 @@ class Tokenizer
 
 	bool isDigit(char c)const
 	{
-		return c >= '0' || c <= '9';
+		return c >= '0' && c <= '9';
 	}
 
 	bool areEq(const char* a, const char* b)const
@@ -577,7 +577,7 @@ public:
 	}
 	void execute(GameRunTime* runtime)
 	{
-		if (runtime)runtime->modifyField(target, operand);
+		if (runtime)runtime->subtractField(target, operand);
 	}
 };
 
@@ -590,7 +590,7 @@ public:
 	}
 	void execute(GameRunTime* runtime)
 	{
-		if (runtime)runtime->modifyField(target, operand);
+		if (runtime)runtime->setField(target, operand);
 	}
 };
 
@@ -603,7 +603,7 @@ public:
 	}
 	void execute(GameRunTime* runtime)
 	{
-		if (runtime)runtime->modifyField(target, operand);
+		if (runtime)runtime->printField(target);
 	}
 };
 
@@ -676,7 +676,7 @@ class Parser
 	Token* see()
 	{
 		if (!list || curIndx >= list->count)return nullptr;
-		return &list->tokens[curIndx++];
+		return &list->tokens[curIndx];
 	}
 
 	Token* consume()
@@ -818,13 +818,13 @@ class Interpreter
 		dest[i] = '\0';
 	}
 
-	void  appendStr(char* dest, int len, const char* src)const
+	void  appendStr(char* dest, int maxlen, const char* src)const
 	{
 		if (!src)return;
 		int len = 0;
 		while (dest[len++]);
 		int i = 0;
-		while (src[i] && i < len - 1)
+		while (src[i] && i < maxlen - 1)
 		{
 			dest[len++] = src[i++];
 		}
@@ -890,10 +890,127 @@ public:
 
 };
 
+class PollingInput
+{
+public:
+	static const int TRACKED = 40;
+	sf::Keyboard::Key keys[TRACKED];
+	bool wasDown[TRACKED];
+	bool isDown[TRACKED];
+	int count;
+	PollingInput() :count(0)
+	{
+		for (int i = 0; i < TRACKED; i++)
+		{
+			keys[i] = sf::Keyboard::Unknown;
+			wasDown[i] = false;
+			isDown[i] = false;
+		}
+		register_(sf::Keyboard::D);
+		register_(sf::Keyboard::BackSpace);
+		register_(sf::Keyboard::Return);
+		register_(sf::Keyboard::Up);
+		register_(sf::Keyboard::Down);
+		register_(sf::Keyboard::Escape);
+
+		register_(sf::Keyboard::A);
+		register_(sf::Keyboard::B);
+		register_(sf::Keyboard::C);
+		register_(sf::Keyboard::E);
+		register_(sf::Keyboard::F);
+		register_(sf::Keyboard::G);
+		register_(sf::Keyboard::H);
+		register_(sf::Keyboard::I);
+		register_(sf::Keyboard::J);
+		register_(sf::Keyboard::K);
+		register_(sf::Keyboard::L);
+		register_(sf::Keyboard::M);
+		register_(sf::Keyboard::N);
+		register_(sf::Keyboard::O);
+		register_(sf::Keyboard::P);
+		register_(sf::Keyboard::Q);
+		register_(sf::Keyboard::R);
+		register_(sf::Keyboard::S);
+		register_(sf::Keyboard::T);
+		register_(sf::Keyboard::U);
+		register_(sf::Keyboard::V);
+		register_(sf::Keyboard::W);
+		register_(sf::Keyboard::X);
+		register_(sf::Keyboard::Y);
+		register_(sf::Keyboard::Z);
+
+		register_(sf::Keyboard::Num0);
+		register_(sf::Keyboard::Num1);
+		register_(sf::Keyboard::Num2);
+		register_(sf::Keyboard::Num3);
+		register_(sf::Keyboard::Num4);
+		register_(sf::Keyboard::Num5);
+		register_(sf::Keyboard::Num6);
+		register_(sf::Keyboard::Num7);
+		register_(sf::Keyboard::Num8);
+		register_(sf::Keyboard::Num9);
+
+		register_(sf::Keyboard::Comma);
+		register_(sf::Keyboard::Space);
+
+	}
+
+	void register_(sf::Keyboard::Key k)
+	{
+		if (count >= TRACKED)return;
+		keys[count++] = k;
+	}
+	void poll()
+	{
+		for (int i = 0; i < count; i++)
+		{
+			wasDown[i] = isDown[i];
+			isDown[i] = sf::Keyboard::isKeyPressed(keys[i]);
+		}
+	}
+
+	bool justPressed(sf::Keyboard::Key k)const
+	{
+		for (int i = 0; i < count; i++)
+		{
+			if (keys[i] == k)
+			{
+				return isDown[i] && !wasDown[i];
+			}
+		}
+		return false;
+	}
+
+	bool held(sf::Keyboard::Key k)const
+	{
+		return sf::Keyboard::isKeyPressed(k);
+	}
+
+	char toChar(sf::Keyboard::Key k, bool shift = false)const
+	{
+		if (k >= sf::Keyboard::A && k <= sf::Keyboard::Z)
+		{
+			return (char)('A' + (k - sf::Keyboard::A));
+		}
+
+		if (k >= sf::Keyboard::Num0 && k <= sf::Keyboard::Num9)
+		{
+			return (char)('0' + (k - sf::Keyboard::Num0));
+		}
+
+		if (k == sf::Keyboard::Comma)return',';
+		if (k == sf::Keyboard::Space)return' ';
+		if (k == sf::Keyboard::Hyphen)return '-';
+		return '\0';
+	}
+
+};
 class UrduTerminal
 {
 	char inputBuf[INPUT_MAX];
 	int inputLen;
+
+	PollingInput polling;
 
 	char outputLines[OUTPUT_LINES][LINE_BUF_LEN];
 	int nextOutput;
@@ -920,7 +1037,7 @@ class UrduTerminal
 	float cursorBlinkTimer;
 	bool cursorVisible;
 
-	static const char PROMPT[];
+ inline static constexpr const char PROMPT[] = ">> ";
 
 	unsigned int winW, winH;
 
@@ -1069,6 +1186,100 @@ public:
 		return texLoaded;
 	}
 
+	void updateInput(float t, long currentMs)
+	{
+		polling.poll();
+		if (polling.justPressed(sf::Keyboard::D))
+		{
+			if (comboDetector.onKeyPress(sf::Keyboard::D, currentMs))
+				toggle();
+		}
+		if (!isActive)return;
+
+		if (polling.justPressed(sf::Keyboard::Escape))
+		{
+			close();
+			return;
+
+		}
+
+		if (polling.justPressed(sf::Keyboard::Return))
+		{
+			submitCommand();
+			return;
+
+		}
+
+		if (polling.justPressed(sf::Keyboard::Backspace))
+		{
+			onBackSpace();
+			return;
+		}
+
+		if (polling.justPressed(sf::Keyboard::Up))
+		{
+			const char* prev = history.navigateUp();
+			if (prev)setInput(prev);
+			return;
+		}
+
+		if (polling.justPressed(sf::Keyboard::Down))
+		{
+			const char* next = history.navigateUp();
+			setInput(next ? next : "");
+			return;
+		}
+
+		const sf::Keyboard::Key printable[] = {
+			(sf::Keyboard::A),
+		(sf::Keyboard::B),
+		(sf::Keyboard::C),
+		(sf::Keyboard::E),
+		(sf::Keyboard::F),
+		(sf::Keyboard::G),
+		(sf::Keyboard::H),
+		(sf::Keyboard::J),
+		(sf::Keyboard::K),
+		(sf::Keyboard::L),
+		(sf::Keyboard::M),
+		(sf::Keyboard::N),
+		(sf::Keyboard::O),
+		(sf::Keyboard::P),
+		(sf::Keyboard::Q),
+		(sf::Keyboard::R),
+		(sf::Keyboard::S),
+		(sf::Keyboard::T),
+		(sf::Keyboard::U),
+		(sf::Keyboard::V),
+		(sf::Keyboard::W),
+		(sf::Keyboard::X),
+		(sf::Keyboard::Y),
+		(sf::Keyboard::Z),
+		(sf::Keyboard::Num0),
+		(sf::Keyboard::Num9),
+		(sf::Keyboard::Num8),
+		(sf::Keyboard::Num7),
+		(sf::Keyboard::Num6),
+		(sf::Keyboard::Num5),
+		(sf::Keyboard::Num4),
+		(sf::Keyboard::Num3),
+		(sf::Keyboard::Num2),
+		(sf::Keyboard::Num1),
+		(sf::Keyboard::Comma),
+		(sf::Keyboard::Space),
+		(sf::Keyboard::Hyphen)
+		};
+		const int PRINTABLE_COUNT = 39;
+		for (int i = 0; i < PRINTABLE_COUNT; i++)
+		{
+			if (polling.justPressed(printable[i]))
+			{
+				char c = polling.toChar(printable[i]);
+				if (c != '\0')  onCharInput(c);
+			}
+		}
+	}
+
 	bool onSFMLEvent(const sf::Event& event, long currentMs)
 	{
 		if (event.type == sf::Event::KeyPressed)
@@ -1092,7 +1303,7 @@ public:
 			{
 
 				onBackSpace();
-				return;
+				return true;
 			}
 			if (event.key.code == sf::Keyboard::Up)
 			{
@@ -1221,4 +1432,4 @@ public:
 
 };
 
-const char UrduTerminal::PROMPT[] = ">> ";
+
