@@ -41,8 +41,17 @@ public:
 		return temp; }
 	virtual void enterExit(PlayerSoldier* player) { return; }
 	virtual PlayerSoldier* getPlayerSoldier() { return nullptr; }
+	virtual bool& getShowBullet() { bool temp = true; return temp; }
 	
 	virtual bool getFace() const { return true; }
+
+
+	// this will help me in damage mechanism
+
+	virtual int getBulletWidth() const { return 0; } // this is for the image width
+	virtual int getBulletHeight() const { return 0; } // this is for the image height
+	virtual int getBulletX() const { return 0; }
+	virtual int getBulletY() const { return 0; }
 
 	virtual int& getX() { return x; }
 	virtual int getY()const { return y; }
@@ -192,6 +201,52 @@ public:
 								entities[i]->getHealth() -= 3;
 								if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
 							}
+
+						}
+
+						// check if the bullet is out
+
+						if (entities[j]->getShowBullet()) {
+
+
+							int enemyX = entities[i]->getX();
+							int enemyY = entities[i]->getY();
+							int enemyW = entities[i]->getW();
+							int enemyH = entities[i]->getH();
+
+
+							int playerX = entities[j]->getBulletX();
+							int playerY = entities[j]->getBulletY();
+							int playerW = entities[j]->getBulletWidth();
+							int playerH = entities[j]->getBulletHeight();
+
+
+
+							int attackW = 20;
+							int attackH = 20;
+							int attackX;
+							int attackY = playerY + playerH / 2 - attackH / 2;
+
+							if (entities[j]->getFace()) {
+								attackX = playerX + playerW;
+							}
+							else {
+								attackX = playerX - attackW;
+							}
+
+							EntityRect attackBox(attackX, attackY, attackW, attackH);
+							EntityRect enemyBox(enemyX, enemyY, enemyW, enemyH);
+
+							if (attackBox.overlaps(enemyBox)) {
+								
+								entities[j]->getShowBullet() = false;
+
+								entities[i]->getHealth() -= 3;
+
+								if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
+							}
+
+
 
 						}
 

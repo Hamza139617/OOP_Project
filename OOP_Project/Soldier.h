@@ -144,6 +144,9 @@ public:
 	bool getMovingRight() const { return movingRight; }
 	bool getFace() const {return face;}
 	int& getX() { return x; }
+
+	bool& getShowBullet() {return bulletShow;}
+
 	bool& getIsJumping() { return isJumping; }
 	PlayerSoldier* getPlayerSoldier() {
 		return this;
@@ -565,6 +568,12 @@ public:
 	 int& getHealth() { return health; }
 
 	bool getMeleeAttack() const { return knifeAttack; }
+
+	int getBulletWidth() const { return bulletImageWidth; }
+
+	int getBulletX() const { return bulletX; }
+	int getBulletY() const { return bulletY; }
+
 };
 
 

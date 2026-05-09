@@ -178,6 +178,7 @@ protected:
 	bool movingLeft;
 	bool movingRight;
 
+
 	float imageWidth;
 	float imageHeight;
 	int currentFrame;
@@ -185,9 +186,32 @@ protected:
 	float currentFrameDur; // for the duration of the current frame
 	float maxFrameDur;
 
+	// this is for the fire texture
+	Texture fireTexture;
+	Texture bulletTexture;
+	Sprite bulletSprite;		 // it is for the sprite of the buule t
+	float fireImageWidth;
+	float fireImageHeight;
+	bool isFire;
+	float bulletX;
+	float bulletY;
+	bool bulletShow; // for showing the bullet on screen
+	float bulletImageWidth;
+	float bulletImageHeight;
+	float fireCurrentDur;
+	float fireMaxDur;
+	bool bulletOut; // for showing the bullet is out
+	bool bulletDirection; // false for left and true for right 
+
+
 public:
 
 	int getType() const { return type; }
+
+
+	// function for the fire mechanism
+
+	
 	
 	void moveTowardPlayer(int playerX) {
 
@@ -196,6 +220,7 @@ public:
 			movingRight = false;
 
 			velocityX = -speed;
+			
 			
 		}
 		else {
@@ -280,7 +305,51 @@ public:
 		}
 
 		
-		
+		if (isFire) {
+
+			bodySprite.setTexture(fireTexture);
+			bodySprite.setTextureRect(IntRect(0, 0, fireImageWidth, fireImageHeight));
+
+			if (movingRight) {
+
+				float scaleX = 58.0f / fireImageWidth;
+				float scaleY = 58.0f / fireImageHeight;
+
+				bodySprite.setScale(scaleX, scaleY);
+				bulletSprite.setScale(1, 1);
+
+			}
+			else {
+
+				float scaleX = 58.0f / fireImageWidth;
+				float scaleY = 58.0f / fireImageHeight;
+
+				bodySprite.setScale(-scaleX, scaleY);
+				bulletSprite.setScale(-1, 1);
+
+			}
+
+			bulletShow = true;
+			bulletOut = true;
+
+
+		}
+		else {
+
+
+			bodySprite.setTexture(bodyIdleTexture);
+			bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+
+			float scaleX = 80.0f / imageWidth;
+			float scaleY = 80.0f / imageHeight;
+
+			if (movingRight)
+				bodySprite.setScale(scaleX, scaleY);
+			else
+				bodySprite.setScale(-scaleX, scaleY);
+
+
+		}
 
 		
 		
@@ -297,6 +366,41 @@ public:
 
 		bodySprite.setPosition((float)screenX, (float)screenY);
 
+
+		if (bulletShow && bulletOut) {
+
+			if (movingRight) {
+				bulletSprite.setPosition((float)screenX + 10, (float)screenY);
+				bulletX = (float)screenX + 10;
+				bulletY = (float)screenY + (height / 2);
+				bulletDirection = true;
+			}
+			else {
+
+				bulletSprite.setPosition((float)screenX - 10, (float)screenY);
+				bulletX = (float)screenX - 10;
+				bulletY = (float)screenY + (height / 2);
+				bulletDirection = false;
+
+			}
+
+			bulletOut = false;
+
+		}
+		else if (bulletShow && ((bulletX < SCREEN_W && bulletX > 0) && (bulletY < SCREEN_H && bulletY > 0))) {
+
+			if (bulletDirection) bulletX += 20;
+			else bulletX -= 20;
+
+			bulletSprite.setPosition(bulletX, bulletY);
+
+		}
+		else {
+			bulletShow = false;
+		}
+
+		if (bulletShow) Renderer::window->draw(bulletSprite);
+
 		Renderer::window->draw(bodySprite);
 
 	}
@@ -306,6 +410,11 @@ public:
 	int getH()const { return height; }
 
 	int& getHealth()  { return health; }
+
+	int getBulletWidth() const { return bulletImageWidth; }
+
+	int getBulletX() const { return bulletX; }
+	int getBulletY() const { return bulletY; }
 	
 };
 
@@ -448,6 +557,31 @@ public:
 
 		bodySprite.setScale(scaleX, scaleY);
 
+
+		// firing mechanism for the rebelSoldier
+
+		fireTexture.loadFromFile("Sprites/4x upscaled/rebelFire.png");
+
+
+		bulletTexture.loadFromFile("Sprites/4x upscaled/bullet.png");
+		fireImageWidth = 191;
+		fireImageHeight = 151;
+		isFire = false; // for showing if fired
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false;
+		bulletImageWidth = 43;
+		bulletImageHeight = 18;
+		fireCurrentDur = 0.0f;
+		fireMaxDur = 0.08f;
+
+		bulletOut = false; // that the bullet is just fired 
+		bulletDirection = false;
+
+		// desiging the bullet sprite
+
+		bulletSprite.setTexture(bulletTexture);
+		bulletSprite.setTextureRect(IntRect(0, 0, bulletImageWidth, bulletImageHeight));
 
 
 	}
