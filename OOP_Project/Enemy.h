@@ -224,7 +224,7 @@ public:
 
 			velocityX = -speed;
 
-			if (playerX - x < 500) {
+			if (x - playerX < 200) {
 				isFire = true;
 			}
 			
@@ -235,7 +235,8 @@ public:
 			movingLeft = false;
 			velocityX = speed;
 
-			if (x - playerX < 500) isFire = true;
+			if (playerX - x < 200) isFire = true;
+			
 
 		}
 
@@ -298,8 +299,6 @@ public:
 
 	void update(float dt) {
 
-		move(dt);
-
 
 		applyGravity(dt);
 		velocityY += GRAVITY * dt;
@@ -361,7 +360,9 @@ public:
 
 		}
 
-		
+
+	
+
 		
 
 	}
@@ -712,7 +713,7 @@ private:
 
 public:
 	Martian() {
-		type = 28;
+		type = 29;
 		speed = 90.0;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
