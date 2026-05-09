@@ -170,10 +170,11 @@ public:
 	}
 
 
+	int getW()const { return width; }
+	int getH()const { return height; }
 
-
-
-
+	int& getHealth()  { return health; }
+	
 };
 
 

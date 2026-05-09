@@ -26,6 +26,26 @@ protected:
 
 
 
+	// this is for the fire texture
+	Texture fireTexture;
+	Texture bulletTexture;
+	Sprite bulletSprite;
+	float fireImageWidth;
+	float fireImageHeight;
+	bool isFire;
+	float bulletX;
+	float bulletY;
+	bool bulletShow; // for showing the bullet on screen
+	float bulletImageWidth;
+	float bulletImageHeight;
+	float fireCurrentDur;
+	float fireMaxDur;
+	bool bulletOut; // for showing the bullet is out
+	bool bulletDirection; // false for left and true for right 
+
+
+	// load the all texture sprite bool for the fire check and also 
+
 
 	float imageWidth;
 	float imageHeight;
@@ -111,10 +131,16 @@ public:
 		runningFrameDur = 0.0;
 		runningFrameMax = 0.1f;
 
+
+
+
+		
+
 	}
 
 	bool getMovingLeft() const { return movingLeft; }
 	bool getMovingRight() const { return movingRight; }
+	bool getFace() const {return face;}
 	int& getX() { return x; }
 	bool& getIsJumping() { return isJumping; }
 
@@ -153,7 +179,17 @@ public:
 			isJumping = true;
 		}
 		
-
+		static bool xWasDown = false;
+		if (Keyboard::isKeyPressed(Keyboard::X)) {
+			if (!xWasDown && !bulletShow) {
+				isFire = true;
+				xWasDown = true;
+			}
+			
+		}
+		else {
+			xWasDown = false;
+		}
 
 		static bool zWasDown = false;
 		if (Keyboard::isKeyPressed(Keyboard::Z)) {
@@ -188,6 +224,58 @@ public:
 
 
 		// it iss forthe movement part
+
+	}
+
+	void firePistol(float dt){
+	
+		fireCurrentDur += dt;
+
+		if (fireCurrentDur >= fireMaxDur) {
+
+			isFire = false;
+			fireCurrentDur = 0;
+			return;
+		}
+
+
+		bodyIdleSprite.setTexture(fireTexture);
+		bodyIdleSprite.setTextureRect(IntRect(0, 0, fireImageWidth, fireImageHeight));
+
+		// bullet animation part
+
+		bulletSprite.setTexture(bulletTexture);
+		bulletSprite.setTextureRect(IntRect(0, 0, bulletImageWidth, bulletImageHeight));
+		
+/*
+		float bulletScaleX = 58.0f / bulletImageWidth;
+		float bulletScaleY = 58.0f / bulletImageHeight;*/
+
+
+		if (face) {
+			float scaleX = 58.0f / fireImageWidth;
+			float scaleY = 58.0f / fireImageHeight;
+
+			bodyIdleSprite.setScale(scaleX, scaleY);
+			bulletSprite.setScale(1, 1);
+
+
+
+		}
+		else {
+			
+			float scaleX = 58.0f / fireImageWidth;
+			float scaleY = 58.0f / fireImageHeight;
+
+			bodyIdleSprite.setScale(-scaleX, scaleY);
+			bulletSprite.setScale(-1, 1);
+
+		}
+
+		bulletShow = true;
+		bulletOut = true;
+
+		
 
 	}
 
@@ -249,7 +337,23 @@ public:
 
 			
 		}
+		
+		if (isFire) firePistol(dt); // function for pisol mechanism
+		
 
+		if (!isFire && !knifeAttack && !(movingRight || movingLeft )) {
+
+			bodyIdleSprite.setTexture(bodyIdleTexture);
+			bodyIdleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+
+			float scaleX = 58.0f / imageWidth;
+			float scaleY = 58.0f / imageHeight;
+
+			if (face && hasRun) bodyIdleSprite.setScale(scaleX, scaleY);
+			else  if ((!face && !hasRun)) bodyIdleSprite.setScale(scaleX, scaleY);
+			else bodyIdleSprite.setScale(-scaleX, scaleY);
+
+		}
 		
 		if (movingRight || movingLeft) {
 
@@ -332,6 +436,40 @@ public:
 
 
 		bodyIdleSprite.setPosition((float)screenX, (float)screenY);
+
+		// for the bullet rendering
+
+		if (bulletShow && bulletOut) {
+			
+			if (face) {
+				bulletSprite.setPosition((float)screenX + 10, (float)screenY);
+				bulletX = (float)screenX + 10;
+				bulletY = (float)screenY + (height/ 2);
+				bulletDirection = true;
+			}
+			else {
+				bulletSprite.setPosition((float)screenX - 10, (float)screenY);
+				bulletX = (float)screenX - 10;
+				bulletY = (float)screenY + (height/ 2);
+				bulletDirection = false;
+			}
+
+			bulletOut = false;
+		}
+		else if (bulletShow && ((bulletX < SCREEN_W && bulletX > 0) && (bulletY < SCREEN_H && bulletY > 0 )) ){
+			if (bulletDirection) bulletX += 20;
+			else bulletX -= 20;
+
+			bulletSprite.setPosition(bulletX , bulletY);
+
+		}
+		else {
+			bulletShow = false;
+		}
+		
+		if(bulletShow) Renderer::window->draw(bulletSprite); 
+
+			// till here we had the bullet rendering part 
 		
 		
 		if (type < 2) {
@@ -379,6 +517,7 @@ public:
 
 			else {
 
+
 				Renderer::window->draw(bodyIdleSprite);
 
 			}
@@ -393,6 +532,13 @@ public:
 
 	bool& getLeftEdge() { return hitLeftEdge; }
 	bool& getRightEdge() { return hitRightEdge; }
+
+	 int getW()const { return width; }
+	 int getH()const { return height; }
+
+	 int& getHealth() { return health; }
+
+	bool getMeleeAttack() const { return knifeAttack; }
 };
 
 
@@ -481,7 +627,26 @@ public:
 
 		bodyIdleSprite.setPosition(20, 40);
 		legIdleSprite.setPosition(20, 78);
-		
+
+
+
+		// firing mechanism
+
+		fireTexture.loadFromFile("Sprites/4x upscaled/marcoFire.png");
+		bulletTexture.loadFromFile("Sprites/4x upscaled/bullet.png");
+		fireImageWidth = 208;
+		fireImageHeight = 91;
+		isFire = false; // for showing if fired
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false;
+		bulletImageWidth = 43;
+		bulletImageHeight = 18;
+		fireCurrentDur = 0.0f;
+		fireMaxDur = 0.08f;
+
+		bulletOut = false; // that the bullet is just fired 
+		bulletDirection = false;
 
 	}
 
@@ -502,7 +667,7 @@ public:
 		powerMaxTime = 10;
 		powerTime = 0;
 		isJumping = false;
-		speed = 100.0f;
+		speed = 180.0f;
 		x = 640;
 		y = 100;
 
@@ -563,6 +728,26 @@ public:
 		bodyIdleSprite.setPosition(20, 40);
 		legIdleSprite.setPosition(20, 78);
 
+
+
+
+		fireTexture.loadFromFile("Sprites/4x upscaled/tarmaFire.png");
+		bulletTexture.loadFromFile("Sprites/4x upscaled/bullet.png");
+		fireImageWidth = 202;
+		fireImageHeight = 87;
+		isFire = false; // for showing if fired
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false;
+		bulletImageWidth = 43;
+		bulletImageHeight = 18;
+		fireCurrentDur = 0.0f;
+		fireMaxDur = 0.08f;
+
+		bulletOut = false; // that the bullet is just fired 
+		bulletDirection = false;
+
+
 	}
 };
 
@@ -578,7 +763,7 @@ public:
 		powerMaxTime = 10;
 		powerTime = 0;
 		isJumping = false;
-		speed = 100.0f;
+		speed = 180.0f;
 		x = 640;
 		y = 100;
 
@@ -649,6 +834,25 @@ public:
 		bodyIdleSprite.setPosition(20, 40);
 		legIdleSprite.setPosition(20, 78);
 
+
+
+		fireTexture.loadFromFile("Sprites/4x upscaled/eriFire.png");
+		bulletTexture.loadFromFile("Sprites/4x upscaled/bullet.png");
+		fireImageWidth = 51;
+		fireImageHeight = 19;
+		isFire = false; // for showing if fired
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false;
+		bulletImageWidth = 43;
+		bulletImageHeight = 18;
+		fireCurrentDur = 0.0f;
+		fireMaxDur = 0.08f;
+
+		bulletOut = false; // that the bullet is just fired 
+		bulletDirection = false;
+
+
 	}
 };
 
@@ -664,7 +868,7 @@ public:
 		powerMaxTime = 10;
 		powerTime = 0;
 		isJumping = false;
-		speed = 100.0f;
+		speed = 180.0f;
 		x = 640;
 		y = 100;
 
@@ -730,6 +934,25 @@ public:
 
 		bodyIdleSprite.setPosition(20, 40);
 		legIdleSprite.setPosition(20, 78);
+
+
+		fireTexture.loadFromFile("Sprites/4x upscaled/fioFire.png");
+		bulletTexture.loadFromFile("Sprites/4x upscaled/bullet.png");
+		fireImageWidth = 141;
+		fireImageHeight = 75;
+		isFire = false; // for showing if fired
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false;
+		bulletImageWidth = 43;
+		bulletImageHeight = 18;
+		fireCurrentDur = 0.0f;
+		fireMaxDur = 0.08f;
+
+		bulletOut = false; // that the bullet is just fired 
+		bulletDirection = false;
+
+
 
 	}
 };
