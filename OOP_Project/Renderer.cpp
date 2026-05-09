@@ -44,26 +44,7 @@ bool Renderer::init(sf::RenderWindow* win, const char* assetF, const char* fontF
 	bool ok = true;
 	makePath(path, "blocks/deepslate_top.png", assetF);
 	ok &= load(TEX_SOLID, path);
-	makePath(path, "metal_slug_idle.png", assetF);
-	ok &= load(TEX_METAL_SLUG_IDLE, path);
-	makePath(path, "metal_slug_forward.png",assetF);
-	ok &= load(TEX_METAL_SLUG_FORWARD, path);
-	makePath(path, "metal_slug_backward.png", assetF);
-	ok &= load(TEX_METAL_SLUG_BACKWARD, path);
-	makePath(path, "metal_slug_entering_exiting.png", assetF);
-	ok &= load(TEX_METAL_SLUG_ENTERING_EXITING, path);
-	makePath(path, "metal_slug_shootup.png", assetF);
-	ok &= load(TEX_METAL_SLUG_SHOOTUP, path);
-	makePath(path, "metal_slug_shootdown.png", assetF);
-	ok &= load(TEX_METAL_SLUG_SHOOTDOWN, path);
-	makePath(path, "metal_slug_shootleft.png", assetF);
-	ok &= load(TEX_METAL_SLUG_SHOOTLEFT, path);
-	makePath(path, "metal_slug_shoot_right.png", assetF);
-	ok &= load(TEX_METAL_SLUG_SHOOTRIGHT, path);
-	makePath(path, "metal_slug_bulletupdown.png", assetF);
-	ok &= load(TEX_METAL_SLUG_BULLETUPDOWN, path);
-	makePath(path, "metal_slug_bulletleftright.png", assetF);
-	ok &= load(TEX_METAL_SLUG_BULLETLEFTRIGHT, path);
+
 	
 	
 
