@@ -165,6 +165,7 @@ public:
 				isFire = true;
 				xWasDown = true;
 				bulletShow = true;
+				bulletOut = true;
 			}
 
 		}
@@ -253,7 +254,8 @@ public:
 	void render(int camX, int camY) {
 
 		int screenX = x - camX;
-		int screenY = y - camY;
+		int screenY = y  - camY;
+		int screeny = (y + (height / 2)) - camY;
 
 		if (screenX + width < 0 || screenX > SCREEN_W) return;
 		if (screenY + height < 0 || screenY > SCREEN_H) return;
@@ -270,19 +272,19 @@ public:
 		if (bulletShow && bulletOut) {
 
 			if (face) {
-				bulletSprite.setPosition((float)screenX + 10, (float)screenY);
-				bulletX = (float)screenX + 10;
+				bulletSprite.setPosition((float)screenX + 10, (float)screeny);
+				bulletX = (float)screenX + 60;
 				bulletY = (float)screenY + (height / 2);
 				bulletDirection = true;
-				bulletSprite.setScale(1, 1);
+				bulletSprite.setScale(1.5, 1.5);
 			}
 			else {
-				bulletSprite.setPosition((float)screenX - 10, (float)screenY);
-				bulletX = (float)screenX - 10;
+				bulletSprite.setPosition((float)screenX - 10, (float)screeny);
+				bulletX = (float)screenX - 60;
 				bulletY = (float)screenY + (height / 2);
 				bulletDirection = false;
 
-				bulletSprite.setScale(-1, 1);
+				bulletSprite.setScale(-1.5, 1.5);
 			}
 			bulletOut = false;
 		}
