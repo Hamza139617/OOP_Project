@@ -144,7 +144,6 @@ void MetalSlug::transitionAnimation(int next)
 {
 	if (state == next)return;
 	state = next;
-	state = 0;
 	frameTimer = 0.0f;
 	//const AnimationData& d = animTable[next];
 	maxFrames = animMaxFrames[next];
@@ -208,7 +207,7 @@ void MetalSlug::spawnBullet()
 		{
 
 			bool vertical = shootingUp || shootingDown;
-			int bx = x + facingRight ? width : 0;
+			int bx = x + (facingRight ? width : 0);
 			int by = y + height / 2;
 			if (shootingUp)
 			{

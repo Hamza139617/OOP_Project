@@ -208,7 +208,7 @@ PlayState::PlayState(int m) : mode(m) {
 
 	metalSlug = new MetalSlug();
 	metalSlug->setPos(SCREEN_W / 2 + 160, 100);
-
+	metalSlug->setActive(true);
 
 	rebelSoldier* rsoldier;
 	rsoldier = new rebelSoldier();
