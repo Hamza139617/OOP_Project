@@ -58,7 +58,7 @@ bool Renderer::init(sf::RenderWindow* win, const char* assetF, const char* fontF
 	ok &= load(TEX_METAL_SLUG_SHOOTDOWN, path);
 	makePath(path, "metal_slug_shootleft.png", assetF);
 	ok &= load(TEX_METAL_SLUG_SHOOTLEFT, path);
-	makePath(path, "metal_slug_shootright.png", assetF);
+	makePath(path, "metal_slug_shoot_right.png", assetF);
 	ok &= load(TEX_METAL_SLUG_SHOOTRIGHT, path);
 	makePath(path, "metal_slug_bulletupdown.png", assetF);
 	ok &= load(TEX_METAL_SLUG_BULLETUPDOWN, path);

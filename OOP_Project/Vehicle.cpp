@@ -86,13 +86,13 @@ void MetalSlug::setupAnimationTable()
 	animFPS[IDLE] = 1.0f;
 
 	animFrameH[FORWARD] = 56;
-	animFrameW[FORWARD] = 60;
-	animMaxFrames[FORWARD] = 8;
+	animFrameW[FORWARD] = 62;
+	animMaxFrames[FORWARD] = 4;
 	animFPS[FORWARD] = 12.0f;
 
 	animFrameH[BACKWARD] = 56;
-	animFrameW[BACKWARD] = 60;
-	animMaxFrames[BACKWARD] = 8;
+	animFrameW[BACKWARD] = 64;
+	animMaxFrames[BACKWARD] = 4;
 	animFPS[BACKWARD] = 12.0f;
 
 	animFrameH[ENTER_EXIT] = 46;
@@ -111,7 +111,7 @@ void MetalSlug::setupAnimationTable()
 	animFPS[SHOOT_DOWN] = 10.f;
 
 	animFrameH[SHOOT_LEFT] = 17;
-	animFrameW[SHOOT_LEFT] = 64;
+	animFrameW[SHOOT_LEFT] = 61;
 	animMaxFrames[SHOOT_LEFT] = 4;
 	animFPS[SHOOT_LEFT] = 10.f;
 
