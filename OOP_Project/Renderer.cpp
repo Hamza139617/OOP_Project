@@ -42,20 +42,30 @@ bool Renderer::init(sf::RenderWindow* win, const char* assetF, const char* fontF
 	window = win;
 	char path[256];
 	bool ok = true;
-	makePath(path, "grass_block_side.png", assetF);
+	makePath(path, "blocks/deepslate_top.png", assetF);
 	ok &= load(TEX_SOLID, path);
-	makePath(path, "source_water.png", assetF);
-	ok &= load(TEX_WATER, path);
-	makePath(path, "deepslatde_top.png",assetF);
-	ok &= load(TEX_INDESTRUCTIBLE, path);
-////	makePath(path, "source_bgsky.png", assetF);
-//	ok &= load(TEX_BG_SKY, path);
-////	makePath(path, "deepslate_top.png", assetF);
-//	ok &= load(TEX_BG_PLAINS, path);
-////	makePath(path, "bgoceqans.png", assetF);
-//	ok &= load(TEX_BG_OCEANS, path);
-
-	// others remaining
+	makePath(path, "metal_slug_idle.png", assetF);
+	ok &= load(TEX_METAL_SLUG_IDLE, path);
+	makePath(path, "metal_slug_forward.png",assetF);
+	ok &= load(TEX_METAL_SLUG_FORWARD, path);
+	makePath(path, "metal_slug_backward.png", assetF);
+	ok &= load(TEX_METAL_SLUG_BACKWARD, path);
+	makePath(path, "metal_slug_entering_exiting.png", assetF);
+	ok &= load(TEX_METAL_SLUG_ENTERING_EXITING, path);
+	makePath(path, "metal_slug_shootup.png", assetF);
+	ok &= load(TEX_METAL_SLUG_SHOOTUP, path);
+	makePath(path, "metal_slug_shootdown.png", assetF);
+	ok &= load(TEX_METAL_SLUG_SHOOTDOWN, path);
+	makePath(path, "metal_slug_shootleft.png", assetF);
+	ok &= load(TEX_METAL_SLUG_SHOOTLEFT, path);
+	makePath(path, "metal_slug_shootright.png", assetF);
+	ok &= load(TEX_METAL_SLUG_SHOOTRIGHT, path);
+	makePath(path, "metal_slug_bulletupdown.png", assetF);
+	ok &= load(TEX_METAL_SLUG_BULLETUPDOWN, path);
+	makePath(path, "metal_slug_bulletleftright.png", assetF);
+	ok &= load(TEX_METAL_SLUG_BULLETLEFTRIGHT, path);
+	
+	
 
 	if (!font.loadFromFile(fontF))
 		std::cout << "Counldn't load font";
