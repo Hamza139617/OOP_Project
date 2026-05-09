@@ -33,15 +33,20 @@ public:
 	virtual bool isBoss()const { return false; }
 	virtual void moveTowardPlayer(int x) {}
 	virtual int getType() const { return type; }
+	virtual bool getMeleeAttack() const { return true; }
 	
+	virtual bool getFace() const { return true; }
 
 	virtual int& getX() { return x; }
-	int getY()const { return y; }
-	int getW()const { return width; }
-	int getH()const { return height; }
-	bool isActive()const { return active; }
+	virtual int getY()const { return y; }
+	virtual int getW()const { return width; }
+	virtual int getH()const { return height; }
+	bool& isActive() { return active; }
 	bool isFacingRight()const { return facingRight; }
-
+	virtual int& getHealth() {
+		int temp = 3;
+		return temp;
+	}
 
 	void setActive(bool x)
 	{
@@ -132,7 +137,7 @@ public:
 
 	void update(float dt) {
 
-		
+		// the first part is for calling the update functions of all the entities
 
 		for (int i = 0; i < count; i++) {
 
@@ -140,10 +145,48 @@ public:
 
 				for (int j = 0; j < count; j++) {
 
-					if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) {
+					if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) { // entity[j]-> represents the playable character
 
 
 						entities[i]->moveTowardPlayer(entities[j]->getX());
+
+
+						if (entities[j]->getMeleeAttack()) {
+
+							int enemyX = entities[i]->getX();
+							int enemyY = entities[i]->getY();
+							int enemyW = entities[i]->getW();
+							int enemyH = entities[i]->getH();
+
+
+							int playerX = entities[j]->getX();
+							int playerY = entities[j]->getY();
+							int playerW = entities[j]->getW();
+							int playerH = entities[j]->getH();
+
+
+
+							int attackW = 30;
+							int attackH = 40;
+							int attackX;
+							int attackY = playerY + playerH / 2 - attackH / 2;
+
+							if (entities[j]->getFace()) {
+								attackX = playerX + playerW;
+							}
+							else {
+								attackX = playerX - attackW;
+							}
+
+							EntityRect attackBox(attackX, attackY, attackW, attackH);
+							EntityRect enemyBox(enemyX, enemyY, enemyW, enemyH);
+
+							if (attackBox.overlaps(enemyBox)) {
+								entities[i]->getHealth() -= 3;
+								if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
+							}
+
+						}
 
 
 					}
