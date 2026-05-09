@@ -13,6 +13,21 @@ protected:
 	Sprite vehicleSprite;
 	PlayerSoldier* occupier;
 
+	// bulllet texture
+	
+	Texture bulletTexture;
+	Sprite bulletSprite;
+	bool isFire;
+	float bulletX;
+	float bulletY;
+	bool bulletShow; // for showing the bullet on screen
+	float bulletImageWidth;
+	float bulletImageHeight;
+	bool bulletOut; // for showing the bullet is out
+	bool bulletDirection; // false for left and true for right 
+	
+	
+
 	// looks 
 	float imageWidth;
 	float imageHeight;
@@ -43,6 +58,8 @@ protected:
 	bool hitRightEdge;
 	bool movingLeft;
 	bool movingRight;
+	bool face;
+	bool hasRun;
 
 
 public:
@@ -52,6 +69,9 @@ public:
 		currentFrameDur = 0.0f;
 		maxFrameDur = 0.08f;
 		direction = 0;
+
+		face = false;
+		hasRun = false;
 
 		occupier = nullptr; // initially no one is going to be sitting in the car
 
@@ -83,9 +103,14 @@ public:
 		if (occupier == nullptr ) {
 			occupier = player;
 			active = true;
+			player->setActive(false);
+
 		}
 		else {
+			occupier->setActive(true);
+
 			occupier = nullptr;
+			
 			
 		}
 
@@ -97,18 +122,19 @@ public:
 
 		velocityX = 0.0f;
 
-		if (Keyboard::isKeyPressed(Keyboard::Right)) {
+		if (Keyboard::isKeyPressed(Keyboard::Right) && occupier != nullptr ) {
 			if (!hitRightEdge)
 				velocityX = speed;
 
 			movingRight = true;
 			movingLeft = false;
+			
 		}
 		else {
 			movingRight = false;
 		}
 
-		if (Keyboard::isKeyPressed(Keyboard::Left)) {
+		if (Keyboard::isKeyPressed(Keyboard::Left) && occupier != nullptr ) {
 			if (!hitLeftEdge)
 				velocityX = -speed;
 
@@ -119,11 +145,40 @@ public:
 			movingLeft = false;
 		}
 
+		static bool eWasDown = false;
+		if (Keyboard::isKeyPressed(Keyboard::E) && occupier != nullptr) {
+
+			if (!eWasDown) {
+
+
+				occupier->setActive(true);
+				occupier = nullptr;
+
+			}
+
+		}
+
+		static bool xWasDown = false;
+		if (Keyboard::isKeyPressed(Keyboard::X) && occupier != nullptr ) {
+
+			if (!xWasDown && !bulletShow) {
+				isFire = true;
+				xWasDown = true;
+				bulletShow = true;
+			}
+
+		}
+		else {
+			xWasDown = false;
+		}
+
 		
 
 	}
 
 	void move( float dt ) {
+
+		hasRun = true;
 
 		currentFrameDur += dt;
 
@@ -141,14 +196,20 @@ public:
 			float scaleY = 140.0f / imageHeight;
 
 
-			if (movingLeft) vehicleSprite.setScale(-scaleX, scaleY);
-			else vehicleSprite.setScale(scaleX, scaleY);
-
+			if (movingLeft) { vehicleSprite.setScale(-scaleX, scaleY); 
+			face = false;
+			}
+			else {
+				vehicleSprite.setScale(scaleX, scaleY);
+				face = true;
+			}
 			currentFrame++;
 		}
 
 
 	}
+
+	
 
 
 	void update(float dt) {
@@ -164,7 +225,13 @@ public:
 
 		// all the attack functions
 
+	
+
+
+
 		// all the movement functions
+
+
 
 		if (movingLeft || movingRight) {
 			move(dt);
@@ -175,8 +242,9 @@ public:
 			float scaleX = 140.0f / imageWidth;
 			float scaleY = 140.0f / imageHeight;
 
-			vehicleSprite.setScale(scaleX, scaleY);
-
+			if (face)
+				vehicleSprite.setScale(scaleX, scaleY);
+			else vehicleSprite.setScale(-scaleX, scaleY);
 		}
 
 
@@ -192,7 +260,45 @@ public:
 
 		vehicleSprite.setPosition((float)screenX, (float)screenY);
 
+		
+
 		Renderer::window->draw(vehicleSprite);
+
+		// rendiring the bullet
+
+
+		if (bulletShow && bulletOut) {
+
+			if (face) {
+				bulletSprite.setPosition((float)screenX + 10, (float)screenY);
+				bulletX = (float)screenX + 10;
+				bulletY = (float)screenY + (height / 2);
+				bulletDirection = true;
+				bulletSprite.setScale(1, 1);
+			}
+			else {
+				bulletSprite.setPosition((float)screenX - 10, (float)screenY);
+				bulletX = (float)screenX - 10;
+				bulletY = (float)screenY + (height / 2);
+				bulletDirection = false;
+
+				bulletSprite.setScale(-1, 1);
+			}
+			bulletOut = false;
+		}
+		else if (bulletShow && ((bulletX < SCREEN_W && bulletX > 0) && (bulletY < SCREEN_H && bulletY > 0))) {
+
+			if (bulletDirection) bulletX += 20;
+			else bulletX -= 20;
+
+			bulletSprite.setPosition(bulletX, bulletY);
+
+		}
+		else {
+			bulletShow = false;
+		}
+
+		if (bulletShow) Renderer::window->draw(bulletSprite);
 
 	}
 
@@ -230,6 +336,26 @@ public:
 		
 		vehicleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
 		vehicleSprite.setScale(scaleX, scaleY);
+
+		
+		bulletTexture.loadFromFile("Sprites/metalSlugBullet.png");
+		bulletSprite.setTexture(bulletTexture);
+
+
+
+		isFire = false; // for showing if fired
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false;
+		bulletImageWidth = 51;
+		bulletImageHeight = 17;
+
+
+		bulletOut = false; // that the bullet is just fired 
+		bulletDirection = false;
+
+
+		bulletSprite.setTextureRect(IntRect(0, 0, bulletImageWidth, bulletImageHeight));
 
 	}
 

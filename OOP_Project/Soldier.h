@@ -154,7 +154,7 @@ public:
 	void handleInput() {
 		velocityX = 0.0f;
 
-		if (Keyboard::isKeyPressed(Keyboard::Right) && !inVehicle) {
+		if (Keyboard::isKeyPressed(Keyboard::Right)) {
 			if(!hitRightEdge)
 			velocityX = speed;
 
@@ -167,7 +167,7 @@ public:
 		}
 		
 
-		if (Keyboard::isKeyPressed(Keyboard::Left) && !inVehicle) {
+		if (Keyboard::isKeyPressed(Keyboard::Left)) {
 			if(!hitLeftEdge  )
 			velocityX = -speed;
 
@@ -179,7 +179,7 @@ public:
 		}
 		
 		
-		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping && !inVehicle ) {
+		if (Keyboard::isKeyPressed(Keyboard::Up) && !isJumping  ) {
 			velocityY = -500.0f;
 			isJumping = true;
 		}
@@ -463,7 +463,7 @@ public:
 
 		// for the bullet rendering
 
-		if (inVehicle) return;
+		
 
 		if (bulletShow && bulletOut) {
 			

@@ -249,7 +249,7 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt) {
 
 	for (int i = 0; i < entityManager->getCount(); i++) {
 		GroundVehicle* gv = dynamic_cast<GroundVehicle*>(entityManager->getEntity(i));
-		if (gv && gv->isActive() && gv->checkOccupier()) gv->handleInput();
+		if (gv && gv->isActive()) gv->handleInput();
 	}
 
 	if (playableCharacter && playableCharacter->isActive())
