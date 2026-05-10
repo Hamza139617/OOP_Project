@@ -127,7 +127,6 @@ public:
 
    void handleInput(RenderWindow& window, float dt) override;
    void groundCollision(Entity* e);
-   
    PlayerSoldier* getPlayerSoldier();
 
   void update(float dt) override;

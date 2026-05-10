@@ -68,7 +68,7 @@ protected:
 	bool movingLeft;
 	bool movingRight;
 	bool hasRun;
-
+	bool grounded;
 
 public:
 	GroundVehicle() {
@@ -84,7 +84,7 @@ public:
 		occupier = nullptr; // initially no one is going to be sitting in the car
 
 		height = 120;
-
+		grounded = false;
 		speed = 180.0f;
 		hitLeftEdge = false;
 		hitRightEdge = false;
@@ -93,7 +93,8 @@ public:
 		active = false;
 
 	}
-
+	bool isGrounded()const { return grounded; }
+	void setGrounded(bool g) { grounded = g; }
 	int& getX()  { return x; }
 	int getY() const { return y; }
 	int getW() const { return width; }
@@ -223,8 +224,10 @@ public:
 
 	void update(float dt) {
 
-		applyGravity(dt);
-
+		if (!grounded)
+			velocityY += GRAVITY * dt;
+		else
+			velocityY = 0;
 		if (velocityY > MAX_FALL)velocityY = MAX_FALL;
 
 		x += (int)(velocityX * dt);
