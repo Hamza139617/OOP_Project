@@ -53,6 +53,8 @@ protected:
 public:
 	int getType() const { return type; }
 
+	int getX() const { return x; }
+	int getY() const { return y; }
 
 		void moveTowardPlayer(int playerX) {
 
@@ -159,7 +161,12 @@ public:
 		int getW()const { return width; }
 		int getH()const { return height; }
 
+	
+
+
 		int& getHealth() { return health; }
+
+		
 
 
 
@@ -276,6 +283,9 @@ public:
 			if (type == 27)
 				bodySprite.setTextureRect(IntRect(currentFrame * imageWidth, 0, imageWidth - (2 * currentFrame), imageHeight));
 
+			if (type == 29)
+				bodySprite.setTextureRect(IntRect(currentFrame * imageWidth, 0, imageWidth - (currentFrame * 4), imageHeight));
+
 			if (movingLeft) {
 
 				float scaleX = 80.0f / imageWidth;
@@ -314,10 +324,12 @@ public:
 
 		if (!isFire) {
 			x += (int)(velocityX * dt);
-			y += (int)(velocityY * dt);
+			
 
 
 		}
+
+		y += (int)(velocityY * dt);
 
 		if (y > SCREEN_H - height) {
 			y = SCREEN_H - height;

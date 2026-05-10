@@ -225,10 +225,10 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	Mummy* mummy;
 	mummy = new Mummy();
 	mummy->setPos(SCREEN_W / 6, 100);
-	//entityManager->add(mummy);
+   //entityManager->add(mummy);
 
 	Martian* martian = new Martian();
-	//martian->setPos(SCREEN_W / 3, 100);
+	martian->setPos(SCREEN_W / 3, 100);
 	//entityManager->add(martian);
 
 	shieldedSoldier* ssoldier = new shieldedSoldier();

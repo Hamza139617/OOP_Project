@@ -409,7 +409,7 @@ public:
 
 
 
-		if (isFire) return;
+		if (bulletShow) return;
 
 		if (playerX < x) {
 			movingLeft = true;
@@ -484,6 +484,19 @@ public:
 		x += (int)(velocityX * dt);
 		y += (int)(velocityY * dt);
 
+		if (isFire && !bulletShow) {
+
+			bulletShow = true;
+			bulletOut = true;
+			velocityX = 0;
+
+		}
+
+		if (!isFire) {
+
+			// place for restoration of the movement
+		}
+
 		vehicleSprite.setPosition(x, y);
 
 		// all the attack functions
@@ -533,12 +546,12 @@ public:
 
 		if (bulletShow && bulletOut) {
 
-			if (face) {
+			if (!face) {
 				bulletSprite.setPosition((float)screenX + 10, (float)screeny);
 				bulletX = (float)screenX + 60;
 				bulletY = (float)screenY + (height / 2);
 				bulletDirection = true;
-				bulletSprite.setScale(1.5, 1.5);
+				bulletSprite.setScale(1, 1);
 			}
 			else {
 				bulletSprite.setPosition((float)screenX - 10, (float)screeny);
@@ -546,7 +559,7 @@ public:
 				bulletY = (float)screenY + (height / 2);
 				bulletDirection = false;
 
-				bulletSprite.setScale(-1.5, 1.5);
+				bulletSprite.setScale(-1, 1);
 			}
 			bulletOut = false;
 		}
