@@ -169,13 +169,13 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	
 
 
-	bgTexture.loadFromFile("Sprites/level1Biome1.png");
+	bgTexture.loadFromFile("Sprites/level1Biome2.png");
 	music.openFromFile("Sprites/themeSong1.ogg");
 	music.play();
 
-	stripWidth = 740.0;
-	stripHeight = 360.0;
-	stripY = 46.0f;
+	stripWidth = 470;
+	stripHeight = 154.0;
+	stripY = 0.0f;
 
 	scrollSpeed = 100.0;
 
@@ -183,8 +183,8 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	bgB.setTexture(bgTexture);
 
 
-	bgA.setTextureRect(sf::IntRect(40, (int)stripY, (int)stripWidth, (int)stripHeight));
-	bgB.setTextureRect(sf::IntRect(40, (int)stripY, (int)stripWidth, (int)stripHeight));
+	bgA.setTextureRect(sf::IntRect(0, (int)stripY, (int)stripWidth, (int)stripHeight));
+	bgB.setTextureRect(sf::IntRect(0, (int)stripY, (int)stripWidth, (int)stripHeight));
 
 	float scaleY = 900.0 / stripHeight;
 	float scaleX = scaleY;
@@ -220,7 +220,7 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	Zombie* zombie;
 	zombie = new Zombie();
 	zombie->setPos(SCREEN_W-200, 100);
-	entityManager->add(zombie);
+	//entityManager->add(zombie);
 
 	Mummy* mummy;
 	mummy = new Mummy();
@@ -241,14 +241,24 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	//entityManager->add(rsoldier);
 
 	GroundVehicle* metalSlug = new MetalSlug();
-	metalSlug->setPos(SCREEN_W / 2, 100);
+	metalSlug->setPos(SCREEN_W / 7, 100);
 	metalSlug->setActive(true);
-	//entityManager->add(metalSlug);
+	entityManager->add(metalSlug);
 
 	EnemyVehicle* bradley = new Bradley();
 	bradley->setPos(SCREEN_W / 5, 100);
 	bradley->setActive(true);
-	entityManager->add(bradley);
+	//entityManager->add(bradley);
+
+	EnemyVehicle* iron = new Iron();
+	iron->setPos(SCREEN_W / 5, 100);
+	iron->setActive(true);
+	//entityManager->add(iron);
+
+	AerialVehicle* flyer = new slugFlyer();
+	flyer->setPos(SCREEN_W / 2, 100);
+	flyer->setActive(true);
+	entityManager->add(flyer);
 
 
 	runtime.regField("HEALTH", &playableCharacter->getHealth());
