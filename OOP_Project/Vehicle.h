@@ -364,3 +364,191 @@ public:
 
 };
 
+
+
+class EnemyVehicle : public Vehicle {
+
+protected:
+
+	float speed;
+	bool hitLeftEdge;
+	bool hitRightEdge;
+	bool movingLeft;
+	bool movingRight;
+	bool face;
+    bool hasRun;
+
+
+
+public:
+
+	EnemyVehicle() {
+
+		currentFrame = 0;
+		currentFrameDur = 0.0f;
+		maxFrameDur = 0.08f;
+		direction = 0;
+
+		face = false;
+		hasRun = false;
+
+		occupier = nullptr; // initially no one is going to be sitting in the car
+
+		height = 120;
+
+		speed = 180.0f;
+		hitLeftEdge = false;
+		hitRightEdge = false;
+		movingLeft = false;
+		movingRight = false;
+		active = false;
+
+	}
+
+	void move(float dt) {
+
+		hasRun = true;
+
+		currentFrameDur += dt;
+
+		if (currentFrameDur >= maxFrameDur) {
+			currentFrameDur = 0.0f;
+
+			if (currentFrame >= maxFrame) {
+				currentFrame = 0;
+
+			}
+
+			vehicleSprite.setTextureRect(IntRect(currentFrame * imageWidth, 0, imageWidth, imageHeight));
+
+			float scaleX = 140.0f / imageWidth;
+			float scaleY = 140.0f / imageHeight;
+
+
+			if (movingLeft) {
+				vehicleSprite.setScale(-scaleX, scaleY);
+				face = false;
+			}
+			else {
+				vehicleSprite.setScale(scaleX, scaleY);
+				face = true;
+			}
+			currentFrame++;
+		}
+
+
+	}
+
+
+
+	void update(float dt) {
+
+		applyGravity(dt);
+
+		if (velocityY > MAX_FALL)velocityY = MAX_FALL;
+
+		x += (int)(velocityX * dt);
+		y += (int)(velocityY * dt);
+
+		vehicleSprite.setPosition(x, y);
+
+		// all the attack functions
+
+
+
+
+
+		// all the movement functions
+
+
+
+		if (movingLeft || movingRight) {
+			move(dt);
+		}
+		else {
+			vehicleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+
+			float scaleX = 140.0f / imageWidth;
+			float scaleY = 140.0f / imageHeight;
+
+			if (face)
+				vehicleSprite.setScale(scaleX, scaleY);
+			else vehicleSprite.setScale(-scaleX, scaleY);
+		}
+
+
+	}
+
+	void render(int camX, int camY) {
+
+		int screenX = x - camX;
+		int screenY = y - camY;
+		int screeny = (y + (height / 2)) - camY;
+
+		if (screenX + width < 0 || screenX > SCREEN_W) return;
+		if (screenY + height < 0 || screenY > SCREEN_H) return;
+
+		vehicleSprite.setPosition((float)screenX, (float)screenY);
+
+
+
+		Renderer::window->draw(vehicleSprite);
+
+		// rendiring the bullet
+
+
+		if (bulletShow && bulletOut) {
+
+			if (face) {
+				bulletSprite.setPosition((float)screenX + 10, (float)screeny);
+				bulletX = (float)screenX + 60;
+				bulletY = (float)screenY + (height / 2);
+				bulletDirection = true;
+				bulletSprite.setScale(1.5, 1.5);
+			}
+			else {
+				bulletSprite.setPosition((float)screenX - 10, (float)screeny);
+				bulletX = (float)screenX - 60;
+				bulletY = (float)screenY + (height / 2);
+				bulletDirection = false;
+
+				bulletSprite.setScale(-1.5, 1.5);
+			}
+			bulletOut = false;
+		}
+		else if (bulletShow && ((bulletX < SCREEN_W && bulletX > 0) && (bulletY < SCREEN_H && bulletY > 0))) {
+
+			if (bulletDirection) bulletX += 20;
+			else bulletX -= 20;
+
+			bulletSprite.setPosition(bulletX, bulletY);
+
+		}
+		else {
+			bulletShow = false;
+		}
+
+		if (bulletShow) Renderer::window->draw(bulletSprite);
+
+	}
+
+
+
+	int& getX() { return x; }
+	int getY() const { return y; }
+	int getW() const { return width; }
+	int getH() const { return height; }
+
+	bool checkOccupier() const {
+
+		if (occupier) return true;
+		else return false;
+
+	}
+
+	int getType() const { return type; }
+
+
+};
+
+

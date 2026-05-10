@@ -296,7 +296,10 @@ public:
 
 						// the part of the playable character taking the damage of the enemy 
 
-						if (entities[i]->getIsFire()) {
+
+						// collisioin with the mummy and zombie
+
+						if (entities[i]->getType() == 28 || entities[i]->getType() == 29) {
 
 							int playerX = entities[j]->getX();
 							int playerY = entities[j]->getY();
@@ -305,12 +308,39 @@ public:
 
 							EntityRect playerBox(playerX, playerY, playerW, playerH);
 
-							EntityRect bulletBox(entities[i]->getBulletX(), entities[i]->getBulletY(), entities[i]->getBulletWidth(), entities[i]->getBulletHeight());
+							EntityRect bulletBox(entities[i]->getBulletX(), entities[i]->getBulletY(), entities[i]->getBulletWidth() + 10, entities[i]->getBulletHeight() + 20);
 
 							if (playerBox.overlaps(bulletBox)) {
 								entities[j]->getHealth() -= 2;
 								entities[i]->getIsFire() = false;
 								entities[i]->getShowBullet() = false;
+
+								if (entities[j]->getHealth() < 0) entities[j]->setActive(false);
+							}
+
+
+						}
+
+
+						// shooting of the shooters
+
+						if (entities[i]->getIsFire()) {
+
+							int playerX = entities[j]->getX();
+							int playerY = entities[j]->getY();
+							int playerW = entities[j]->getW(); 
+							int playerH = entities[j]->getH();
+
+							EntityRect playerBox(playerX, playerY, playerW, playerH);
+
+							EntityRect bulletBox(entities[i]->getBulletX(), entities[i]->getBulletY(), entities[i]->getBulletWidth() + 10, entities[i]->getBulletHeight() + 20);
+
+							if (playerBox.overlaps(bulletBox)) {
+								entities[j]->getHealth() -= 2;
+								entities[i]->getIsFire() = false;
+								entities[i]->getShowBullet() = false;
+
+								if (entities[j]->getHealth() < 0) entities[j]->setActive(false);
 							}
 
 						}

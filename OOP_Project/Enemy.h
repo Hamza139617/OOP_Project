@@ -177,6 +177,7 @@ protected:
 	bool hitRightEdge;
 	bool movingLeft;
 	bool movingRight;
+	bool wasFire = false;
 
 
 	float imageWidth;
@@ -217,6 +218,7 @@ public:
 
 		
 
+		if (isFire) return;
 
 		if (playerX < x) {
 			movingLeft = true;
@@ -224,7 +226,7 @@ public:
 
 			velocityX = -speed;
 
-			if (x - playerX < 200) {
+			if (x - playerX < 500) {
 				isFire = true;
 			}
 			
@@ -235,7 +237,7 @@ public:
 			movingLeft = false;
 			velocityX = speed;
 
-			if (playerX - x < 200) isFire = true;
+			if (playerX - x < 500) isFire = true;
 			
 
 		}
@@ -300,12 +302,23 @@ public:
 	void update(float dt) {
 
 
+		if (isFire != wasFire) {
+			currentFrame = 0;
+			currentFrameDur = 0.0f;
+			wasFire = isFire;
+		}
+
 		applyGravity(dt);
 		velocityY += GRAVITY * dt;
 		if (velocityY >= MAX_FALL)velocityY = MAX_FALL;
 
-		x += (int)(velocityX * dt);
-		y += (int)(velocityY * dt);
+		if (!isFire) {
+			x += (int)(velocityX * dt);
+			y += (int)(velocityY * dt);
+
+
+		}
+
 		if (y > SCREEN_H - height) {
 			y = SCREEN_H - height;
 			velocityY = 0;
@@ -319,7 +332,7 @@ public:
 			bodySprite.setTexture(fireTexture);
 			bodySprite.setTextureRect(IntRect(0, 0, fireImageWidth, fireImageHeight));
 
-			if (movingRight) {
+			if (!movingRight) {
 
 				float scaleX = 80.0f / fireImageWidth;
 				float scaleY = 80.0f / fireImageHeight;
@@ -338,29 +351,32 @@ public:
 
 			}
 
-			bulletShow = true;
-			bulletOut = true;
+			if (!bulletShow) {
+				bulletShow = true;
+				bulletOut = true;
+				
+
+			}
+
+			
 
 
 		}
 		else {
-
-
+			
+			
 			bodySprite.setTexture(bodyIdleTexture);
-			bodySprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+			bulletShow = false;
+			bulletOut = false;
 
-			float scaleX = 80.0f / imageWidth;
-			float scaleY = 80.0f / imageHeight;
-
-			if (movingRight)
-				bodySprite.setScale(scaleX, scaleY);
-			else
-				bodySprite.setScale(-scaleX, scaleY);
-
+				move(dt);
+				
+			
 
 		}
 
-
+		
+		
 	
 
 		
@@ -644,6 +660,28 @@ public:
 
 		bodySprite.setScale(scaleX, scaleY);
 
+		fireTexture.loadFromFile("Sprites/4x upscaled/shieldedFire.png");
+
+
+		bulletTexture.loadFromFile("Sprites/4x upscaled/bullet.png");
+		fireImageWidth = 153;
+		fireImageHeight = 154;
+		isFire = false; // for showing if fired
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false;
+		bulletImageWidth = 43;
+		bulletImageHeight = 18;
+		fireCurrentDur = 0.0f;
+		fireMaxDur = 0.08f;
+
+		bulletOut = false; // that the bullet is just fired 
+		bulletDirection = false;
+
+		// desiging the bullet sprite
+
+		bulletSprite.setTexture(bulletTexture);
+		bulletSprite.setTextureRect(IntRect(0, 0, bulletImageWidth, bulletImageHeight));
 
 
 	}
@@ -696,6 +734,30 @@ public:
 
 		bodySprite.setScale(scaleX, scaleY);
 
+		fireTexture.loadFromFile("Sprites/4x upscaled/bazookaFire.png");
+
+
+		bulletTexture.loadFromFile("Sprites/4x upscaled/specialBullet.png");
+		fireImageWidth = 171;
+		fireImageHeight = 146;
+		isFire = false; // for showing if fired
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false;
+		bulletImageWidth = 40;
+		bulletImageHeight = 40;
+		fireCurrentDur = 0.0f;
+		fireMaxDur = 0.08f;
+
+		bulletOut = false; // that the bullet is just fired 
+		bulletDirection = false;
+
+		// desiging the bullet sprite
+
+		bulletSprite.setTexture(bulletTexture);
+		bulletSprite.setTextureRect(IntRect(0, 0, bulletImageWidth, bulletImageHeight));
+
+
 
 
 	}
@@ -747,6 +809,31 @@ public:
 		float scaleY = 80.0f / imageHeight;
 
 		bodySprite.setScale(scaleX, scaleY);
+
+
+
+		fireTexture.loadFromFile("Sprites/4x upscaled/martianFire.png");
+
+
+		bulletTexture.loadFromFile("Sprites/4x upscaled/specialBullet.png");
+		fireImageWidth = 213;
+		fireImageHeight = 152;
+		isFire = false; // for showing if fired
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false;
+		bulletImageWidth = 40;
+		bulletImageHeight = 40;
+		fireCurrentDur = 0.0f;
+		fireMaxDur = 0.08f;
+
+		bulletOut = false; // that the bullet is just fired 
+		bulletDirection = false;
+
+		// desiging the bullet sprite
+
+		bulletSprite.setTexture(bulletTexture);
+		bulletSprite.setTextureRect(IntRect(0, 0, bulletImageWidth, bulletImageHeight));
 
 
 
