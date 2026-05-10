@@ -283,6 +283,11 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt) {
 		if (gv && gv->isActive()) gv->handleInput();
 	}
 
+	for (int i = 0; i < entityManager->getCount(); i++) {
+		AerialVehicle* gv = dynamic_cast<AerialVehicle*>(entityManager->getEntity(i));
+		if (gv && gv->isActive()) gv->handleInput();
+	}
+
 	if (playableCharacter && playableCharacter->isActive())
 	{
 		playableCharacter->handleInput();
