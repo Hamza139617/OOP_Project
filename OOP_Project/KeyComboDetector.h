@@ -425,6 +425,7 @@ class Tokenizer
 			char cb = b[i];
 			if (ca >= 'a' && ca <= 'z')ca -= 32;
 			if (cb >= 'a' && cb <= 'z')cb -= 32;
+			if (ca != cb)return false;
 			i++;
 		}
 		return a[i] == '\0' && b[i] == '\0';
@@ -494,6 +495,11 @@ public:
 					t.type = TOKEN_KEYWORD;
 					copyStr(t.value, word, 32);
 				}
+				else if (isValidField(word))
+				{
+					t.type = TOKEN_FIELD;
+					copyStr(t.value, word, 32);
+				}
 				else
 				{
 					t.type = TOKEN_UNKNOWN;
@@ -514,12 +520,12 @@ public:
 
 	bool isKeyword(const char* word)const
 	{
-		return areEq(word, JAMA) || areEq(word, NIKALO) || areEq(word, RAKH) || areEq(word, DIKHA);
+		return areEq(word, "JAMA") || areEq(word, "NIKALO") || areEq(word, "RAKH") || areEq(word, "DIKHA");
 	}
 
 	bool isValidField(const char* word)const
 	{
-		return areEq(word, LIVES) || areEq(word, AMMO) || areEq(word, GRENADES) || areEq(word, HEALTH) || areEq(word, SCORE);
+		return areEq(word, "LIVES") || areEq(word, "AMMO") || areEq(word, "GRENADES") || areEq(word, "HEALTH") || areEq(word, "SCORE");
 	}
 
 
@@ -733,6 +739,7 @@ class Parser
 			char cb = b[i];
 			if (ca >= 'a' && ca <= 'z')ca -= 32;
 			if (cb >= 'a' && cb <= 'z')cb -= 32;
+			if (ca != cb)return false;
 			i++;
 		}
 		return a[i] == '\0' && b[i] == '\0';
@@ -822,7 +829,7 @@ class Interpreter
 	{
 		if (!src)return;
 		int len = 0;
-		while (dest[len++]);
+		while (dest[len])len++;
 		int i = 0;
 		while (src[i] && i < maxlen - 1)
 		{
@@ -893,7 +900,7 @@ public:
 class PollingInput
 {
 public:
-	static const int TRACKED = 40;
+	static const int TRACKED = 46;
 	sf::Keyboard::Key keys[TRACKED];
 	bool wasDown[TRACKED];
 	bool isDown[TRACKED];
@@ -1139,20 +1146,47 @@ public:
 
 	bool init(sf::Font& f, unsigned int windowW, unsigned int windowH, GameRunTime* runtime)
 	{
+		
+		
+		
+		
+		
+		
 		font = &f;
 		winW = windowW;
 		winH = windowH;
+
+		panelY = 0.f;
+		panelH = 220.f;
+		inputBoxY = panelH - 28.f;
+		inputLineY = panelH - 26.f;
+
 		interpreter.setRuntime(runtime);
 
-		panelSp.setTexture(sharedPixelTex);
-		panelSp.setColor(sf::Color(10, 10, 20, 220));
-		panelSp.setPosition(0.f, panelY);
-		panelSp.setScale((float)winH, panelH);
+		if (sharedPixelTex.loadFromFile("Sprites/white1x1.png"))
+		{
+			texLoaded = true;
 
-		inputBoxSp.setTexture(sharedPixelTex);
-		inputBoxSp.setColor(sf::Color(0, 0, 0, 200));
-		inputBoxSp.setPosition(2.f, inputBoxY);
-		inputBoxSp.setScale((float)winH-4.f, 24.f);
+			panelSp.setTexture(sharedPixelTex);
+			panelSp.setColor(sf::Color(10, 10, 20, 220));
+			panelSp.setPosition(0.f, panelY);
+			panelSp.setScale((float)winW, panelH);
+
+			inputBoxSp.setTexture(sharedPixelTex);
+			inputBoxSp.setColor(sf::Color(30, 30, 30, 200));
+			inputBoxSp.setPosition(2.f, inputBoxY);
+			inputBoxSp.setScale((float)winH - 4.f, 26.f);
+		}
+
+		//panelSp.setTexture(sharedPixelTex);
+		//panelSp.setColor(sf::Color(10, 10, 20, 220));
+		//panelSp.setPosition(0.f, panelY);
+		//panelSp.setScale((float)winH, panelH);
+
+		//inputBoxSp.setTexture(sharedPixelTex);
+		//inputBoxSp.setColor(sf::Color(0, 0, 0, 200));
+		//inputBoxSp.setPosition(2.f, inputBoxY);
+		//inputBoxSp.setScale((float)winH-4.f, 24.f);
 
 		headerText.setFont(f);
 		headerText.setCharacterSize(14);
@@ -1189,7 +1223,7 @@ public:
 	void updateInput(float t, long currentMs)
 	{
 		polling.poll();
-		if (polling.justPressed(sf::Keyboard::D))
+		if (!isActive && polling.justPressed(sf::Keyboard::D))
 		{
 			if (comboDetector.onKeyPress(sf::Keyboard::D, currentMs))
 				toggle();
@@ -1234,10 +1268,12 @@ public:
 			(sf::Keyboard::A),
 		(sf::Keyboard::B),
 		(sf::Keyboard::C),
+		(sf::Keyboard::D),
 		(sf::Keyboard::E),
 		(sf::Keyboard::F),
 		(sf::Keyboard::G),
 		(sf::Keyboard::H),
+		(sf::Keyboard::I),
 		(sf::Keyboard::J),
 		(sf::Keyboard::K),
 		(sf::Keyboard::L),
@@ -1280,57 +1316,57 @@ public:
 		}
 	}
 
-	bool onSFMLEvent(const sf::Event& event, long currentMs)
-	{
-		if (event.type == sf::Event::KeyPressed)
-		{
-			if (comboDetector.onKeyPress(event.key.code,currentMs))
-			{
-				toggle();
-				return true;
-			}
-		}
-		if (!isActive)return false;
+	//bool onSFMLEvent(const sf::Event& event, long currentMs)
+	//{
+	//	if (event.type == sf::Event::KeyPressed)
+	//	{
+	//		if (comboDetector.onKeyPress(event.key.code,currentMs))
+	//		{
+	//			toggle();
+	//			return true;
+	//		}
+	//	}
+	//	if (!isActive)return false;
 
-		if (event.type == sf::Event::KeyPressed)
-		{
-			if (event.key.code == sf::Keyboard::Escape)
-			{
-				close();
-				return true;
-			}
-			if (event.key.code == sf::Keyboard::BackSpace)
-			{
+	//	if (event.type == sf::Event::KeyPressed)
+	//	{
+	//		if (event.key.code == sf::Keyboard::Escape)
+	//		{
+	//			close();
+	//			return true;
+	//		}
+	//		if (event.key.code == sf::Keyboard::BackSpace)
+	//		{
 
-				onBackSpace();
-				return true;
-			}
-			if (event.key.code == sf::Keyboard::Up)
-			{
-				const char* prev = history.navigateUp();
-				if (prev)setInput(prev);
-				return true;
-			}
-			if (event.key.code == sf::Keyboard::Down)
-			{
-				const char* next = history.navigateDown();
-				setInput(next ? next : "");
-				return true;
-			}
-			return true;
+	//			onBackSpace();
+	//			return true;
+	//		}
+	//		if (event.key.code == sf::Keyboard::Up)
+	//		{
+	//			const char* prev = history.navigateUp();
+	//			if (prev)setInput(prev);
+	//			return true;
+	//		}
+	//		if (event.key.code == sf::Keyboard::Down)
+	//		{
+	//			const char* next = history.navigateDown();
+	//			setInput(next ? next : "");
+	//			return true;
+	//		}
+	//		return true;
 
-		}
-		if (event.type == sf::Event::TextEntered)
-		{
-			unsigned int u = event.text.unicode;
-			if (u >= 32 && u < 127)
-			{
-				onCharInput((char)u);
-				return true;
-			}
-		}
-		return false;
-	}
+	//	}
+	//	if (event.type == sf::Event::TextEntered)
+	//	{
+	//		unsigned int u = event.text.unicode;
+	//		if (u >= 32 && u < 127)
+	//		{
+	//			onCharInput((char)u);
+	//			return true;
+	//		}
+	//	}
+	//	return false;
+	//}
 
 	void update(float sec)
 	{
@@ -1347,12 +1383,16 @@ public:
 		display[0] = '\0';
 		appendStr(display, sizeof(display), PROMPT);
 		appendStr(display, sizeof(display), inputBuf);
+		if (cursorVisible)
+		{
+			appendStr(display, sizeof(display), "|");
+		}
 		inputText.setString(display);
 
-		float cursorX = 8.f + (float)(PROMPT_LEN + inputLen) * CHAR_W;
-		cursorText.setPosition(cursorX, inputLineY);
-		cursorText.setFillColor(cursorVisible ? sf::Color(0, 255, 100) : sf::Color(0, 0, 0, 0));
-			
+		//float cursorX = 8.f + (float)(PROMPT_LEN + inputLen) * CHAR_W;
+		//cursorText.setPosition(cursorX, inputLineY);
+		//cursorText.setFillColor(cursorVisible ? sf::Color(0, 255, 100) : sf::Color(0, 0, 0, 0));
+		//	
 
 		for (int i = 0; i < OUTPUT_LINES; i++)
 		{
@@ -1377,7 +1417,7 @@ public:
 
 		}
 		window.draw(inputText);
-		window.draw(cursorText);
+		//window.draw(cursorText);
 	}
 
 	void toggle() 
