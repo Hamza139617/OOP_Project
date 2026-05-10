@@ -3,6 +3,9 @@
 #include "Soldier.h"
 #include "Enemy.h"
 #include"Vehicle.h"
+#include "Collectible.h"
+#include "InteractableObject.h"
+
 
 void Menu::moveButton() {
 	float newY = MENU_START_Y + selection * OBJECT_SPACING;
@@ -168,6 +171,7 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	
 
+	heartTexxture.loadFromFile("Sprites/4x upscaled/heart.png");
 
 	bgTexture.loadFromFile("Sprites/level1Biome2.png");
 	music.openFromFile("Sprites/themeSong1.ogg");
@@ -212,6 +216,9 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	rebelSoldier* rsoldier;
 	rsoldier = new rebelSoldier();
 
+	InteractableObject* s= new Supply(SCREEN_W / 3, 100);
+	entityManager->add(s);
+
 	bazookaSoldier* bsoldier;
 	bsoldier = new bazookaSoldier();
 	bsoldier->setPos(SCREEN_W , 100);
@@ -227,6 +234,11 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	mummy->setPos(SCREEN_W / 6, 100);
    //entityManager->add(mummy);
 
+	InteractableObject* pow;
+	pow = new Pow();
+	pow->setPos(SCREEN_W / 6, 100);
+	entityManager->add(pow);
+
 	Martian* martian = new Martian();
 	martian->setPos(SCREEN_W / 3, 100);
 	//entityManager->add(martian);
@@ -238,7 +250,7 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 
 	int placeX = SCREEN_W + 20;
 	rsoldier->setPos(SCREEN_W / 20, 100);
-	entityManager->add(rsoldier);
+	//entityManager->add(rsoldier);
 
 	GroundVehicle* metalSlug = new MetalSlug();
 	metalSlug->setPos(SCREEN_W / 7, 100);
@@ -348,12 +360,12 @@ void PlayState::collision(PlayerSoldier* p)
 			p->setPos(p->getX(), snapY);
 			p->setVel(p->getSpeedX(), 0);
 		}
-	}
+	}*/
 
 	left = p->getX();
 	 right = p->getX() + p->getW() - 1;
 	 top = p->getY();
-	 bottom = p->getY() + p->getH() - 1;*/
+	 bottom = p->getY() + p->getH() - 1;
 	//horizontal one
 	if (p->getSpeedX() > 0)
 	{
@@ -656,7 +668,7 @@ void PlayState::render(sf::RenderWindow& window) {
 
 	// setting the texsture for the heart
 
-	heartTexture.loadFromFile("Sprites/4x upscaled/heart.png");
+	
 
 	
 
@@ -685,6 +697,7 @@ const	int heartCount = 5;
 
 
 void GameStateManager::setState(GameState* newState) {
+	// original immediate deletion behavior retained to match header
 	delete currentState;
 	currentState = newState;
 }
@@ -697,6 +710,10 @@ void GameStateManager::handleInput(sf::RenderWindow& window, float dt) {
 
 void GameStateManager::update(float dt) {
 	if (currentState) currentState->update(dt);
+}
+
+void GameStateManager::applyPending() {
+	// no-op: pendingState support removed in header
 }
 
 void GameStateManager::render(sf::RenderWindow& window) {
@@ -715,6 +732,8 @@ Game::Game() :window(sf::VideoMode(1280, 720), "Metal Slug") {
 	window.setFramerateLimit(60);
 	Renderer::init(&window, "Sprites/", "Sprites/ARCADE_N.TTF");
 	stateManager.setState(new Menu(&stateManager));
+    // apply initial state immediately so currentState is valid before run()
+	stateManager.applyPending();
 }
 
 void Game::run() {
@@ -729,6 +748,8 @@ void Game::run() {
 
 		stateManager.handleInput(window, dt);
 		stateManager.update(dt);
+	
+		stateManager.applyPending();
 
 		window.clear(sf::Color(8, 8, 18));
 

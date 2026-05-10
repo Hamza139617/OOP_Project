@@ -111,6 +111,8 @@ private:
 	LevelManager* levelManager;
 	PlayerSoldier* playableCharacter;
     Music music;
+
+	sf::Texture heartTexxture;
 	
 	GameRunTime runtime;
 	UrduTerminal terminal;
@@ -152,6 +154,7 @@ private:
 
 public:
 	GameStateManager();
+	void applyPending();
 
 	void setState(GameState* newState);
 

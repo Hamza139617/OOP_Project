@@ -272,11 +272,12 @@ protected:
 	int fireRate;
 	float range;
 public:
-	Firearm(int type, int ammmo, int fireRate, float range, float meleeRange = 0, float meleeCooldown = 0) :Weapons(type, ammo, fireRate, meleeRange, meleeCooldown), fireRate(fireRate), range(range) {}
+	Firearm(int type, int ammo, int fireRate, float range, float meleeRange = 0, float meleeCooldown = 0) :Weapons(type, ammo, fireRate, meleeRange, meleeCooldown), fireRate(fireRate), range(range) {}
 	virtual ~Firearm() {}
 
 	virtual void startFiring() {}
 	virtual void stopFiring() {}
+	int getType() const { return type; }
 	void reload() {}
 };
 
@@ -292,6 +293,9 @@ public:
 	{
 
 	}
+
+	
+
 	void fire()
 	{
 		if (shotClock.getElapsedTime().asSeconds() < shootInterval)return;
@@ -313,11 +317,11 @@ public:
 
 	}
 
+	int getType()const { return type; }
+
 	
 	
 };
- const int Pistol::DAMAGE = 3;
- const int Pistol::FIRERATE = 4;
 
 class HeavyMachineGun :public Firearm
 {
@@ -327,7 +331,9 @@ class HeavyMachineGun :public Firearm
 	bool isFiring;
 	float shootInterval;
 public:
-	HeavyMachineGun(int startAmmo = 100) :Firearm(1, startAmmo, FIRERATE, 900.f), isFiring(false), shootInterval(1.f / FIRERATE) {}
+	HeavyMachineGun(int startAmmo = 100) :Firearm(1, startAmmo, FIRERATE, 900.f), isFiring(false), shootInterval(1.f / FIRERATE) {
+		type = 600;
+	}
 	void startFiring()
 	{
 		isFiring = true;
@@ -354,130 +360,6 @@ public:
 	}
 
 };
- const int HeavyMachineGun::DAMAGE = 3;
-const int HeavyMachineGun::FIRERATE = 8;
-
-
-
-
-
-
-class RocketLauncher :public Firearm
-{
-	static const int DAMAGE;
-	static const int BLAST_RADIUS;; //3 blocks
-
-	int reloadTime;
-	int blastRadius;
-	bool isReloading;
-public:
-	RocketLauncher(int startAmmo = 5) :Firearm(2, startAmmo, 1, 01000.f)
-	{
-		reloadTime = 2;
-		blastRadius = BLAST_RADIUS;
-		isReloading = false;
-	}
-	void fire()
-	{
-		if (isReloading || ammo <= 0)return;
-		ammo--;
-		isReloading = true;
-		shotClock.restart();
-	}
-
-	void reload()
-	{
-		if (isReloading && shotClock.getElapsedTime().asSeconds() >= reloadTime)
-			isReloading = false;
-
-	}
-
-	void startFiring() {}
-	void stopFiring() {}
-	int getBlastRadius()const { return blastRadius; }
-	bool getIsReloading()const { return isReloading; }
-
-};
- const int RocketLauncher::DAMAGE = 5;
- const int RocketLauncher::BLAST_RADIUS = 3; //3 blocks
-
-class FlameShot :public Firearm
-{
-	static const int LENGTH;
-	static const int DAMAGE_RATE;//per second
-
-	int damageRate;
-	int length;
-	bool isFiring;
-
-	sf::Clock dmgClock;
-public:
-	FlameShot(int startAmmo = 50) :Firearm(3, startAmmo, 0, 300.f)
-	{
-		damageRate = DAMAGE_RATE;
-		length = LENGTH;
-		isFiring = false;
-	}
-
-	void fire()
-	{
-		if (!isFiring || ammo <= 0)return;
-		if (dmgClock.getElapsedTime().asSeconds() >= 1.f)
-		{
-			ammo--;
-			dmgClock.restart();
-		}
-	}
-	void  startFiring()
-	{
-		if (ammo > 0)
-		{
-			isFiring = true;
-		}
-
-	}
-	void  stopFiring()
-	{
-		if (ammo > 0)
-		{
-			isFiring = false;
-		}
-	}
-
-	bool getIsFiring()const { return isFiring; }
-	int getDamageRate()const { return damageRate; }
-	void  reload() {}
-
-
-};
- const int FlameShot::LENGTH = 5;
- const int FlameShot = 2;//per second
-
-class LaserGun :public Firearm
-{
-	bool isInstantKill;
-	bool fired;
-
-public:
-	LaserGun(int startAmmo = 10) :Firearm(4, startAmmo, 1, 9999.f)
-	{
-		isInstantKill = true;
-		fired = false;
-
-	}
-
-	void fire()
-	{
-		if (ammo <= 0 || fired)return;
-		fired = true;
-		ammo--;
-		shotClock.restart();
-	}
-	bool isBeamActive()const { return fired && shotClock.getElapsedTime().asSeconds() < 0.1f; }
-	void startFiring() { fired = false; }
-	void stopFiring() { fired = false; }
-
-};
 
 
 
@@ -501,6 +383,7 @@ public:
 		greDmg = dmg;
 		inAir = false;
 		exploded = false;
+		type = 604;
 	}
 	virtual~Grenade() {}
 	virtual void explode() = 0;
@@ -542,12 +425,9 @@ public:
 	//animation
 	}
 
-	
+
 };
 
- const int HandGrenade::DAMAGE = 20;
- const int HandGrenade = 3;
- const float HandGrenade = 2.f;
 
 class FireBombGrenade :public Grenade
 {
@@ -585,8 +465,125 @@ public:
 		return poolActive && poolClock.getElapsedTime().asSeconds() < firePoolTime;
 	}
 };
-const float FireBombGrenade::FUSE = 99.f;
- const int FireBombGrenade::DAMAGE = 20;
- const int FireBombGrenade::BLAST_BLOCKS = 3;
- const int FireBombGrenade::POOL_RADIUS = 3;
- const int FireBombGrenade::POOL_DUR = 10;
+// FireBombGrenade static definitions are in Weapon.cpp
+
+
+
+
+
+class RocketLauncher :public Firearm
+{
+	static const int DAMAGE;
+	static const int BLAST_RADIUS; //3 blocks
+
+	int reloadTime;
+	int blastRadius;
+	bool isReloading;
+public:
+	RocketLauncher(int startAmmo = 5) :Firearm(2, startAmmo, 1, 01000.f)
+	{
+		reloadTime = 2;
+		blastRadius = BLAST_RADIUS;
+		isReloading = false;
+		type = 601;
+	}
+	void fire()
+	{
+		if (isReloading || ammo <= 0)return;
+		ammo--;
+		isReloading = true;
+		shotClock.restart();
+	}
+
+	void reload()
+	{
+		if (isReloading && shotClock.getElapsedTime().asSeconds() >= reloadTime)
+			isReloading = false;
+
+	}
+
+	void startFiring() {}
+	void stopFiring() {}
+	int getBlastRadius()const { return blastRadius; }
+	bool getIsReloading()const { return isReloading; }
+
+};
+
+class FlameShot :public Firearm
+{
+	static const int LENGTH;
+	static const int DAMAGE_RATE; // per second
+
+	int damageRate;
+	int length;
+	bool isFiring;
+
+	sf::Clock dmgClock;
+public:
+	FlameShot(int startAmmo = 50) :Firearm(3, startAmmo, 0, 300.f)
+	{
+		damageRate = DAMAGE_RATE;
+		length = LENGTH;
+		isFiring = false;
+		type = 602;
+	}
+
+	void fire()
+	{
+		if (!isFiring || ammo <= 0)return;
+		if (dmgClock.getElapsedTime().asSeconds() >= 1.f)
+		{
+			ammo--;
+			dmgClock.restart();
+		}
+	}
+	void  startFiring()
+	{
+		if (ammo > 0)
+		{
+			isFiring = true;
+		}
+
+	}
+	void  stopFiring()
+	{
+		if (ammo > 0)
+		{
+			isFiring = false;
+		}
+	}
+
+	bool getIsFiring()const { return isFiring; }
+	int getDamageRate()const { return damageRate; }
+	void  reload() {}
+
+
+};
+
+class LaserGun :public Firearm
+{
+	bool isInstantKill;
+	bool fired;
+
+public:
+	LaserGun(int startAmmo = 10) :Firearm(4, startAmmo, 1, 9999.f)
+	{
+		isInstantKill = true;
+		fired = false;
+		type = 603;
+
+	}
+
+	void fire()
+	{
+		if (ammo <= 0 || fired)return;
+		fired = true;
+		ammo--;
+		shotClock.restart();
+	}
+	bool isBeamActive()const { return fired && shotClock.getElapsedTime().asSeconds() < 0.1f; }
+	void startFiring() { fired = false; }
+	void stopFiring() { fired = false; }
+
+};
+

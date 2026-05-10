@@ -12,6 +12,8 @@ protected:
 	Texture collectibleTexture;
 	Sprite collectibleSprite;
 
+	
+
 
 	float imageWidth;
 	float imageHeight;
@@ -19,6 +21,10 @@ protected:
 
 public:
 	
+	int& getX() { return x; }
+	int getY() const { return y; }
+	int getW() const { return width; }
+	int getH() const { return height; }
 
 
 };
@@ -34,10 +40,17 @@ private:
 public:
 	Turkey(int xC, int yC);
 
-	void update(float dt) override;
-	void render(int camX, int camY) override;
+	void update(float dt);
+	void render(int camX, int camY);
+
+	int& getX() { return x; }
+	int getY() const { return y; }
+	int getW() const { return width; }
+	int getH() const { return height; }
 
 
 };
+
+
 
 

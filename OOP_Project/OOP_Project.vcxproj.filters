@@ -42,6 +42,9 @@
     <ClCompile Include="Collectible.cpp">
       <Filter>Header Files</Filter>
     </ClCompile>
+    <ClCompile Include="Weapon.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Game.h">

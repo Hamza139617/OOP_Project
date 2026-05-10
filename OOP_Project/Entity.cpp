@@ -71,9 +71,110 @@ void EntityManager::update(float dt) {
 
 	for (int i = 0; i < count; i++) {
 
-		if ((((entities[i]->getType() >= 25 && entities[i]->getType() <= 30) || (entities[i]->getType() == 70 || entities[i]->getType() == 61) && entities[i]->isActive()))) {
+
+		if (entities[i]->getType() == 40 && entities[i]->isActive()) {
 
 			for (int j = 0; j < count; j++) {
+
+				if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) { // entity[j]-> represents the playable character
+
+
+					int playerX = entities[j]->getX();
+					int playerY = entities[j]->getY();
+					int playerW = entities[j]->getW();
+					int playerH = entities[j]->getH();
+
+
+					EntityRect playerBox(playerX, playerY, playerW, playerH);
+
+					EntityRect bulletBox(entities[i]->getX(), entities[i]->getY(), entities[i]->getW() + 10, entities[i]->getH() + 20);
+
+					if (playerBox.overlaps(bulletBox)) {
+						entities[j]->getHealth() += 2;
+
+						entities[i]->isActive() = false;
+
+					}
+
+
+
+				}
+			}
+
+		}
+
+
+		if (entities[i]->getType() == 299 && entities[i]->isActive()) {
+
+			for (int j = 0; j < count; j++) {
+
+				if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) { // entity[j]-> represents the playable character
+
+
+					int playerX = entities[j]->getX();
+					int playerY = entities[j]->getY();
+					int playerW = entities[j]->getW();
+					int playerH = entities[j]->getH();
+
+
+					EntityRect playerBox(playerX, playerY, playerW, playerH);
+
+					EntityRect bulletBox(entities[i]->getX(), entities[i]->getY(), entities[i]->getW() + 10, entities[i]->getH() + 20);
+
+					if (playerBox.overlaps(bulletBox)) {
+						entities[i]->getIsFree() = true;
+
+						
+
+					}
+
+
+
+				}
+			}
+
+		}
+
+		if (entities[i]->getType() == 300 && entities[i]->isActive()) {
+
+			for (int j = 0; j < count; j++) {
+
+				if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) { // entity[j]-> represents the playable character
+
+
+					int playerX = entities[j]->getX();
+					int playerY = entities[j]->getY();
+					int playerW = entities[j]->getW();
+					int playerH = entities[j]->getH();
+
+
+					EntityRect playerBox(playerX, playerY, playerW, playerH);
+
+					EntityRect bulletBox(entities[i]->getX(), entities[i]->getY(), entities[i]->getW() + 10, entities[i]->getH() + 20);
+
+					if (playerBox.overlaps(bulletBox)) {
+						entities[j]->addWeapon(entities[i]->getFireArm());
+						entities[i]->isActive() = false;
+						break;
+
+
+
+					}
+
+
+
+				}
+			}
+
+		}
+
+
+
+		if ((((entities[i]->getType() >= 25 && entities[i]->getType() <= 30) || (entities[i]->getType() == 70 || entities[i]->getType() == 61 ) && entities[i]->isActive()))) {
+
+			for (int j = 0; j < count; j++) {
+
+				if (!entities[i]->isActive()) break;
 
 				if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) { // entity[j]-> represents the playable character
 
@@ -118,15 +219,20 @@ void EntityManager::update(float dt) {
 							entities[i]->getHealth() -= 3;
 							if (entities[i]->getHealth() <= 0) {
 
-								entities[count] = new Turkey(entities[i]->getX(), entities[i]->getY());
+								Turkey *t= new Turkey(entities[i]->getX(), entities[i]->getY());
+								add(t);
+								
 
 								entities[i]->isActive() = false;
+								break;
 							}
 						}
 
 					}
 
 					// check if the bullet is out
+
+					
 
 					if (entities[j]->getShowBullet()) {
 
