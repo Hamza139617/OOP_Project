@@ -176,19 +176,26 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	
 
+
+	int currentLevel = 0;
+	bool levelLoaded = false;
+
+	
+
+
+	// playstate is initialized over here 
+
 	levelManager = new LevelManager();
 	levelManager->init(mode, 42);
-	levelManager->loadLvl(0);
 
 	entityManager = new EntityManager();
 
+
+
+
 	heartTexxture.loadFromFile("Sprites/4x upscaled/heart.png");
 
-	levelManager->init(mode, 42);
-	levelManager->loadLvl(0);
 
-	spawner.init(entityManager, levelManager->getCurrentLvl());
-	spawner.populate(0);
 
 	bgTexture.loadFromFile("Sprites/level1Biome2.png");
 	music.openFromFile("Sprites/themeSong1.ogg");
@@ -236,6 +243,36 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	//runtime.regField("HEALTH", &playableCharacter->get());
 	//runtime.regField("HEALTH", &playableCharacter->getHealth());
 	//runtime.regField("HEALTH", &playableCharacter->getHealth());
+
+
+
+	// THIS IS THE GAME LOOP 
+	while (currentLevel < MAX_LEVELS) {
+
+		if (!levelLoaded) {
+
+			levelManager->loadLvl(currentLevel);
+
+			spawner.init(entityManager, levelManager->getCurrentLvl());
+			spawner.populate(currentLevel);
+
+			levelLoaded = true;
+
+
+		}
+
+		if (entityManager->getCount() == 0) {
+
+			levelLoaded = false;
+
+			currentLevel++;
+
+		}
+
+
+
+	}
+
 
 
 }

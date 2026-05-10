@@ -262,14 +262,14 @@ void EntityManager::update(float dt) {
 							attackX = playerX - attackW;
 						}
 
-						EntityRect attackBox(attackX, attackY, attackW, attackH);
+						EntityRect attackBox(attackX, attackY, attackW + 200, attackH + 20);
 						EntityRect enemyBox(enemyX, enemyY, enemyW, enemyH);
 
 						if (attackBox.overlaps(enemyBox)) {
 
 							entities[j]->getShowBullet() = false;
 
-							entities[i]->getHealth() -= 3;
+							entities[i]->getHealth() -= 1000;
 
 							if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
 						}

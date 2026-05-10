@@ -730,6 +730,8 @@ public:
 		bulletOut = false; // that the bullet is just fired 
 		bulletDirection = false;
 
+		health = 1000;
+
 	}
 
 
