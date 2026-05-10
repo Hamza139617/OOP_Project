@@ -3,6 +3,7 @@
 #include <SFML/Audio.hpp>
 #include "Entity.h"
 #include "Renderer.h"
+#include "Weapon.h"
 #include <iostream>
 using namespace sf;
 
@@ -30,6 +31,7 @@ protected:
 	Texture fireTexture;
 	Texture bulletTexture;
 	Sprite bulletSprite;
+	Texture machineGunTexture;
 	float fireImageWidth;
 	float fireImageHeight;
 	bool isFire;
@@ -42,6 +44,9 @@ protected:
 	float fireMaxDur;
 	bool bulletOut; // for showing the bullet is out
 	bool bulletDirection; // false for left and true for right 
+
+	float machineHeight;
+	float machineWidth;
 
 
 	// load the all texture sprite bool for the fire check and also 
@@ -79,8 +84,11 @@ protected:
 	bool hitRightEdge;
 	bool movingLeft;
 	bool movingRight;
+	Firearm** weapon;
+	int weaponCount;
 	bool face;
 	bool inVehicle;
+
 
 
 	float knifeFrameWidth;
@@ -95,6 +103,7 @@ protected:
 	float knifeTime;
 	float knifeTimeDur;
 	int knifeFrameMax;
+	bool heavyGun;
 	bool hasRun; // for showing has run once
 
 public:
@@ -107,9 +116,11 @@ public:
 		powerMaxTime = 10;
 		velocityX = 0.0f;
 		velocityY = 0.0f;
+		heavyGun = false;
 		width = 24;
 		height = 86;
 		change = false;
+		weaponCount = 0;
 		hitLeftEdge = false;
 		hitRightEdge = false;
 		knifeAttack = false;
@@ -120,6 +131,8 @@ public:
 		face = false; // face basically means the direction in which it is facing 
 
 		hasRun = false;
+
+		weapon = new Firearm*[5];
 
 		knifeAttack = false;
 		knifeFrameCurrent = 0;
@@ -137,6 +150,18 @@ public:
 
 
 		
+
+	}
+
+	void addWeapon(Firearm* newWeapon) {
+		weapon[weaponCount] = newWeapon;
+		weaponCount++;
+
+		if (newWeapon->getType()) {
+
+			heavyGun = true;
+
+		}
 
 	}
 
@@ -346,6 +371,8 @@ public:
 
 		
 
+		
+
 
 		if (type >= 0 && type < 2) {
 			bodyIdleSprite.setPosition(x, y);
@@ -450,6 +477,20 @@ public:
 		}
 		
 
+
+		if (heavyGun) {
+
+			bodyIdleSprite.setTexture(machineGunTexture);
+			bodyIdleSprite.setTextureRect(IntRect(0, 0, machineHeight, machineWidth));
+			float scaleX = 58.0f / imageWidth;
+			float scaleY = 58.0f / imageHeight;
+
+			if (face && hasRun) bodyIdleSprite.setScale(scaleX, scaleY);
+			else  if ((!face && !hasRun)) bodyIdleSprite.setScale(scaleX, scaleY);
+			else bodyIdleSprite.setScale(-scaleX, scaleY);
+
+
+		}
 
 	}
 
@@ -597,6 +638,10 @@ public:
 
 		bodyIdleTexture.loadFromFile("Sprites/4x upscaled/marcoIdle.png");
 		legIdleTexture.loadFromFile("Sprites/4x upscaled/marcoIdleLeg.png");
+		machineGunTexture.loadFromFile("Sprites/4x upscaled/marcoMachinegun.png");
+
+		machineHeight = 107;
+		machineWidth = 147;
 
 
 		// textures for the knife 

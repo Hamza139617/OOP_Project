@@ -152,6 +152,7 @@ private:
 
 public:
 	GameStateManager();
+	void applyPending();
 
 	void setState(GameState* newState);
 

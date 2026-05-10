@@ -21,6 +21,10 @@ protected:
 
 public:
 	
+	int& getX() { return x; }
+	int getY() const { return y; }
+	int getW() const { return width; }
+	int getH() const { return height; }
 
 
 };
@@ -39,7 +43,14 @@ public:
 	void update(float dt);
 	void render(int camX, int camY);
 
+	int& getX() { return x; }
+	int getY() const { return y; }
+	int getW() const { return width; }
+	int getH() const { return height; }
+
 
 };
+
+
 
 

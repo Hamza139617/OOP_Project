@@ -2,6 +2,8 @@
 #include "Constants.h"
 
 
+class Firearm;
+
 class PlayerSoldier;
 
 struct EntityRect
@@ -27,14 +29,18 @@ protected:
 	bool defaultIsFire;
 	bool defaultInVehicle;
 	bool defaultShowBullet;
+	Firearm* df;
+	bool defaultFree;
 public:
-	Entity() :x(0), y(0), width(16), height(16), type(0), velocityX(0.0f), velocityY(0.0f), active(true), facingRight(true),
-		defaultHealth(0), defaultIsFire(false), defaultInVehicle(false), defaultShowBullet(false) {}
+    Entity() :x(0), y(0), width(16), height(16), type(0), velocityX(0.0f), velocityY(0.0f), active(true), facingRight(true),
+		defaultHealth(0), defaultFree(false), defaultIsFire(false), defaultInVehicle(false), defaultShowBullet(false), df(nullptr) {}
 	virtual ~Entity() {}
     virtual bool& getIsFire() { return defaultIsFire; }
 	virtual void update(float dt) = 0;
 	virtual  void render(int camX, int camY) = 0;
 	virtual void bulletHit(int dmg, int right) {}
+	virtual void addWeapon(Firearm* weapon) {}
+	virtual Firearm* getFireArm() { return df; }
 	virtual void flameHit(int dmg) {}
 	virtual void collideWithPlayer(int indx) {}
 	virtual void playerNearby(int indx) {}
@@ -46,6 +52,7 @@ public:
 	virtual void moveTowardPlayer(int x) {}
 	virtual int getType() const { return type; }
 	virtual bool getMeleeAttack() const { return true; }
+	virtual bool& getIsFree() { return defaultFree; }
     virtual bool& getInVehicle()  { 
 		return defaultInVehicle; }
 	virtual void enterExit(PlayerSoldier* player) { return; }

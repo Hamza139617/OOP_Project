@@ -142,6 +142,7 @@
     <ClCompile Include="LevelManager.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="Vehicle.cpp" />
+    <ClCompile Include="Weapon.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Collectible.h" />
