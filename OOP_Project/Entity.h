@@ -259,7 +259,7 @@ public:
 
 							for (int t = 0; t < count; t++) {
 
-								if (entities[t]->getType() == 60 && entities[t]->isActive()) {
+								if ((entities[t]->getType() == 60  || entities[t]->getType() == 61) && entities[t]->isActive()) {
 
 
 
