@@ -12,6 +12,8 @@ protected:
 	Texture collectibleTexture;
 	Sprite collectibleSprite;
 
+	
+
 
 	float imageWidth;
 	float imageHeight;
@@ -34,8 +36,8 @@ private:
 public:
 	Turkey(int xC, int yC);
 
-	void update(float dt) override;
-	void render(int camX, int camY) override;
+	void update(float dt);
+	void render(int camX, int camY);
 
 
 };

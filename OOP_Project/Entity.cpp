@@ -75,6 +75,8 @@ void EntityManager::update(float dt) {
 
 			for (int j = 0; j < count; j++) {
 
+				if (!entities[i]->isActive()) break;
+
 				if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) { // entity[j]-> represents the playable character
 
 
@@ -119,14 +121,19 @@ void EntityManager::update(float dt) {
 							if (entities[i]->getHealth() <= 0) {
 
 								entities[count] = new Turkey(entities[i]->getX(), entities[i]->getY());
+								entities[count]->setActive(true);
+								count++;
 
 								entities[i]->isActive() = false;
+								break;
 							}
 						}
 
 					}
 
 					// check if the bullet is out
+
+					
 
 					if (entities[j]->getShowBullet()) {
 
