@@ -149,6 +149,7 @@
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="Entity.h" />
+    <ClInclude Include="LeaderBoard.h" />
     <ClInclude Include="MemHelper.h" />
     <ClInclude Include="HelperMath.h" />
     <ClInclude Include="VoiceDetector.h" />

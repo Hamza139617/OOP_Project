@@ -1,4 +1,5 @@
 #pragma once
+#include <SFML/Graphics.hpp>
 
 const int SCREEN_W = 1280;
 const int SCREEN_H = 720;
@@ -125,3 +126,16 @@ const double VC_PI = 3.14159265358979323846;
 
 const int NUM_BUFS = 2;
 const int FRAMES_EACH = 4096;
+
+const sf::Color GOLD = sf::Color(255, 215, 0, 255);
+const sf::Color SILVER = sf::Color(192, 192, 192, 255);
+const sf::Color BRONZE = sf::Color(205, 127, 50, 255);
+const sf::Color COL_NORMAL = sf::Color(220, 220, 220, 255);
+const sf::Color HEADER = sf::Color(255, 165, 0, 255); // orange
+const sf::Color BG_TITLE = sf::Color(255, 255, 50, 255); // yellow
+const sf::Color FLAWLESS = sf::Color(100, 255, 150, 255); // bright green
+
+const int MAX_ENTRIES = 10;
+ const int ENTRIES_PER_PAGE = 5;
+ const int FILE_PATH_CAP = 256;
+ const int COL_COUNT = 6;
