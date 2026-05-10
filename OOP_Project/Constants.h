@@ -105,3 +105,13 @@ const int LINE_BUF_LEN = 80;
 
 const float CHAR_W = 8.4f;
 const int PROMPT_LEN = 3;
+
+const int TEX_BULLET = 0;
+const int TEX_ROCKET = 1;
+const int TEX_FLAME = 2;
+const int TEX_LASER = 3;
+const int TEX_GRENADE = 4;
+const int TEX_EXPLOSION = 5;
+const int TEX_FIREPOOL = 6;
+const int TEX_SMOKE = 7;
+
