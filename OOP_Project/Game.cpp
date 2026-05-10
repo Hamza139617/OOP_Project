@@ -5,6 +5,7 @@
 #include"Vehicle.h"
 #include "Collectible.h"
 #include "InteractableObject.h"
+#include "SpawnManager.h"
 
 
 void Menu::moveButton() {
@@ -177,6 +178,12 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 
 	heartTexxture.loadFromFile("Sprites/4x upscaled/heart.png");
 
+	levelManager->init(mode, 42);
+	levelManager->loadLvl(0);
+
+	spawner.init(entityManager, levelManager->getCurrentLvl());
+	spawner.populate(0);
+
 	bgTexture.loadFromFile("Sprites/level1Biome2.png");
 	music.openFromFile("Sprites/themeSong1.ogg");
 	music.play();
@@ -217,64 +224,7 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	termFont.loadFromFile("Sprites/ARCADE_N.TTF");
 	terminal.init(termFont, SCREEN_W, SCREEN_H, &runtime);
 
-	rebelSoldier* rsoldier;
-	rsoldier = new rebelSoldier();
 
-	InteractableObject* s= new Supply(SCREEN_W / 3, 100);
-	entityManager->add(s);
-
-	bazookaSoldier* bsoldier;
-	bsoldier = new bazookaSoldier();
-	bsoldier->setPos(SCREEN_W , 100);
-	//entityManager->add(bsoldier);
-
-	Zombie* zombie;
-	zombie = new Zombie();
-	zombie->setPos(SCREEN_W-200, 100);
-	//entityManager->add(zombie);
-
-	Mummy* mummy;
-	mummy = new Mummy();
-	mummy->setPos(SCREEN_W / 6, 100);
-   //entityManager->add(mummy);
-
-	InteractableObject* pow;
-	pow = new Pow();
-	pow->setPos(SCREEN_W / 6, 100);
-	entityManager->add(pow);
-
-	Martian* martian = new Martian();
-	martian->setPos(SCREEN_W / 3, 100);
-	//entityManager->add(martian);
-
-	shieldedSoldier* ssoldier = new shieldedSoldier();
-	ssoldier->setPos(SCREEN_W / 3, 100);
-	ssoldier->getType();
-	//entityManager->add(ssoldier);
-
-	int placeX = SCREEN_W + 20;
-	rsoldier->setPos(SCREEN_W / 20, 100);
-	//entityManager->add(rsoldier);
-
-	GroundVehicle* metalSlug = new MetalSlug();
-	metalSlug->setPos(SCREEN_W / 7, 100);
-	metalSlug->setActive(true);
-	entityManager->add(metalSlug);
-
-	EnemyVehicle* bradley = new Bradley();
-	bradley->setPos(SCREEN_W / 5, 100);
-	bradley->setActive(true);
-	//entityManager->add(bradley);
-
-	EnemyVehicle* iron = new Iron();
-	iron->setPos(SCREEN_W / 5, 100);
-	iron->setActive(true);
-	//entityManager->add(iron);
-
-	AerialVehicle* flyer = new slugFlyer();
-	flyer->setPos(SCREEN_W / 2, 100);
-	flyer->setActive(true);
-	entityManager->add(flyer);
 
 
 	runtime.regField("HEALTH", &playableCharacter->getHealth());

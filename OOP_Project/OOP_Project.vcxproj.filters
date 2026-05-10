@@ -92,5 +92,11 @@
     <ClInclude Include="MemHelper.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="LeaderBoard.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="SpawnManager.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

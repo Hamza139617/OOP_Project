@@ -153,6 +153,7 @@
     <ClInclude Include="LeaderBoard.h" />
     <ClInclude Include="MemHelper.h" />
     <ClInclude Include="HelperMath.h" />
+    <ClInclude Include="SpawnManager.h" />
     <ClInclude Include="VoiceDetector.h" />
     <ClInclude Include="Weapon.h" />
     <ClInclude Include="UrduTerminal.h" />

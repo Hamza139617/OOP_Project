@@ -13,6 +13,7 @@ class EntityManager;
 class LevelManager;
 
 class GameStateManager;
+class SpawnManager;
 
 
 class GameState {
@@ -110,6 +111,9 @@ private:
     Music music;
 
 	sf::Texture heartTexxture;
+
+	SpawnManager spawner;
+	int currentLvlIdx;
 	
 	GameRunTime runtime;
 	UrduTerminal terminal;
