@@ -6,21 +6,21 @@
 #include<fstream>
 #include<SFML/Graphics.hpp>
 
-void write2digits(int n, char* buf)
+inline void write2digits(int n, char* buf)
 {
 	buf[0] = (char)('0' + (n / 10) % 10);
 	buf[1] = (char)('0' + (n % 10));
 
 }
 
-void write4digits(int n, char* buf)
+inline void write4digits(int n, char* buf)
 {
 	buf[0] = (char)('0' + (n / 1000) % 10);
 	buf[1] = (char)('0' + (n / 100) % 10);
 	buf[2] = (char)('0' + (n / 10) % 10);
 	buf[3] = (char)('0' + (n) % 10);
 }
-void makeDate(int d, int m, int y, char* buf)
+inline void makeDate(int d, int m, int y, char* buf)
 {
 	write2digits(d, buf + 0);
 	buf[2] = '/';
@@ -29,7 +29,7 @@ void makeDate(int d, int m, int y, char* buf)
 	write4digits(y, buf + 6);
 	buf[10]='\0';
 }
-void copyStr(char* dest, const char* src)
+inline void copyStr(char* dest, const char* src)
 {
 	int i = 0;
     if (!dest || !src) return;
@@ -41,14 +41,14 @@ void copyStr(char* dest, const char* src)
 	dest[i] = '\0';
 }
 
-int getlen(const char* s)
+inline int getlen(const char* s)
 {
 	int i = 0;
 	while (s[i])i++;
 	return i;
 }
 
-int strcmp(const char* a, const char* b)
+inline int strcmp(const char* a, const char* b)
 {
 	while (*a && *b && *a == *b)
 	{
@@ -57,7 +57,7 @@ int strcmp(const char* a, const char* b)
 	return (unsigned char)(*a) - (unsigned char)(*b);
 }
 
-void concat(char* dest, const char* src,  unsigned int size) {
+inline void concat(char* dest, const char* src,  unsigned int size) {
 	if (!dest || !src)return;
 
 	int pos = getlen(dest);
@@ -69,7 +69,7 @@ void concat(char* dest, const char* src,  unsigned int size) {
 	dest[pos] = '\0';
 }
 
-void zero(char* dest, int n)
+inline void zero(char* dest, int n)
 {
 	for (int i = 0; i < n; i++)
 	{
@@ -78,7 +78,7 @@ void zero(char* dest, int n)
 }
 
 
-int strToInt(const char* s)
+inline int strToInt(const char* s)
 {
 	if (!s)return 0;
 	int res = 0;
@@ -97,7 +97,7 @@ int strToInt(const char* s)
 	return neg ? -res : res;
 }
 
-void intToStr(int n, char* buf,int bufCap)
+inline void intToStr(int n, char* buf,int bufCap)
 {
 	int i = 0;
 	bool neg = n < 0;
@@ -131,7 +131,7 @@ void intToStr(int n, char* buf,int bufCap)
 	buf[out] = '\0';
 }
 
-void formatScore(int n, char* buf, int bufCap)
+inline void formatScore(int n, char* buf, int bufCap)
 {
 	char raw[16];
 	intToStr(n, raw, sizeof(raw));
@@ -151,7 +151,7 @@ void formatScore(int n, char* buf, int bufCap)
 	buf[out] = '\0';
 }
 
-char* token(char* src, char delim, char** saveptr)
+inline char* token(char* src, char delim, char** saveptr)
 {
 	char* start;
 
@@ -178,7 +178,7 @@ char* token(char* src, char delim, char** saveptr)
 	return start;
 }
 
-void stripNewline(char* s)
+inline void stripNewline(char* s)
 {
 	int n = getlen(s);
 	while (n > 0 && (s[n - 1] == '\n' || s[n - 1] == '\r'))

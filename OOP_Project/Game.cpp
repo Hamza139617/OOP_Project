@@ -28,7 +28,7 @@ void Menu::updateColors() {
 	}
 }
 
-Menu::Menu(GameStateManager* mgr): selection(0), showEnter(true), manager(mgr) {
+Menu::Menu(GameStateManager* mgr,Leaderboard&board): selection(0), showEnter(true), manager(mgr),board(board) {
 	menuObjects = new sf::Text[MENU_COUNT];
 
 	font.loadFromFile("Sprites/ARCADE_N.TTF");
@@ -145,7 +145,11 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 		*/
 
 		if (selection == 3)
-			window.close();
+		{
+			manager->setState(new LeaderboardState(board, manager));
+			return;
+		}
+
 		if (selection == 0) {
 			manager->setState(new PlayState(0));
 			return;
@@ -728,10 +732,12 @@ GameStateManager::GameStateManager() : currentState(nullptr) {
 
 }
 
-Game::Game() :window(sf::VideoMode(1280, 720), "Metal Slug") {
+Game::Game() :window(sf::VideoMode(1280, 720), "Metal Slug"),board("leaderboard.csv"),build(nullptr) {
 	window.setFramerateLimit(60);
 	Renderer::init(&window, "Sprites/", "Sprites/ARCADE_N.TTF");
-	stateManager.setState(new Menu(&stateManager));
+	board.loadFromFile();
+	board.initGraphics("Sprites/ARCADE_N.TTF", window.getSize().x, window.getSize().y);
+ stateManager.setState(new Menu(&stateManager, board));
     // apply initial state immediately so currentState is valid before run()
 	stateManager.applyPending();
 }

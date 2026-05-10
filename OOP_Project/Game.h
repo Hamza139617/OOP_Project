@@ -6,6 +6,7 @@
 #include"Vehicle.h"
 #include "Soldier.h"
 #include"UrduTerminal.h"
+#include"LeaderBoard.h"
 using namespace sf;
 
 class EntityManager;
@@ -72,7 +73,7 @@ private:
 
 	Clock inputClock;
    
-
+	Leaderboard& board;
 
 	void moveButton();
 
@@ -80,7 +81,7 @@ private:
 	void updateColors();
 
 public:
-	Menu(GameStateManager* mgr);
+	Menu(GameStateManager* mgr,Leaderboard&board);
 
 	~Menu();
 
@@ -97,10 +98,6 @@ public:
 
 
 };
-
-
-
-
 
 
 class PlayState : public GameState { // Inherits from game state 
@@ -169,6 +166,38 @@ public:
 };
 
 
+class LeaderboardState :public GameState
+{
+	Leaderboard& board;
+	GameStateManager* manager;
+	Font font;
+public:
+	LeaderboardState(Leaderboard& board, GameStateManager* mngr) :board(board), manager(mngr) {}
+	void handleInput(sf::RenderWindow& window, float t)
+	{
+		if (sf::Keyboard::isKeyPressed(sf::Keyboard::Escape))
+		{
+			manager->setState(new Menu(manager, board));
+			return;
+		}
+		if (board.isNameEntryActive()) {}
+
+	}
+	void update(float t)
+	{
+		board.update(t);
+	}
+	void render(sf::RenderWindow& window)
+	{
+		if (board.isNameEntryActive())
+			board.renderNameEntry(window);
+		else
+			board.render(window);
+	}
+	~LeaderboardState() {}
+};
+
+
 
 class Game {  // this representsthe wole gme 
 
@@ -179,11 +208,15 @@ private:
 	GameRunTime runtime;
 	UrduTerminal terminal;
 	Clock masterClock;
-
+	Leaderboard board;
+	ScoreEntryBuild* build;
 public:
 	Game();
 
 	void run();
 
-
+	~Game()
+	{
+		delete build;
+	}
 };
