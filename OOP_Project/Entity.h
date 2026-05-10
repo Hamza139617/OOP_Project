@@ -60,6 +60,7 @@ public:
 	virtual int getH()const { return height; }
 	bool& isActive() { return active; }
 	bool isFacingRight()const { return facingRight; }
+	virtual bool checkOccupier() const { return true; }
 	virtual int& getHealth() {
 		int temp = 3;
 		return temp;
@@ -158,7 +159,7 @@ public:
 
 		for (int i = 0; i < count; i++) {
 
-			if ((((entities[i]->getType() >= 25 && entities[i]->getType() <= 30) || (entities[i]->getType() == 70) && entities[i]->isActive())) ){
+			if ((((entities[i]->getType() >= 25 && entities[i]->getType() <= 30) || (entities[i]->getType() == 70 || entities[i]->getType() == 61) && entities[i]->isActive()))) {
 
 				for (int j = 0; j < count; j++) {
 
@@ -293,6 +294,69 @@ public:
 							}
 
 						}
+
+
+						// writting the logic for the vehicles to apply damage on enemies
+
+
+						for (int t = 0; t < count; t++) {
+
+							if ((entities[t]->getType() == 60 || entities[t]->getType() == 61) && entities[t]->checkOccupier()) {
+
+								// leveraging the concept of short circuit analysis 
+								if (entities[t]->getShowBullet()) {
+
+
+									int enemyX = entities[i]->getX();
+									int enemyY = entities[i]->getY();
+									int enemyW = entities[i]->getW();
+									int enemyH = entities[i]->getH();
+
+
+									int playerX = entities[t]->getBulletX();
+									int playerY = entities[t]->getBulletY();
+									int playerW = entities[t]->getBulletWidth();
+									int playerH = entities[t]->getBulletHeight();
+
+
+
+									int attackW = 20;
+									int attackH = 20;
+									int attackX;
+									int attackY = playerY + playerH / 2 - attackH / 2;
+
+									if (entities[t]->getFace()) {
+										attackX = playerX + playerW;
+									}
+									else {
+										attackX = playerX - attackW;
+									}
+
+									EntityRect attackBox(attackX, attackY, attackW, attackH);
+									EntityRect enemyBox(enemyX, enemyY, enemyW, enemyH);
+
+									if (attackBox.overlaps(enemyBox)) {
+
+										entities[t]->getShowBullet() = false;
+
+										entities[i]->getHealth() -= 3;
+
+										if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
+									}
+
+
+
+								}
+
+								
+
+
+
+							}
+
+						}
+
+
 
 						// the part of the playable character taking the damage of the enemy 
 

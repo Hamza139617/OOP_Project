@@ -25,7 +25,7 @@ protected:
 	float bulletImageHeight;
 	bool bulletOut; // for showing the bullet is out
 	bool bulletDirection; // false for left and true for right 
-	
+	bool face;
 	
 
 	// looks 
@@ -44,6 +44,15 @@ public:
 	virtual void render(int camX, int camY) = 0;
 	virtual void handleInput() = 0;
 
+	int getBulletX() const { return bulletX; }
+	int getBulletY() const { return bulletY; }
+
+	bool& getShowBullet() { return bulletShow; }
+	int getBulletWidth() const { return bulletImageWidth; }
+	int getBulletHeight() const { return bulletImageHeight; }
+
+	bool getFace() const { return face; }
+
 	// this is the base structure of the vehicle class
 
 };
@@ -58,7 +67,6 @@ protected:
 	bool hitRightEdge;
 	bool movingLeft;
 	bool movingRight;
-	bool face;
 	bool hasRun;
 
 
@@ -374,7 +382,6 @@ protected:
 	bool hitRightEdge;
 	bool movingLeft;
 	bool movingRight;
-	bool face;
 	bool hasRun;
 	bool inAir;
 
@@ -440,6 +447,9 @@ public:
 
 		velocityX = 0.0f;
 
+		if(occupier != nullptr )
+		velocityY = 0.0f;
+
 		if (Keyboard::isKeyPressed(Keyboard::Right) && occupier != nullptr) {
 			if (!hitRightEdge)
 				velocityX = speed;
@@ -465,10 +475,18 @@ public:
 
 		if (Keyboard::isKeyPressed(Keyboard::Up) && occupier != nullptr) {
 
-			velocityY = speed;
+			velocityY = -speed;
 
 
 		}
+		
+
+		if (Keyboard::isKeyPressed(Keyboard::Down) && occupier != nullptr) {
+
+			velocityY += speed;
+
+		}
+
 
 		static bool eWasDown = false;
 		if (Keyboard::isKeyPressed(Keyboard::E) && occupier != nullptr ) {
@@ -559,19 +577,31 @@ public:
 
 
 		// all the movement functions
+		float scaleX = 140.0f / imageWidth;
+		float scaleY = 140.0f / imageHeight;
+
+
+		if (movingLeft) {
+			vehicleSprite.setScale(-scaleX, scaleY);
+			face = false;
+		}
+		else if(movingRight){
+			vehicleSprite.setScale(scaleX, scaleY);
+			face = true;
+		}
 
 
 
 		
 			vehicleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
 
-			float scaleX = 140.0f / imageWidth;
-			float scaleY = 140.0f / imageHeight;
+		
 
 			if (face)
 				vehicleSprite.setScale(scaleX, scaleY);
 			else vehicleSprite.setScale(-scaleX, scaleY);
 		
+			
 
 
 	}
@@ -647,7 +677,7 @@ protected:
 	bool hitRightEdge;
 	bool movingLeft;
 	bool movingRight;
-	bool face;
+
     bool hasRun;
 
 
