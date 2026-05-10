@@ -148,6 +148,9 @@
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="Entity.h" />
+    <ClInclude Include="MemHelper.h" />
+    <ClInclude Include="HelperMath.h" />
+    <ClInclude Include="VoiceDetector.h" />
     <ClInclude Include="Weapon.h" />
     <ClInclude Include="UrduTerminal.h" />
     <ClInclude Include="InteractableObject.h" />

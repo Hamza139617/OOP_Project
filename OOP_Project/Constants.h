@@ -115,3 +115,13 @@ const int TEX_EXPLOSION = 5;
 const int TEX_FIREPOOL = 6;
 const int TEX_SMOKE = 7;
 
+const int VC_FFT_SIZE = 2048;
+const int VC_SAMPLE_RATE = 44100;
+const int VC_MIC_BUFS = 2;
+const int VC_MIC_BUFS_FRAMES = VC_FFT_SIZE * 4;
+const float VC_THRESHOLD = 0.40f;
+const int VC_LIVE_CAPACITY = VC_SAMPLE_RATE * 5;
+const double VC_PI = 3.14159265358979323846;
+
+const int NUM_BUFS = 2;
+const int FRAMES_EACH = 4096;
