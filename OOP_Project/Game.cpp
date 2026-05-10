@@ -176,6 +176,12 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	
 
+	levelManager = new LevelManager();
+	levelManager->init(mode, 42);
+	levelManager->loadLvl(0);
+
+	entityManager = new EntityManager();
+
 	heartTexxture.loadFromFile("Sprites/4x upscaled/heart.png");
 
 	levelManager->init(mode, 42);
@@ -211,11 +217,9 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	bgA.setPosition(0.0, 0.0);
 	bgB.setPosition(scaledWidth, 0.0);
 
-	levelManager = new LevelManager();
-	levelManager->init(mode, 42);
-	levelManager->loadLvl(0);
+	
 
-	entityManager = new EntityManager();
+
 
 	playableCharacter = new Marco();
 	playableCharacter->setPos(SCREEN_W / 2, 100);
