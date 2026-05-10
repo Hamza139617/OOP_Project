@@ -220,7 +220,7 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	Zombie* zombie;
 	zombie = new Zombie();
 	zombie->setPos(SCREEN_W-200, 100);
-	//entityManager->add(zombie);
+	entityManager->add(zombie);
 
 	Mummy* mummy;
 	mummy = new Mummy();
@@ -228,22 +228,28 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	//entityManager->add(mummy);
 
 	Martian* martian = new Martian();
-	martian->setPos(SCREEN_W / 3, 100);
+	//martian->setPos(SCREEN_W / 3, 100);
 	//entityManager->add(martian);
 
 	shieldedSoldier* ssoldier = new shieldedSoldier();
-	//ssoldier->setPos(SCREEN_W / 3, 100);
-	/*ssoldier->getType();*/
+	ssoldier->setPos(SCREEN_W / 3, 100);
+	ssoldier->getType();
 	//entityManager->add(ssoldier);
 
 	int placeX = SCREEN_W + 20;
 	rsoldier->setPos(SCREEN_W / 20, 100);
-	entityManager->add(rsoldier);
+	//entityManager->add(rsoldier);
 
 	GroundVehicle* metalSlug = new MetalSlug();
 	metalSlug->setPos(SCREEN_W / 2, 100);
 	metalSlug->setActive(true);
-	entityManager->add(metalSlug);
+	//entityManager->add(metalSlug);
+
+	EnemyVehicle* bradley = new Bradley();
+	bradley->setPos(SCREEN_W / 5, 100);
+	bradley->setActive(true);
+	entityManager->add(bradley);
+
 
 	runtime.regField("HEALTH", &playableCharacter->getHealth());
 	//

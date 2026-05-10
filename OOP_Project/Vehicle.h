@@ -405,6 +405,40 @@ public:
 
 	}
 
+	void moveTowardPlayer(int playerX) {
+
+
+
+		if (isFire) return;
+
+		if (playerX < x) {
+			movingLeft = true;
+			movingRight = false;
+
+			velocityX = -speed;
+
+			if (x - playerX < 500) {
+				isFire = true;
+			}
+
+
+		}
+		else {
+			movingRight = true;
+			movingLeft = false;
+			velocityX = speed;
+
+			if (playerX - x < 500) isFire = true;
+
+
+		}
+
+
+
+
+	}
+
+
 	void move(float dt) {
 
 		hasRun = true;
@@ -425,7 +459,7 @@ public:
 			float scaleY = 140.0f / imageHeight;
 
 
-			if (movingLeft) {
+			if (!movingLeft) {
 				vehicleSprite.setScale(-scaleX, scaleY);
 				face = false;
 			}
@@ -534,10 +568,18 @@ public:
 
 
 
+
+
 	int& getX() { return x; }
 	int getY() const { return y; }
 	int getW() const { return width; }
 	int getH() const { return height; }
+	bool& getIsFire() { return isFire; }
+
+	int getBulletX() const { return bulletX; }
+	int getBulletY() const { return bulletY; }
+	int getBulletWidth() const { return bulletImageWidth; }
+	int getBulletHeight() const { return bulletImageHeight; }
 
 	bool checkOccupier() const {
 
@@ -548,7 +590,69 @@ public:
 
 	int getType() const { return type; }
 
+	virtual void handleInput() {
+
+	}
+
 
 };
 
 
+
+class Bradley : public EnemyVehicle {
+
+private:
+
+	
+
+
+public:
+	Bradley() {
+
+		type = 70;
+		speed = 60.0f;
+		velocityY = 0.0f;
+		velocityX = 0.0f;
+		width = 50;
+		height = 130;
+		movingLeft = false;
+		movingRight = false;
+
+		health = 30;
+
+		vehicleTexture.loadFromFile("Sprites/4x upscaled/bradleyMoving.png");
+		vehicleSprite.setTexture(vehicleTexture);
+		vehicleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
+
+		
+
+		imageWidth = 333;
+		imageHeight = 218;
+		currentFrame = 0;
+		maxFrame = 4;
+		currentFrameDur = 0.0f;
+		maxFrameDur = 0.08f;
+
+		float scaleX = 80.0f / imageWidth;
+		float scaleY = 80.0f / imageHeight;
+
+		vehicleSprite.setScale(scaleX, scaleY);
+
+		bulletTexture.loadFromFile("Sprites/4x upscaled/flyingTaraMissile.png");
+		isFire = false;
+		bulletX = 0;
+		bulletY = 0;
+		bulletShow = false; // decides if the bullet is going to be shown or not
+		bulletImageHeight = 40;
+		bulletImageWidth = 128;
+		bulletOut = false; // tells that a fresh bullet was fired
+		bulletDirection = false; 
+
+		//desinging the bullet 
+
+		bulletSprite.setTexture(bulletTexture);
+		bulletSprite.setTextureRect(IntRect(0, 0, bulletImageWidth, bulletImageHeight));
+
+	}
+
+};

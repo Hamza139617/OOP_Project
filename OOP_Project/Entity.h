@@ -158,7 +158,7 @@ public:
 
 		for (int i = 0; i < count; i++) {
 
-			if (entities[i]->getType() >= 25 && entities[i]->getType() <= 30 && entities[i]->isActive()) {
+			if ((((entities[i]->getType() >= 25 && entities[i]->getType() <= 30) || (entities[i]->getType() == 70) && entities[i]->isActive())) ){
 
 				for (int j = 0; j < count; j++) {
 
