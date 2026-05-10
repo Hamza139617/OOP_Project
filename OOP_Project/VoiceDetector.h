@@ -417,6 +417,8 @@ class MicInput
 	void  requeue(int i)
 	{
 		headers[i].dwFlags = 0;
-		headers[i].
+		headers[i].dwBytesRecorded = 0;
+		waveInPrepareHeader(handle, &headers[i], sizeof(WAVEHDR));
+		waveInAddBuffer(handle, &headers[i], sizeof(WAVEHDR));
 	}
 };
