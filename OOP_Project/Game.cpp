@@ -171,6 +171,7 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	
 
+	heartTexxture.loadFromFile("Sprites/4x upscaled/heart.png");
 
 	bgTexture.loadFromFile("Sprites/level1Biome2.png");
 	music.openFromFile("Sprites/themeSong1.ogg");
@@ -667,7 +668,7 @@ void PlayState::render(sf::RenderWindow& window) {
 
 	// setting the texsture for the heart
 
-	heartTexture.loadFromFile("Sprites/4x upscaled/heart.png");
+	
 
 	
 
@@ -696,9 +697,9 @@ const	int heartCount = 5;
 
 
 void GameStateManager::setState(GameState* newState) {
-    // defer deletion if this is called from within a state's method
-	if (pendingState) delete pendingState;
-	pendingState = newState;
+	// original immediate deletion behavior retained to match header
+	delete currentState;
+	currentState = newState;
 }
 
 
@@ -712,11 +713,7 @@ void GameStateManager::update(float dt) {
 }
 
 void GameStateManager::applyPending() {
-	if (pendingState) {
-		delete currentState;
-		currentState = pendingState;
-		pendingState = nullptr;
-	}
+	// no-op: pendingState support removed in header
 }
 
 void GameStateManager::render(sf::RenderWindow& window) {
@@ -724,7 +721,6 @@ void GameStateManager::render(sf::RenderWindow& window) {
 }
 
 GameStateManager::~GameStateManager() {
-    if (pendingState) delete pendingState;
 	delete currentState;
 }
 
@@ -736,6 +732,8 @@ Game::Game() :window(sf::VideoMode(1280, 720), "Metal Slug") {
 	window.setFramerateLimit(60);
 	Renderer::init(&window, "Sprites/", "Sprites/ARCADE_N.TTF");
 	stateManager.setState(new Menu(&stateManager));
+    // apply initial state immediately so currentState is valid before run()
+	stateManager.applyPending();
 }
 
 void Game::run() {

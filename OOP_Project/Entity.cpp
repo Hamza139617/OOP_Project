@@ -72,7 +72,7 @@ void EntityManager::update(float dt) {
 	for (int i = 0; i < count; i++) {
 
 
-		if (entities[i]->getType() == 40 ) {
+		if (entities[i]->getType() == 40 && entities[i]->isActive()) {
 
 			for (int j = 0; j < count; j++) {
 
@@ -104,7 +104,7 @@ void EntityManager::update(float dt) {
 		}
 
 
-		if (entities[i]->getType() == 299) {
+		if (entities[i]->getType() == 299 && entities[i]->isActive()) {
 
 			for (int j = 0; j < count; j++) {
 
@@ -135,7 +135,7 @@ void EntityManager::update(float dt) {
 
 		}
 
-		if (entities[i]->getType() == 300) {
+		if (entities[i]->getType() == 300 && entities[i]->isActive()) {
 
 			for (int j = 0; j < count; j++) {
 
@@ -219,9 +219,9 @@ void EntityManager::update(float dt) {
 							entities[i]->getHealth() -= 3;
 							if (entities[i]->getHealth() <= 0) {
 
-								entities[count] = new Turkey(entities[i]->getX(), entities[i]->getY());
-								entities[count]->setActive(true);
-								count++;
+								Turkey *t= new Turkey(entities[i]->getX(), entities[i]->getY());
+								add(t);
+								
 
 								entities[i]->isActive() = false;
 								break;

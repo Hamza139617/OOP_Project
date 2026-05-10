@@ -154,6 +154,8 @@ public:
 	}
 
 	void addWeapon(Firearm* newWeapon) {
+
+		if (weaponCount >= 5) return;
 		weapon[weaponCount] = newWeapon;
 		weaponCount++;
 

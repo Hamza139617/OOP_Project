@@ -111,6 +111,8 @@ private:
 	LevelManager* levelManager;
 	PlayerSoldier* playableCharacter;
     Music music;
+
+	sf::Texture heartTexxture;
 	
 	GameRunTime runtime;
 	UrduTerminal terminal;

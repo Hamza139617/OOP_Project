@@ -272,7 +272,7 @@ protected:
 	int fireRate;
 	float range;
 public:
-	Firearm(int type, int ammmo, int fireRate, float range, float meleeRange = 0, float meleeCooldown = 0) :Weapons(type, ammo, fireRate, meleeRange, meleeCooldown), fireRate(fireRate), range(range) {}
+	Firearm(int type, int ammo, int fireRate, float range, float meleeRange = 0, float meleeCooldown = 0) :Weapons(type, ammo, fireRate, meleeRange, meleeCooldown), fireRate(fireRate), range(range) {}
 	virtual ~Firearm() {}
 
 	virtual void startFiring() {}
