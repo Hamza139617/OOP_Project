@@ -5,6 +5,7 @@
 #include "LevelManager.h"
 #include"Vehicle.h"
 #include "Soldier.h"
+#include"KeyComboDetector.h"
 using namespace sf;
 
 class EntityManager;
@@ -111,6 +112,13 @@ private:
 	PlayerSoldier* playableCharacter;
     Music music;
 	
+	GameRunTime runtime;
+	UrduTerminal terminal;
+	long elapsedMs;
+	sf::Clock msClock;
+
+	sf::Font termFont;
+
 	int mode;
 	bool  isSolidPixel(int px, int py);
 	void collision(PlayerSoldier* p);
@@ -165,6 +173,9 @@ private:
 	GameStateManager stateManager;
 	RenderWindow window;
 	Clock clock;
+	GameRunTime runtime;
+	UrduTerminal terminal;
+	Clock masterClock;
 
 public:
 	Game();

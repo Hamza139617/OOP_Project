@@ -165,7 +165,7 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 
 }
 
-PlayState::PlayState(int m) : mode(m) {
+PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	
 
 
@@ -206,7 +206,8 @@ PlayState::PlayState(int m) : mode(m) {
 	playableCharacter->setPos(SCREEN_W / 2, 100);
 	entityManager->add(playableCharacter);
 
-
+	termFont.loadFromFile("Sprites/ARCADE_N.TTF");
+	terminal.init(termFont, SCREEN_W, SCREEN_H, &runtime);
 
 	rebelSoldier* rsoldier;
 	rsoldier = new rebelSoldier();
@@ -244,8 +245,12 @@ PlayState::PlayState(int m) : mode(m) {
 	metalSlug->setActive(true);
 	entityManager->add(metalSlug);
 
+	runtime.regField("HEALTH", &playableCharacter->getHealth());
+	//
+	//runtime.regField("HEALTH", &playableCharacter->get());
+	//runtime.regField("HEALTH", &playableCharacter->getHealth());
+	//runtime.regField("HEALTH", &playableCharacter->getHealth());
 
-	
 
 }
 
@@ -609,6 +614,9 @@ void PlayState::update(float dt) {
 	playableCharacter->getChange() = false;
 	}
 	
+	elapsedMs = (long)msClock.getElapsedTime().asMilliseconds();
+	terminal.updateInput(dt, elapsedMs);
+	terminal.update(dt);
 
 	music.setLoop(true);
 
@@ -648,7 +656,7 @@ const	int heartCount = 5;
 		window.draw(heartSprite[i]);
 	}
 
-	
+	terminal.render(window);
 
 
 }

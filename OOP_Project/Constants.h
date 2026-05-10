@@ -66,3 +66,42 @@ const int TEX_RENDERER_COUNT = 33;
 const double PI = 3.14159565358979;
 const double TWO_PI = 2 * PI;
 
+const int LIVE_BUF_CAP = 44100 * 3;
+const int COMBO_MAX_PRESSES = 8;
+const int HISTORY_MAX = 20;
+const int HISTORY_ENTRY_LEN = 256;
+
+const int TOKEN_KEYWORD = 0;
+const int TOKEN_FIELD = 1;
+const int TOKEN_NUMBER = 2;
+const int TOKEN_COMMA = 3;
+const int TOKEN_UNKNOWN = 4;
+const int TOKEN_END = 5;
+
+const int ADD = 0;
+const int SUBTRACT = 1;
+const int SET = 2;
+const int PRINT = 3;
+const int UNKNOWN = -1;
+
+const int MAX_FIELDS = 16;
+const int MAX_OUTPUT = 512;
+
+extern const char* const JAMA;
+extern const char* const NIKALO;
+extern const char* const RAKH;
+extern const char* const DIKHA;
+
+extern const char* const LIVES;
+extern const char* const AMMO;
+extern const char* const GRENADES;
+extern const char* const HEALTH;
+extern const char* const SCORE;
+
+const int INPUT_MAX = 256;
+const int DISPLAY_MAX = 512;
+const int OUTPUT_LINES = 18;
+const int LINE_BUF_LEN = 80;
+
+const float CHAR_W = 8.4f;
+const int PROMPT_LEN = 3;
