@@ -282,8 +282,8 @@ public:
 
 class Pistol :public Firearm
 {
-	static const int DAMAGE = 3;
-	static const int FIRERATE = 4;
+	static const int DAMAGE;
+	static const int FIRERATE;
 
 	float shootInterval;
 
@@ -316,11 +316,13 @@ public:
 	
 	
 };
+ const int Pistol::DAMAGE = 3;
+ const int Pistol::FIRERATE = 4;
 
 class HeavyMachineGun :public Firearm
 {
-	static const int DAMAGE = 3;
-	static const int FIRERATE = 8;
+	static const int DAMAGE;
+	static const int FIRERATE;
 
 	bool isFiring;
 	float shootInterval;
@@ -352,11 +354,18 @@ public:
 	}
 
 };
+ const int HeavyMachineGun::DAMAGE = 3;
+const int HeavyMachineGun::FIRERATE = 8;
+
+
+
+
+
 
 class RocketLauncher :public Firearm
 {
-	static const int DAMAGE = 5;
-	static const int BLAST_RADIUS = 3; //3 blocks
+	static const int DAMAGE;
+	static const int BLAST_RADIUS;; //3 blocks
 
 	int reloadTime;
 	int blastRadius;
@@ -389,11 +398,13 @@ public:
 	bool getIsReloading()const { return isReloading; }
 
 };
+ const int RocketLauncher::DAMAGE = 5;
+ const int RocketLauncher::BLAST_RADIUS = 3; //3 blocks
 
 class FlameShot :public Firearm
 {
-	static const int LENGTH = 5;
-	static const int DAMAGE_RATE = 2;//per second
+	static const int LENGTH;
+	static const int DAMAGE_RATE;//per second
 
 	int damageRate;
 	int length;
@@ -439,6 +450,8 @@ public:
 
 
 };
+ const int FlameShot::LENGTH = 5;
+ const int FlameShot = 2;//per second
 
 class LaserGun :public Firearm
 {
@@ -472,7 +485,7 @@ class Grenade :public Weapons
 {
 protected:
 	int blastRad;//in blocks
-	float  fuseTime; 
+	float  fuseTime;
 	int greCount;
 	int greDmg;
 
@@ -490,5 +503,90 @@ public:
 		exploded = false;
 	}
 	virtual~Grenade() {}
+	virtual void explode() = 0;
+	void fire()
+	{
+		//throwGrenade()
+	}
+	void reload() {}
+	void startFiring() {}
+	void stopFiring() {}
+
+	bool isInAir()const { return inAir; }
+	bool hasExploded()const { return exploded; }
+	int getCount()const { return greCount; }
+	int getDamage()const { return greDmg; }
+	int getBlastRadius() { return blastRad; }
+	void resetExplode()
+	{
+		exploded = false;;
+	}
+	void addGrenades(int n)
+	{
+		greCount += n;
+	}
+
 
 };
+
+
+class HandGrenade :public Grenade
+{
+	static const int DAMAGE;
+	static const int BLAST_BLOCKS;
+	static const float FUSE;// = 2.f;
+
+public:
+	HandGrenade(int count = 10) :Grenade(0, count, DAMAGE, BLAST_BLOCKS, FUSE) {}
+	void explode() {
+	//animation
+	}
+
+	
+};
+
+ const int HandGrenade::DAMAGE = 20;
+ const int HandGrenade = 3;
+ const float HandGrenade = 2.f;
+
+class FireBombGrenade :public Grenade
+{
+	static const int DAMAGE ;
+	static const int BLAST_BLOCKS ;
+	static const int POOL_RADIUS ;
+	static const int POOL_DUR ;
+
+	static const float FUSE;
+	int firePoolTime;
+	int firePoolRadius;
+	bool poolActive;
+
+	sf::Clock poolClock;
+	sf::Clock explosionClock;
+
+public:
+	FireBombGrenade(int count = 0) :Grenade(1, count, DAMAGE, BLAST_BLOCKS, FUSE)
+	{
+		firePoolTime = POOL_DUR;
+		firePoolRadius = POOL_RADIUS;
+		poolActive = false;
+
+	}
+
+	void explode()
+	{
+		//animation
+		explosionClock.restart();
+		//fire pool spawning
+	}
+
+	bool isPoolActive()const
+	{
+		return poolActive && poolClock.getElapsedTime().asSeconds() < firePoolTime;
+	}
+};
+const float FireBombGrenade::FUSE = 99.f;
+ const int FireBombGrenade::DAMAGE = 20;
+ const int FireBombGrenade::BLAST_BLOCKS = 3;
+ const int FireBombGrenade::POOL_RADIUS = 3;
+ const int FireBombGrenade::POOL_DUR = 10;
