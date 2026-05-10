@@ -1,9 +1,8 @@
+
 #pragma once
 #include "Entity.h"
 #include <SFML/Graphics.hpp>
-#include "Constants.h"
 #include <iostream>
-
 
 using namespace sf;
 
@@ -33,28 +32,11 @@ private:
 	// WHEN		enemy dies pass x and y coordinate to the turkey sometimes 
 
 public:
-	Turkey(int xC, int yC) {
-		type = 40;
-		healthUnit;
+	Turkey(int xC, int yC);
 
-		collectibleTexture.loadFromFile("Sprites/4x upscaled/turkeyImage.png");
-		imageWidth = 104;
-		imageHeight = 132;
+	void update(float dt) override;
+	void render(int camX, int camY) override;
 
-		x = xC;
-		y = yC;
-
-
-		collectibleSprite.setTexture(collectibleTexture);
-		collectibleSprite.setTextureRect(IntRect(0, 0, imageWidth, imageHeight));
-		
-		float scaleX = 58.0 / imageWidth;
-		float scaleY = 58.0 / imageHeight;
-
-		collectibleSprite.setScale(scaleX, scaleY);
-		collectibleSprite.setPosition(x, y);
-
-	}
 
 };
 

@@ -238,7 +238,7 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 
 	int placeX = SCREEN_W + 20;
 	rsoldier->setPos(SCREEN_W / 20, 100);
-	//entityManager->add(rsoldier);
+	entityManager->add(rsoldier);
 
 	GroundVehicle* metalSlug = new MetalSlug();
 	metalSlug->setPos(SCREEN_W / 7, 100);
@@ -657,6 +657,7 @@ void PlayState::render(sf::RenderWindow& window) {
 	// setting the texsture for the heart
 
 	heartTexture.loadFromFile("Sprites/4x upscaled/heart.png");
+
 	
 
 	int heartX;
