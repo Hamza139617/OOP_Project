@@ -7,6 +7,7 @@
 #include "Soldier.h"
 #include"UrduTerminal.h"
 #include"LeaderBoard.h"
+#include "SpawnManager.h"
 using namespace sf;
 
 class EntityManager;
