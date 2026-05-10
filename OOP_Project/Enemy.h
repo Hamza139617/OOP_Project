@@ -448,6 +448,8 @@ public:
 
 	int getW()const { return width; }
 	int getH()const { return height; }
+	int& getX() { return x; }
+	int getY() const { return y; }
 
 	int& getHealth()  { return health; }
 
