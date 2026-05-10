@@ -5,7 +5,7 @@
 #include "LevelManager.h"
 #include"Vehicle.h"
 #include "Soldier.h"
-#include"KeyComboDetector.h"
+#include"UrduTerminal.h"
 using namespace sf;
 
 class EntityManager;
