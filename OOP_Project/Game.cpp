@@ -666,7 +666,8 @@ void PlayState::update(float dt) {
 			if (!e || !e->isActive()) continue;
 			int t = e->getType();
 
-			if (t < 0 || t  > 3) enemyCount++;
+			bool isActualEnemy = (t >= 25 && t <= 30) || t == 70;
+			if (isActualEnemy) enemyCount++;
 
 		}
 
@@ -799,7 +800,7 @@ void PlayState::render(sf::RenderWindow& window) {
 	}
 
 
-	int k = (playableCharacter->getHealth() / 2000);
+	int k = playableCharacter->getHealth() / 200;
 
 	for (int i = 0; i < k; i++) {
 
