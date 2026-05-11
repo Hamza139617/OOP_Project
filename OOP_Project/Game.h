@@ -112,6 +112,7 @@ private:
     Music music;
 
 	sf::Texture heartTexture;
+	sf::Sprite heartSprite;
 
 	SpawnManager spawner;
 	int currentLvlIdx;

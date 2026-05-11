@@ -484,8 +484,8 @@ public:
 
 			bodyIdleSprite.setTexture(machineGunTexture);
 			bodyIdleSprite.setTextureRect(IntRect(0, 0, machineHeight, machineWidth));
-			float scaleX = 58.0f / imageWidth;
-			float scaleY = 58.0f / imageHeight;
+			float scaleX = 65.0f / machineWidth;
+			float scaleY = 65.0f / machineHeight;
 
 			if (face && hasRun) bodyIdleSprite.setScale(scaleX, scaleY);
 			else  if ((!face && !hasRun)) bodyIdleSprite.setScale(scaleX, scaleY);
@@ -617,6 +617,8 @@ public:
 	int getBulletX() const { return bulletX; }
 	int getBulletY() const { return bulletY; }
 
+
+
 };
 
 
@@ -730,7 +732,7 @@ public:
 		bulletOut = false; // that the bullet is just fired 
 		bulletDirection = false;
 
-		health = 1000;
+		health = 10000;
 
 	}
 
@@ -830,6 +832,15 @@ public:
 
 		bulletOut = false; // that the bullet is just fired 
 		bulletDirection = false;
+
+
+		machineGunTexture.loadFromFile("Sprites/4x upscaled/tarmaMachineGun.png");
+
+		machineHeight = 107;
+		machineWidth = 147;
+
+		health = 1000;
+
 
 
 	}
@@ -937,6 +948,15 @@ public:
 		bulletDirection = false;
 
 
+		machineGunTexture.loadFromFile("Sprites/eriMachineGun.png");
+
+		machineHeight = 27;
+		machineWidth = 41;
+
+		health = 1000;
+
+
+
 	}
 };
 
@@ -1035,6 +1055,14 @@ public:
 
 		bulletOut = false; // that the bullet is just fired 
 		bulletDirection = false;
+
+
+		machineGunTexture.loadFromFile("Sprites/4x upscaled/fiolinaMachineGun.png");
+
+		machineHeight = 104;
+		machineWidth = 155;
+
+		health = 1000;
 
 
 

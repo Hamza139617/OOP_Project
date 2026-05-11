@@ -728,7 +728,11 @@ void PlayState::update(float dt) {
 
 	// write the entity manager score undertaking 
 
-	char buf[7];
+	score = entityManager->getScore();
+
+
+
+	char buf[16];
 	int s = score;
 
 	for (int i = 5; i >= 0; i--) {
@@ -740,7 +744,17 @@ void PlayState::update(float dt) {
 	}
 	buf[6] = '\0';
 
-	char display[16] = "SCORE ";
+	char display[16];
+	display[0] = 'S';
+	display[1] = 'C';
+	display[2] = 'O';
+	display[3] = 'R';
+	display[4] = 'E';
+	display[5] = ' ';
+
+	for (int i = 0; i < 6; i++) display[6 + i] = buf[i];
+	display[12] = '\0';
+	scoreTxt.setString(display);
 	int offset = 7;
 
 	for (int i = 0; i < 6; i++) display[offset + i] = buf[i];
@@ -781,7 +795,16 @@ void PlayState::render(sf::RenderWindow& window) {
 		heartSprite[i].setTexture(heartTexture);
 		heartSprite[i].setScale(0.25f, 0.25f);
 		heartSprite[i].setPosition(1100 + (35 * i), 30);
+		
+	}
+
+
+	int k = (playableCharacter->getHealth() / 2000);
+
+	for (int i = 0; i < k; i++) {
+
 		window.draw(heartSprite[i]);
+
 	}
 
 	terminal.render(window);
