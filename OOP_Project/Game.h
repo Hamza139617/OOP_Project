@@ -124,10 +124,22 @@ private:
 	sf::Font termFont;
 
 	int mode;
+
+	int currentLevel;
+	bool levelLoaded;
+
+	sf::Texture biomeTextures[3];
+	int lastBiome;
+
+	
+	sf::Text scoreTxt;
+
 	bool  isSolidPixel(int px, int py);
 	void collision(PlayerSoldier* p);
 
 public:
+
+	int score;
 	PlayState(int m);
 
    void handleInput(RenderWindow& window, float dt) override;

@@ -263,56 +263,56 @@ public:
 	}
 
 	void render(int camX, int camY) {
-
+		
 		int screenX = x - camX;
-		int screenY = y  - camY;
-		int screeny = (y + (height / 2)) - camY;
+		int screenY = y - camY;
 
 		if (screenX + width < 0 || screenX > SCREEN_W) return;
 		if (screenY + height < 0 || screenY > SCREEN_H) return;
 
 		vehicleSprite.setPosition((float)screenX, (float)screenY);
-
-		
-
 		Renderer::window->draw(vehicleSprite);
-
-		// rendiring the bullet
-
 
 		if (bulletShow && bulletOut) {
 
 			if (face) {
-				bulletSprite.setPosition((float)screenX + 10, (float)screeny);
-				bulletX = (float)screenX + 60;
-				bulletY = (float)screenY + (height / 2);
+
+				bulletX = (float)x + width;
 				bulletDirection = true;
-				bulletSprite.setScale(1.5, 1.5);
+
+
 			}
 			else {
-				bulletSprite.setPosition((float)screenX - 10, (float)screeny);
-				bulletX = (float)screenX - 60;
-				bulletY = (float)screenY + (height / 2);
+				bulletX = (float)x - bulletImageWidth;
 				bulletDirection = false;
-
-				bulletSprite.setScale(-1.5, 1.5);
 			}
+			bulletY = (float)y + height / 2;
 			bulletOut = false;
-		}
-		else if (bulletShow && ((bulletX < SCREEN_W && bulletX > 0) && (bulletY < SCREEN_H && bulletY > 0))) {
 
+
+		}
+		else if (bulletShow) {
 			if (bulletDirection) bulletX += 20;
 			else bulletX -= 20;
 
-			bulletSprite.setPosition(bulletX, bulletY);
+
+			if (bulletX < -200 || bulletX > 200 * BLOCK_SIZE) {
+
+				bulletShow = false;
+				isFire = false;
+
+			}
 
 		}
-		else {
-			bulletShow = false;
+
+		if (bulletShow) {
+
+			bulletSprite.setPosition(bulletX - camX, bulletY - camY);
+			Renderer::window->draw(bulletSprite);
+
 		}
 
-		if (bulletShow) Renderer::window->draw(bulletSprite);
-
+		
 	}
 
 	int getType() const { return type; }

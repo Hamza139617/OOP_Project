@@ -176,9 +176,9 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	
 
-
-	int currentLevel = 0;
-	bool levelLoaded = false;
+	currentLevel = 0;
+	levelLoaded = false;
+	lastBiome = -1;
 
 	
 
@@ -191,42 +191,34 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	entityManager = new EntityManager();
 
 
-
-
 	heartTexxture.loadFromFile("Sprites/4x upscaled/heart.png");
 
+	biomeTextures[0].loadFromFile("Sprites/level1biome1.png");
+	biomeTextures[1].loadFromFile("Sprites/level1biome2.png");
+	biomeTextures[2].loadFromFile("Sprites/level1biome3.png");
 
-
-	bgTexture.loadFromFile("Sprites/level1Biome2.png");
-	music.openFromFile("Sprites/themeSong1.ogg");
-	music.play();
-
-	stripWidth = 470;
-	stripHeight = 154.0;
+	sf::Vector2u sz = biomeTextures[1].getSize();
+	stripWidth = (float)sz.x;
+	stripHeight = (float)sz.y;
 	stripY = 0.0f;
+	scrollSpeed = 100.0f;
 
-	scrollSpeed = 100.0;
+	bgA.setTexture(biomeTextures[0]);
+	bgB.setTexture(biomeTextures[1]);
 
-	bgA.setTexture(bgTexture);
-	bgB.setTexture(bgTexture);
-
-
-	bgA.setTextureRect(sf::IntRect(0, (int)stripY, (int)stripWidth, (int)stripHeight));
-	bgB.setTextureRect(sf::IntRect(0, (int)stripY, (int)stripWidth, (int)stripHeight));
-
-	float scaleY = 900.0 / stripHeight;
+	float scaleY = (float)SCREEN_H / stripHeight;
 	float scaleX = scaleY;
-
 	bgA.setScale(scaleX, scaleY);
 	bgB.setScale(scaleX, scaleY);
 
-	float scaledWidth = stripWidth * scaleX;
-	bgA.setPosition(0.0, 0.0);
-	bgB.setPosition(scaledWidth, 0.0);
+	float scaledW = stripWidth * scaleX;
+	bgA.setPosition(0.f, 0.f);
+	bgB.setPosition(scaledW, 0.f);
 
 	
 
-
+	music.openFromFile("Sprites/themeSong1.ogg");
+	music.play();
 
 	playableCharacter = new Marco();
 	playableCharacter->setPos(SCREEN_W / 2, 100);
@@ -239,6 +231,28 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 
 
 	runtime.regField("HEALTH", &playableCharacter->getHealth());
+
+	scoreTxt.setFont(termFont);
+	scoreTxt.setCharacterSize(20);
+	scoreTxt.setFillColor(sf::Color(255, 215, 0));
+	scoreTxt.setPosition(16.f, 12.f);
+	scoreTxt.setPosition(16.f, 12.f);
+	scoreTxt.setString("SCORE 000000");
+
+
+	levelManager->loadLvl(currentLevel);
+	spawner.init(entityManager, levelManager->getCurrentLvl());
+	spawner.init(entityManager, levelManager->getCurrentLvl());
+	spawner.populate(currentLevel);
+	levelLoaded = true;
+
+	GroundVehicle* metalSlug = new MetalSlug();
+
+	metalSlug->setPos(SCREEN_W / 2, 100);
+	metalSlug->isActive() = true;
+	entityManager->add(metalSlug);
+
+
 	//
 	//runtime.regField("HEALTH", &playableCharacter->get());
 	//runtime.regField("HEALTH", &playableCharacter->getHealth());
@@ -247,31 +261,7 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 
 
 	// THIS IS THE GAME LOOP 
-	while (currentLevel < MAX_LEVELS) {
 
-		if (!levelLoaded) {
-
-			levelManager->loadLvl(currentLevel);
-
-			spawner.init(entityManager, levelManager->getCurrentLvl());
-			spawner.populate(currentLevel);
-
-			levelLoaded = true;
-
-
-		}
-
-		if (entityManager->getCount() == 0) {
-
-			levelLoaded = false;
-
-			currentLevel++;
-
-		}
-
-
-
-	}
 
 
 
@@ -663,12 +653,99 @@ void PlayState::update(float dt) {
 	
 	playableCharacter->getChange() = false;
 	}
+
+
+	if (levelLoaded) {
+
+		int enemyCount = 0;
+
+		for (int i = 0; i < entityManager->getCount(); i++) {
+
+			Entity* e = entityManager->getEntity(i);
+
+			if (!e || !e->isActive()) continue;
+			int t = e->getType();
+
+			if (t < 0 || t  > 3) enemyCount++;
+
+		}
+
+		if (enemyCount == 0) {
+
+			currentLevel++;
+			levelLoaded = false;
+
+			if (currentLevel < MAX_LEVELS) {
+
+				levelManager->loadLvl(currentLevel);
+				spawner.init(entityManager, levelManager->getCurrentLvl());
+				spawner.populate(currentLevel);
+				levelLoaded = true;
+
+			}
+
+		}
+
+
+
+	}
+
+
+	int midCamX = levelManager->getCamX() + SCREEN_W / 2;
+	int biome = levelManager->getBiomeAt(midCamX);
+
+	if (biome != lastBiome) {
+
+		lastBiome = biome;
+
+	sf:; Texture& newTex = biomeTextures[biome];
+
+		sf::Vector2u sz = newTex.getSize();
+		stripWidth = (float)sz.x;
+		stripHeight = (float)sz.y;
+
+		float scaleY = (float)SCREEN_H / stripHeight;
+		float scaleX = scaleY;
+
+		bgA.setTexture(newTex);
+		bgB.setTexture(newTex);
+		bgA.setScale(scaleX, scaleY);
+		bgB.setScale(scaleX, scaleY);
+
+		float scaledW = stripWidth * scaleX;
+
+		float curAx = bgA.getPosition().x;
+		bgB.setPosition(curAx + scaledW, 0.f);
+
+	}
+
 	
 	elapsedMs = (long)msClock.getElapsedTime().asMilliseconds();
 	terminal.updateInput(dt, elapsedMs);
 	terminal.update(dt);
 
 	music.setLoop(true);
+
+	// write the entity manager score undertaking 
+
+	char buf[16];
+	int s = score;
+
+	for (int i = 5; i >= 0; i--) {
+
+		buf[i] = '0' + (s % 10);
+		s /= 10;
+
+
+	}
+	buf[6] = '\0';
+
+	char display[32] = "SCORE ";
+	int offset = 7;
+
+	for (int i = 0; i < 6; i++) display[offset + i] = buf[i];
+	display[offset + 6] = '\0';
+	scoreTxt.setString(display);
 
 }
 
@@ -695,7 +772,7 @@ void PlayState::render(sf::RenderWindow& window) {
 	float heartImageWidth = 115;
 	float heartImageHeight = 198;
 
-const	int heartCount = 5;
+	const	int heartCount = 5;
 
 	Sprite heartSprite[heartCount];
 
@@ -708,6 +785,8 @@ const	int heartCount = 5;
 	}
 
 	terminal.render(window);
+
+	window.draw(scoreTxt);
 
 
 }

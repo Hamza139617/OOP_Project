@@ -70,6 +70,8 @@ public:
 	virtual int getBulletX() const { return 0; }
 	virtual int getBulletY() const { return 0; }
 
+
+
 	virtual int& getX() { return x; }
 	virtual int getY()const { return y; }
 	virtual int getW()const { return width; }
@@ -135,13 +137,17 @@ class EntityManager
 
 		int count;
 		int capacity;
+		int score;
 
 public:
 	EntityManager() {
 		capacity = 64;
 		count = 0;
 		entities = new Entity * [capacity];
+		score = 0;
 	}
+
+	int getScore() const { return score; }
 
 	Entity* getEntity(int i) {
 		if (i >= 0 && i < count) return entities[i];

@@ -2,6 +2,7 @@
 #include <cstdlib>
 #include<iostream>
 #include "Collectible.h"
+
 DamagableEntity::DamagableEntity() :health(BASE_HP), maxHealth(BASE_HP), damageState(HEALTHY), stateTimer(0.0f) {}
 bool DamagableEntity::takeDamage(int dmg)
 {
@@ -90,7 +91,7 @@ void EntityManager::update(float dt) {
 					EntityRect bulletBox(entities[i]->getX(), entities[i]->getY(), entities[i]->getW() + 10, entities[i]->getH() + 20);
 
 					if (playerBox.overlaps(bulletBox)) {
-						entities[j]->getHealth() += 2;
+						entities[j]->getHealth() += 1;
 
 						entities[i]->isActive() = false;
 
@@ -222,6 +223,7 @@ void EntityManager::update(float dt) {
 								Turkey *t= new Turkey(entities[i]->getX(), entities[i]->getY());
 								add(t);
 								
+								score += 50;
 
 								entities[i]->isActive() = false;
 								break;
@@ -270,6 +272,8 @@ void EntityManager::update(float dt) {
 							entities[j]->getShowBullet() = false;
 
 							entities[i]->getHealth() -= 1000;
+
+							score += 50;
 
 							if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
 						}
