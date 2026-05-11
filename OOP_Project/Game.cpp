@@ -247,6 +247,11 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	levelLoaded = true;
 
 	GroundVehicle* metalSlug = new MetalSlug();
+	AerialVehicle* flyingSlug = new  slugFlyer();
+
+	flyingSlug->setPos(SCREEN_W / 4, 100);
+	flyingSlug->isActive() = true;
+	entityManager->add(flyingSlug);
 
 	metalSlug->setPos(SCREEN_W / 2, 100);
 	metalSlug->isActive() = true;
@@ -800,11 +805,20 @@ void PlayState::render(sf::RenderWindow& window) {
 	}
 
 
-	int k = playableCharacter->getHealth() / 200;
+	if (playableCharacter->isActive()) {
 
-	for (int i = 0; i < k; i++) {
 
-		window.draw(heartSprite[i]);
+
+		int k = (playableCharacter->getHealth() / 200);
+
+		if (k < 0) k = 0;
+		if (k > 5) k = 5;
+
+		for (int i = 0; i < k; i++) {
+
+			window.draw(heartSprite[i]);
+
+		}
 
 	}
 
