@@ -44,6 +44,10 @@ void SpawnManager::populate(int lvlIdx) {
     int bc = lvl->bradleyCount;
 
     // simple placements -- use specific classes directly
+    // 
+    // // TI IS GOING TO BE FOR THE GENERATING PAR T LIKE THE creating part
+    // 
+    // 
     // place rebels it  is like for the placing of the things 
     for (int b = 0; b < ib; ++b) {
         int start = (b * (tw / ib)) % tw;

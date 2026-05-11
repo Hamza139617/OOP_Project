@@ -348,10 +348,12 @@ void EntityManager::update(float dt) {
 
 
 
-									int attackW = 20;
-									int attackH = 20;
-									int attackX;
-									int attackY = playerY + playerH / 2 - attackH / 2;
+									int attackX = playerX;
+									int attackY = playerY;
+									int attackW = entities[t]->getBulletWidth();
+									int attackH = entities[t]->getBulletHeight();
+
+									EntityRect attackBox(attackX, attackY, attackW + 20, attackH + 20);
 
 									if (entities[t]->getFace()) {
 										attackX = playerX + playerW;

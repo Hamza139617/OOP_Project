@@ -204,7 +204,7 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	scrollSpeed = 100.0f;
 
 	bgA.setTexture(biomeTextures[0]);
-	bgB.setTexture(biomeTextures[1]);
+	bgB.setTexture(biomeTextures[0]);
 
 	float scaleY = (float)SCREEN_H / stripHeight;
 	float scaleX = scaleY;
@@ -698,28 +698,43 @@ void PlayState::update(float dt) {
 
 	if (biome != lastBiome) {
 
+
+
+
 		lastBiome = biome;
 
 	sf:; Texture& newTex = biomeTextures[biome];
 
 		sf::Vector2u sz = newTex.getSize();
-		stripWidth = (float)sz.x;
-		stripHeight = (float)sz.y;
 
-		float scaleY = (float)SCREEN_H / stripHeight;
-		float scaleX = scaleY;
+		if (sz.x > 0 && sz.y > 0) {
+			stripWidth = (float)sz.x;
+			stripHeight = (float)sz.y;
 
-		bgA.setTexture(newTex);
-		bgB.setTexture(newTex);
-		bgA.setScale(scaleX, scaleY);
-		bgB.setScale(scaleX, scaleY);
+			float  scaleY = (float)SCREEN_H / stripHeight;
+			float  scaleX = scaleY;
 
-		float scaledW = stripWidth * scaleX;
+			if (stripWidth * scaleX < (float)SCREEN_W) {
+				scaleX = (float)SCREEN_W / stripWidth;
+				scaleY = scaleX;
 
-		float curAx = bgA.getPosition().x;
-		bgB.setPosition(curAx + scaledW, 0.f);
+			}
 
+			bgA.setTexture(newTex);
+			bgB.setTexture(newTex);
+			bgA.setColor(sf::Color::White);
+			bgB.setColor(sf::Color::White);
+			bgA.setScale(scaleX, scaleY);
+			bgB.setScale(scaleX, scaleY);
+
+			float scaledW = stripWidth * scaleX;
+
+			bgA.setPosition(0.f, 0.f);
+			bgB.setPosition(scaledW, 0.f);
+		}
 	}
+
+		
 
 	
 	elapsedMs = (long)msClock.getElapsedTime().asMilliseconds();
