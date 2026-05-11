@@ -842,6 +842,7 @@ void Game::run() {
 
 		while (window.pollEvent(event)) {
 			if (event.type == sf::Event::Closed) window.close();
+
 		}
 
 		stateManager.handleInput(window, dt);
