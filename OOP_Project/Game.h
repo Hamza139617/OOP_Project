@@ -111,7 +111,7 @@ private:
 	PlayerSoldier* playableCharacter;
     Music music;
 
-	sf::Texture heartTexxture;
+	sf::Texture heartTexture;
 
 	SpawnManager spawner;
 	int currentLvlIdx;

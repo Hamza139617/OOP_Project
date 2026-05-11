@@ -191,7 +191,7 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	entityManager = new EntityManager();
 
 
-	heartTexxture.loadFromFile("Sprites/4x upscaled/heart.png");
+	heartTexture.loadFromFile("Sprites/4x upscaled/heart.png");
 
 	biomeTextures[0].loadFromFile("Sprites/level1biome1.png");
 	biomeTextures[1].loadFromFile("Sprites/level1biome2.png");
@@ -728,7 +728,7 @@ void PlayState::update(float dt) {
 
 	// write the entity manager score undertaking 
 
-	char buf[16];
+	char buf[7];
 	int s = score;
 
 	for (int i = 5; i >= 0; i--) {
@@ -740,7 +740,7 @@ void PlayState::update(float dt) {
 	}
 	buf[6] = '\0';
 
-	char display[32] = "SCORE ";
+	char display[16] = "SCORE ";
 	int offset = 7;
 
 	for (int i = 0; i < 6; i++) display[offset + i] = buf[i];
@@ -755,10 +755,10 @@ void PlayState::render(sf::RenderWindow& window) {
 	if (levelManager) levelManager->render();
 
 
+	window.draw(scoreTxt);
+
 
 	if (entityManager && levelManager) entityManager->render(levelManager->getCamX(), levelManager->getCamY());
-
-	Texture heartTexture;
 
 	// setting the texsture for the heart
 
