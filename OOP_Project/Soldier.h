@@ -86,6 +86,9 @@ protected:
 	bool movingRight;
 	Firearm** weapon;
 	int weaponCount;
+	int currentWeapon;
+	int grenadeCount;
+
 	bool face;
 	bool inVehicle;
 
@@ -121,6 +124,8 @@ public:
 		height = 86;
 		change = false;
 		weaponCount = 0;
+		currentWeapon = -1;//pistol
+		grenadeCount = 10;
 		hitLeftEdge = false;
 		hitRightEdge = false;
 		knifeAttack = false;
@@ -153,6 +158,8 @@ public:
 
 	}
 
+
+
 	void addWeapon(Firearm* newWeapon) {
 
 		if (weaponCount >= 5) return;
@@ -165,6 +172,24 @@ public:
 
 		}
 
+	}
+
+	void nextWeapon()
+	{
+		if (weaponCount == 0)
+		{
+			currentWeapon = -1;
+			return;
+		}
+		currentWeapon = (currentWeapon + 1) % weaponCount;
+
+	}
+
+	int getAmmo()const
+	{
+		if (currentWeapon < 0 || currentWeapon >= weaponCount)return -1;
+		if (!weapon[currentWeapon])return -1;
+		return weapon[currentWeapon]->getAmmo();
 	}
 
 	bool getMovingLeft() const { return movingLeft; }
@@ -617,7 +642,7 @@ public:
 	int getBulletX() const { return bulletX; }
 	int getBulletY() const { return bulletY; }
 
-
+	
 
 };
 

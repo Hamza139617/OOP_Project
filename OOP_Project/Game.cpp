@@ -232,6 +232,7 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 
 	runtime.regField("HEALTH", &playableCharacter->getHealth());
 
+
 	scoreTxt.setFont(termFont);
 	scoreTxt.setCharacterSize(20);
 	scoreTxt.setFillColor(sf::Color(255, 215, 0));

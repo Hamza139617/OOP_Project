@@ -2,6 +2,7 @@
 
 #include"Constants.h"
 #include<SFML/Graphics.hpp>
+#include"Soldier.h"
 
 class KeyComboDetector
 {
@@ -257,6 +258,16 @@ public:
 	char output[MAX_OUTPUT];
 	GameRunTime() :fieldCount(0), output{ '\0' }
 	{
+		for (int i = 0; i < MAX_FIELDS; i++)
+		{
+			fieldNames[i][0] = '\0';
+			fieldPtrs[i] = nullptr;
+		}
+	}
+
+	void clearFields()
+	{
+		fieldCount = 0;
 		for (int i = 0; i < MAX_FIELDS; i++)
 		{
 			fieldNames[i][0] = '\0';
@@ -1473,3 +1484,51 @@ public:
 };
 
 
+class RuntimeStats
+{
+public:
+	int health;
+	int ammo;
+	int grenades;
+	int lives;
+	int score;
+};
+
+class RuntimeConnect
+{
+	GameRunTime* runtime;
+	PlayerSoldier* soldier;
+	int* score;
+	RuntimeStats stats;
+	bool bound;
+
+	void pullFromPlayer()
+	{
+		if (!soldier)
+			return;
+
+		stats.health = soldier->getHealth();
+		Firearm* f = soldier->getFireArm();
+		stats.ammo = f ? f->getAmmo() : -1;
+		//grenades
+
+		if (score)stats.score = *score;
+
+
+	}
+
+	void pushToPlayer()
+	{
+		if (!soldier)return;
+
+		if (stats.health < 0)stats.health = 0;
+		if (stats.health > 100)stats.health = 100;
+		soldier->getHealth() = stats.health;
+
+		Firearm* f = soldier->getFireArm();
+		if (f && stats.ammo >= 0)
+		{
+			f->setAmmo(stats.ammo);
+		}
+	}
+};
