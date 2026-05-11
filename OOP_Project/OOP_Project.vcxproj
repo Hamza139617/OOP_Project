@@ -138,11 +138,18 @@
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="Entity.cpp" />
     <ClCompile Include="Game.cpp" />
+    <ClCompile Include="HelperMath.cpp" />
+    <ClCompile Include="InteractableObject.cpp" />
+    <ClCompile Include="Leaderboard.cpp" />
+    <ClCompile Include="MemHelper.cpp" />
+    <ClCompile Include="Soldier.cpp" />
     <ClCompile Include="Source.cpp" />
     <ClCompile Include="LevelManager.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="SpawnManager.cpp" />
+    <ClCompile Include="UrduTerminal.cpp" />
     <ClCompile Include="Vehicle.cpp" />
+    <ClCompile Include="VoiceDetector.cpp" />
     <ClCompile Include="Weapon.cpp" />
   </ItemGroup>
   <ItemGroup>
