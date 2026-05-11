@@ -191,7 +191,7 @@ PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
 	entityManager = new EntityManager();
 
 
-	heartTexxture.loadFromFile("Sprites/4x upscaled/heart.png");
+	heartTexture.loadFromFile("Sprites/4x upscaled/heart.png");
 
 	biomeTextures[0].loadFromFile("Sprites/level1biome1.png");
 	biomeTextures[1].loadFromFile("Sprites/level1biome2.png");
@@ -666,7 +666,8 @@ void PlayState::update(float dt) {
 			if (!e || !e->isActive()) continue;
 			int t = e->getType();
 
-			if (t < 0 || t  > 3) enemyCount++;
+			bool isActualEnemy = (t >= 25 && t <= 30) || t == 70;
+			if (isActualEnemy) enemyCount++;
 
 		}
 
@@ -728,6 +729,10 @@ void PlayState::update(float dt) {
 
 	// write the entity manager score undertaking 
 
+	score = entityManager->getScore();
+
+
+
 	char buf[16];
 	int s = score;
 
@@ -740,7 +745,17 @@ void PlayState::update(float dt) {
 	}
 	buf[6] = '\0';
 
-	char display[32] = "SCORE ";
+	char display[16];
+	display[0] = 'S';
+	display[1] = 'C';
+	display[2] = 'O';
+	display[3] = 'R';
+	display[4] = 'E';
+	display[5] = ' ';
+
+	for (int i = 0; i < 6; i++) display[6 + i] = buf[i];
+	display[12] = '\0';
+	scoreTxt.setString(display);
 	int offset = 7;
 
 	for (int i = 0; i < 6; i++) display[offset + i] = buf[i];
@@ -755,10 +770,10 @@ void PlayState::render(sf::RenderWindow& window) {
 	if (levelManager) levelManager->render();
 
 
+	window.draw(scoreTxt);
+
 
 	if (entityManager && levelManager) entityManager->render(levelManager->getCamX(), levelManager->getCamY());
-
-	Texture heartTexture;
 
 	// setting the texsture for the heart
 
@@ -781,7 +796,16 @@ void PlayState::render(sf::RenderWindow& window) {
 		heartSprite[i].setTexture(heartTexture);
 		heartSprite[i].setScale(0.25f, 0.25f);
 		heartSprite[i].setPosition(1100 + (35 * i), 30);
+		
+	}
+
+
+	int k = playableCharacter->getHealth() / 200;
+
+	for (int i = 0; i < k; i++) {
+
 		window.draw(heartSprite[i]);
+
 	}
 
 	terminal.render(window);

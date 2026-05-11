@@ -44,7 +44,7 @@ void SpawnManager::populate(int lvlIdx) {
     int bc = lvl->bradleyCount;
 
     // simple placements -- use specific classes directly
-    // place rebels
+    // place rebels it  is like for the placing of the things 
     for (int b = 0; b < ib; ++b) {
         int start = (b * (tw / ib)) % tw;
         int c = clampImpl(lvl, start);
@@ -53,7 +53,7 @@ void SpawnManager::populate(int lvlIdx) {
         em->add(r);
     }
 
-    // place some shielded
+    // place some shielded over here 
     for (int b = 0; b < ib; ++b) {
         int start = ((b+1) * (tw / ib)) % tw;
         int c = clampImpl(lvl, start);
@@ -110,7 +110,7 @@ void SpawnManager::populate(int lvlIdx) {
     int c1 = ae / 2;
     int c2 = ae + (pe - ae) / 2;
     int c3 = pe + (tw - pe) / 2;
-
+     // this over here is the main place where all supply boxes are created
     Supply* s1 = new Supply(clampImpl(lvl, c1) * BLOCK_SIZE, spawnYImpl(lvl, c1, 40));
     Supply* s2 = new Supply(clampImpl(lvl, c2) * BLOCK_SIZE, spawnYImpl(lvl, c2, 40));
     Supply* s3 = new Supply(clampImpl(lvl, c3) * BLOCK_SIZE, spawnYImpl(lvl, c3, 40));

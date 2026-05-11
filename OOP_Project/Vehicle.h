@@ -630,23 +630,17 @@ public:
 		if (bulletShow && bulletOut) {
 
 			if (face) {
-				bulletSprite.setPosition((float)screenX + 10, (float)screeny);
-				bulletX = (float)screenX + 60;
-				bulletY = (float)screenY + (height / 2);
+				bulletX = (float)x + width;
 				bulletDirection = true;
-				bulletSprite.setScale(1.5, 1.5);
 			}
 			else {
-				bulletSprite.setPosition((float)screenX - 10, (float)screeny);
-				bulletX = (float)screenX - 60;
-				bulletY = (float)screenY + (height / 2);
+				bulletX = (float)x - bulletImageWidth;
 				bulletDirection = false;
-
-				bulletSprite.setScale(-1.5, 1.5);
 			}
+			bulletY = (float)y + height / 2;
 			bulletOut = false;
 		}
-		else if (bulletShow && ((bulletX < SCREEN_W && bulletX > 0) && (bulletY < SCREEN_H && bulletY > 0))) {
+		else if (bulletShow) {
 
 			if (bulletDirection) bulletX += 20;
 			else bulletX -= 20;
@@ -658,8 +652,10 @@ public:
 			bulletShow = false;
 		}
 
-		if (bulletShow) Renderer::window->draw(bulletSprite);
-
+		if (bulletShow) {
+			bulletSprite.setPosition(bulletX - camX, bulletY - camY);
+			Renderer::window->draw(bulletSprite);
+		}
 	}
 
 	int getType() const { return type; }
