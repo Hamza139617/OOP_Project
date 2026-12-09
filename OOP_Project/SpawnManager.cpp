@@ -11,29 +11,15 @@ void SpawnManager::init(EntityManager* entityManager, Level* level) {
     lvl = level;
 }
 
-static int randRangeImpl(int lo, int hi) {
-    if (lo >= hi) return lo;
-    return lo + rand() % (hi - lo + 1);
-}
-
-static int clampImpl(Level* lvl, int col) {
-    if (!lvl) return 0;
-    if (col < 0) return 0;
-    if (col >= lvl->width) return lvl->width - 2;
-    return col;
-}
-
-static int spawnYImpl(Level* lvl, int col, int entityH) {
-    if (!lvl || !lvl->terrainHeight) return 200;
-    if (col < 0) col = 0;
-    if (col >= lvl->width) col = lvl->width - 1;
-    int y = (int)lvl->terrainHeight[col] - entityH;
-    if (y < 0) y = 0;
-    return y;
-}
-
 void SpawnManager::populate(int lvlIdx) {
-    if (!em || !lvl || lvl->isBossLvl) return;
+    if (!em || !lvl) return;
+    if (lvl->isBossLvl) {
+        auto* boss = new Iron();
+        boss->setHealth(10000);
+        boss->placeOnTerrain(*lvl, (lvl->width - 16) * BLOCK_SIZE);
+        em->add(boss);
+        return;
+    }
 
     int ae = lvl->aerialEnd;
     int pe = lvl->plainsEnd;
@@ -51,62 +37,62 @@ void SpawnManager::populate(int lvlIdx) {
     // place rebels it  is like for the placing of the things 
     for (int b = 0; b < ib; ++b) {
         int start = (b * (tw / ib)) % tw;
-        int c = clampImpl(lvl, start);
+        int c = start;
         rebelSoldier* r = new rebelSoldier();
-        r->setPos(c * BLOCK_SIZE, spawnYImpl(lvl, c, 80));
+        r->placeOnTerrain(*lvl, c * BLOCK_SIZE);
         em->add(r);
     }
 
     // place some shielded over here 
     for (int b = 0; b < ib; ++b) {
         int start = ((b+1) * (tw / ib)) % tw;
-        int c = clampImpl(lvl, start);
+        int c = start;
         shieldedSoldier* s = new shieldedSoldier();
-        s->setPos(c * BLOCK_SIZE, spawnYImpl(lvl, c, 80));
+        s->placeOnTerrain(*lvl, c * BLOCK_SIZE);
         em->add(s);
     }
 
     // place bazooka
     for (int b = 0; b < ib; ++b) {
         int start = ((b+2) * (tw / ib)) % tw;
-        int c = clampImpl(lvl, start);
+        int c = start;
         bazookaSoldier* z = new bazookaSoldier();
-        z->setPos(c * BLOCK_SIZE, spawnYImpl(lvl, c, 80));
+        z->placeOnTerrain(*lvl, c * BLOCK_SIZE);
         em->add(z);
     }
 
     // place zombies
     for (int b = 0; b < ub; ++b) {
         int start = ((b*3) * (tw / ub)) % tw;
-        int c = clampImpl(lvl, start);
+        int c = start;
         Zombie* z = new Zombie();
-        z->setPos(c * BLOCK_SIZE, spawnYImpl(lvl, c, 80));
+        z->placeOnTerrain(*lvl, c * BLOCK_SIZE);
         em->add(z);
     }
 
     // place martians
     for (int b = 0; b < alb; ++b) {
         int start = ((b*5) * (tw / (alb>0?alb:1))) % tw;
-        int c = clampImpl(lvl, start);
+        int c = start;
         Martian* m = new Martian();
-        m->setPos(c * BLOCK_SIZE, spawnYImpl(lvl, c, 80));
+        m->placeOnTerrain(*lvl, c * BLOCK_SIZE);
         em->add(m);
     }
 
     // place bradley
     if (bc > 0) {
-        int c = clampImpl(lvl, ae);
+        int c = ae;
         Bradley* b = new Bradley();
-        b->setPos(c * BLOCK_SIZE, spawnYImpl(lvl, c, 130));
+        b->placeOnTerrain(*lvl, c * BLOCK_SIZE);
         b->setActive(true);
         em->add(b);
     }
 
     // place POWs
     for (int i = 0; i < lvl->powPerBiome; ++i) {
-        int c = clampImpl(lvl, ae + i);
+        int c = ae + i;
         Pow* p = new Pow();
-        p->setPos(c * BLOCK_SIZE, spawnYImpl(lvl, c, 60));
+        p->placeOnTerrain(*lvl, c * BLOCK_SIZE);
         em->add(p);
     }
 
@@ -115,10 +101,10 @@ void SpawnManager::populate(int lvlIdx) {
     int c2 = ae + (pe - ae) / 2;
     int c3 = pe + (tw - pe) / 2;
      // this over here is the main place where all supply boxes are created
-    Supply* s1 = new Supply(clampImpl(lvl, c1) * BLOCK_SIZE, spawnYImpl(lvl, c1, 40));
-    Supply* s2 = new Supply(clampImpl(lvl, c2) * BLOCK_SIZE, spawnYImpl(lvl, c2, 40));
-    Supply* s3 = new Supply(clampImpl(lvl, c3) * BLOCK_SIZE, spawnYImpl(lvl, c3, 40));
-    em->add(s1);
-    em->add(s2);
-    em->add(s3);
+    for (int col : {c1, c2, c3}) {
+        const int roll = trialRandom ? std::uniform_int_distribution<int>(0, 499)(*trialRandom) : std::rand() % 500;
+        Supply* supply = new Supply(0, 0, roll);
+        supply->placeOnTerrain(*lvl, col * BLOCK_SIZE);
+        em->add(supply);
+    }
 }

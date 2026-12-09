@@ -1,3 +1,4 @@
+#include <algorithm>
 #include"LevelManager.h"
 #include<cstdio>
 #include"Renderer.h"
@@ -502,6 +503,7 @@ void LevelManager::fillColumn(Level* lvl, int col, int groundY, int seaY)
 			b = BLOCK_WATER;
 		lvl->map[i][col] = b;
 	}
+	lvl->map[lvl->height - 1][col] = BLOCK_INDESTRUCTIBLE;
 }
 
 
@@ -534,9 +536,10 @@ float LevelManager::getGroundHeight(float wx)
 	if (!currentLvl)return 0;
 	int left = (int)(wx / BLOCK_SIZE);
 	int right = left + 1;
-	if (left < 0)left = 0;
+	left = std::clamp(left, 0, currentLvl->width - 1);
+	right = left + 1;
 	if (right >= currentLvl->width)right = currentLvl->width - 1;
-	float t = (wx - left * BLOCK_SIZE) / BLOCK_SIZE;
+	float t = std::clamp((wx - left * BLOCK_SIZE) / BLOCK_SIZE, 0.f, 1.f);
 	float h1 = currentLvl->terrainHeight[left];
 	float h2 = currentLvl->terrainHeight[right];
 	return h1 + (h2 - h1) * t;
@@ -570,47 +573,29 @@ void LevelManager::generateCompaignPart(int px)
 
 void LevelManager::render()
 {
-	if (!currentLvl)return;
-	/*int camCenCol = (cameraX + SCREEN_W / 2) / BLOCK_SIZE;
-	int biome = currentLvl->getBiomeAt(camCenCol);
-	if (biome == BIOME_AERIAL) Renderer::drawBackground(TEX_BG_SKY);
-	else if (biome == BIOME_PLAINS)Renderer::drawBackground(TEX_BG_PLAINS);
-	else Renderer::drawBackground(TEX_BG_OCEANS);*/
+	if (!currentLvl) return;
 
-	int startCol = cameraX / BLOCK_SIZE;
-	int startRow = cameraY / BLOCK_SIZE;
-	int endRow = startRow + (SCREEN_H / BLOCK_SIZE) + 2;
-	int endCol = startCol + (SCREEN_W / BLOCK_SIZE) + 2;
-	if (startCol < 0)startCol = 0;
-	if (startRow < 0)startRow = 0;
-	if (endCol >= currentLvl->width)endCol = currentLvl->width - 1;
-	if (endRow >= currentLvl->height)endRow = currentLvl->height - 1;
-
-	for (int i = startCol; i < endCol; i++)
+	const int startCol = cameraX / BLOCK_SIZE;
+	const int startRow = cameraY / BLOCK_SIZE;
+	const int endCol = std::min(currentLvl->width, (cameraX + SCREEN_W + BLOCK_SIZE - 1) / BLOCK_SIZE);
+	const int endRow = std::min(currentLvl->height, (cameraY + SCREEN_H + BLOCK_SIZE - 1) / BLOCK_SIZE);
+	sf::VertexArray tiles[] = {
+		sf::VertexArray(sf::Quads), sf::VertexArray(sf::Quads), sf::VertexArray(sf::Quads)
+	};
+	for (int col = startCol; col < endCol; ++col)
 	{
-		for (int j = startRow; j < endRow; j++)
+		for (int row = startRow; row < endRow; ++row)
 		{
-			char block = currentLvl->getBlock(i, j);
-			if (block == BLOCK_AIR)continue;
-			int sX = i * BLOCK_SIZE - cameraX;
-			int sY = j * BLOCK_SIZE - cameraY;
-
-
-			int texture;
-			if (block == BLOCK_SOLID)texture = TEX_SOLID;
-			else if (block == BLOCK_WATER)texture = TEX_WATER;
-			else if (block == BLOCK_INDESTRUCTIBLE)texture = TEX_INDESTRUCTIBLE;
-			else texture = TEX_SOLID;
-
-			Renderer::drawTile(texture, sX, sY);
-
+			const char block = currentLvl->getBlock(col, row);
+			if (block == BLOCK_AIR) continue;
+			const int tex = block == BLOCK_SOLID ? TEX_SOLID :
+				block == BLOCK_WATER ? TEX_WATER : TEX_INDESTRUCTIBLE;
+			Renderer::appendTile(tiles[tex], tex, col * BLOCK_SIZE - cameraX, row * BLOCK_SIZE - cameraY);
 		}
-
 	}
-	if (raining)
-	{
-		Renderer::drawRainOverlay();
-	}
+	for (int tex : {TEX_SOLID, TEX_INDESTRUCTIBLE, TEX_WATER})
+		Renderer::drawTiles(tiles[tex], tex);
+	if (raining) Renderer::drawRainOverlay();
 }
 
 int LevelManager::getBiomeAt(int x)const

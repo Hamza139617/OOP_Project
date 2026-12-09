@@ -2,6 +2,134 @@
 #include <cstdlib>
 #include<iostream>
 #include "Collectible.h"
+#include "Vehicle.h"
+#include "Soldier.h"
+#include "LevelManager.h"
+#include <algorithm>
+#include <cmath>
+
+namespace {
+bool blocksBody(const Level& level, int x, int y, int width, int height)
+{
+	if (x < 0 || y < 0 || x + width > level.width * BLOCK_SIZE ||
+		y + height > level.height * BLOCK_SIZE)
+		return true;
+
+	for (int row = y / BLOCK_SIZE; row <= (y + height - 1) / BLOCK_SIZE; ++row)
+	{
+		for (int col = x / BLOCK_SIZE; col <= (x + width - 1) / BLOCK_SIZE; ++col)
+		{
+			const char tile = level.getBlock(col, row);
+			if (tile == BLOCK_SOLID || tile == BLOCK_INDESTRUCTIBLE)
+				return true;
+		}
+	}
+	return false;
+}
+}
+
+bool Entity::tryPlace(const Level& level, int newX, int newY)
+{
+	if (blocksBody(level, newX, newY, width, height))
+		return false;
+	setPos(newX, newY);
+	collisionLevel = &level;
+	onGround = blocksBody(level, x, y + 1, width, height);
+	return true;
+}
+
+void Entity::placeOnTerrain(const Level& level, int spawnX)
+{
+	spawnX = std::clamp(spawnX, 0, std::max(0, level.width * BLOCK_SIZE - width));
+	int spawnY = 0;
+	while (!blocksBody(level, spawnX, spawnY + 1, width, height))
+		++spawnY;
+	setPos(spawnX, spawnY);
+	collisionLevel = &level;
+	setVel(0, 0);
+	onGround = !blocksBody(level, x, y, width, height);
+}
+
+void Entity::moveWithTerrain(float dt, bool allowStep)
+{
+	remainderX += velocityX * dt;
+	remainderY += velocityY * dt;
+	const int dx = static_cast<int>(remainderX);
+	const int dy = static_cast<int>(remainderY);
+	remainderX -= dx;
+	remainderY -= dy;
+
+	if (!collisionLevel)
+	{
+		x += dx;
+		y += dy;
+		onGround = false;
+		return;
+	}
+
+	const Level& level = *collisionLevel;
+	const int stepX = dx < 0 ? -1 : 1;
+	const int stepY = dy < 0 ? -1 : 1;
+	for (int i = 0; i < std::abs(dx); ++i)
+	{
+		if (blocksBody(level, x + stepX, y, width, height))
+		{
+			int rise = 0;
+			if (allowStep && velocityY >= 0 && blocksBody(level, x, y + 1, width, height))
+			{
+				for (int candidate = 1; candidate <= MAX_STEP; ++candidate)
+				{
+					if (blocksBody(level, x, y - candidate, width, height))
+						break;
+					if (!blocksBody(level, x + stepX, y - candidate, width, height))
+					{
+						rise = candidate;
+						break;
+					}
+				}
+			}
+			if (rise == 0)
+			{
+				velocityX = remainderX = 0;
+				break;
+			}
+			y -= rise;
+		}
+		x += stepX;
+	}
+
+	for (int i = 0; i < std::abs(dy); ++i)
+	{
+		if (blocksBody(level, x, y + stepY, width, height))
+		{
+			velocityY = remainderY = 0;
+			break;
+		}
+		y += stepY;
+	}
+
+	// Half-open bounds allow exact contact while preserving support at either edge.
+	onGround = velocityY >= 0 && blocksBody(level, x, y + 1, width, height);
+	if (onGround)
+		velocityY = remainderY = 0;
+}
+
+bool Entity::advanceShot(float& shotX, float shotY, float speed, float dt, float range) const
+{
+	const float nextX = shotX + speed * dt;
+	if (std::abs(nextX - x) >= range)
+		return false;
+	if (collisionLevel)
+	{
+		const int first = static_cast<int>(std::floor(std::min(shotX, nextX)));
+		const int last = static_cast<int>(std::floor(std::max(shotX, nextX)));
+		const int rowY = static_cast<int>(std::floor(shotY));
+		if (blocksBody(*collisionLevel, first, rowY, last - first + 1, 1))
+			return false;
+	}
+	shotX = nextX;
+	return true;
+}
 
 DamagableEntity::DamagableEntity() :health(BASE_HP), maxHealth(BASE_HP), damageState(HEALTHY), stateTimer(0.0f) {}
 bool DamagableEntity::takeDamage(int dmg)
@@ -66,389 +194,138 @@ void DamagableEntity::heal(int hp)
 	if (health > maxHealth)health = maxHealth;
 }
 
-void EntityManager::update(float dt) {
-
-	// the first part is for calling the update functions of all the entities
-
-	for (int i = 0; i < count; i++) {
-
-
-		if (entities[i]->getType() == 40 && entities[i]->isActive()) {
-
-			for (int j = 0; j < count; j++) {
-
-				if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) { // entity[j]-> represents the playable character
-
-
-					int playerX = entities[j]->getX();
-					int playerY = entities[j]->getY();
-					int playerW = entities[j]->getW();
-					int playerH = entities[j]->getH();
-
-
-					EntityRect playerBox(playerX, playerY, playerW, playerH);
-
-					EntityRect bulletBox(entities[i]->getX(), entities[i]->getY(), entities[i]->getW() + 10, entities[i]->getH() + 20);
-
-					if (playerBox.overlaps(bulletBox)) {
-						entities[j]->getHealth() += 1;
-
-						entities[i]->isActive() = false;
-
-					}
-
-
-
-				}
-			}
-
-		}
-
-
-		if (entities[i]->getType() == 299 && entities[i]->isActive()) {
-
-			for (int j = 0; j < count; j++) {
-
-				if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) { // entity[j]-> represents the playable character
-
-
-					int playerX = entities[j]->getX();
-					int playerY = entities[j]->getY();
-					int playerW = entities[j]->getW();
-					int playerH = entities[j]->getH();
-
-
-					EntityRect playerBox(playerX, playerY, playerW, playerH);
-
-					EntityRect bulletBox(entities[i]->getX(), entities[i]->getY(), entities[i]->getW() + 10, entities[i]->getH() + 20);
-
-					if (playerBox.overlaps(bulletBox)) {
-						entities[i]->getIsFree() = true;
-
-						
-
-					}
-
-
-
-				}
-			}
-
-		}
-
-		if (entities[i]->getType() == 300 && entities[i]->isActive()) {
-
-			for (int j = 0; j < count; j++) {
-
-				if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) { // entity[j]-> represents the playable character
-
-
-					int playerX = entities[j]->getX();
-					int playerY = entities[j]->getY();
-					int playerW = entities[j]->getW();
-					int playerH = entities[j]->getH();
-
-
-					EntityRect playerBox(playerX, playerY, playerW, playerH);
-
-					EntityRect bulletBox(entities[i]->getX(), entities[i]->getY(), entities[i]->getW() + 10, entities[i]->getH() + 20);
-
-					if (playerBox.overlaps(bulletBox)) {
-						entities[j]->addWeapon(entities[i]->getFireArm());
-						entities[i]->isActive() = false;
-						break;
-
-
-
-					}
-
-
-
-				}
-			}
-
-		}
-
-
-
-		if ((((entities[i]->getType() >= 25 && entities[i]->getType() <= 30) || (entities[i]->getType() == 70 || entities[i]->getType() == 61 ) && entities[i]->isActive()))) {
-
-			for (int j = 0; j < count; j++) {
-
-				if (!entities[i]->isActive()) break;
-
-				if ((entities[j]->getType() >= 0 && entities[j]->getType() <= 3) && entities[j]->isActive()) { // entity[j]-> represents the playable character
-
-
-					entities[i]->moveTowardPlayer(entities[j]->getX());
-
-
-
-
-
-					if (entities[j]->getMeleeAttack()) {
-
-						int enemyX = entities[i]->getX();
-						int enemyY = entities[i]->getY();
-						int enemyW = entities[i]->getW();
-						int enemyH = entities[i]->getH();
-
-
-						int playerX = entities[j]->getX();
-						int playerY = entities[j]->getY();
-						int playerW = entities[j]->getW();
-						int playerH = entities[j]->getH();
-
-
-
-						int attackW = 30;
-						int attackH = 40;
-						int attackX;
-						int attackY = playerY + playerH / 2 - attackH / 2;
-
-						if (entities[j]->getFace()) {
-							attackX = playerX + playerW;
-						}
-						else {
-							attackX = playerX - attackW;
-						}
-
-						EntityRect attackBox(attackX, attackY, attackW, attackH);
-						EntityRect enemyBox(enemyX, enemyY, enemyW, enemyH);
-
-						if (attackBox.overlaps(enemyBox)) {
-							entities[i]->getHealth() -= 3;
-							if (entities[i]->getHealth() <= 0) {
-
-								Turkey *t= new Turkey(entities[i]->getX(), entities[i]->getY());
-								add(t);
-								
-								score += 50;
-
-								entities[i]->isActive() = false;
-								break;
-							}
-						}
-
-					}
-
-					// check if the bullet is out
-
-					
-
-					if (entities[j]->getShowBullet()) {
-
-
-						int enemyX = entities[i]->getX();
-						int enemyY = entities[i]->getY();
-						int enemyW = entities[i]->getW();
-						int enemyH = entities[i]->getH();
-
-
-						int playerX = entities[j]->getBulletX();
-						int playerY = entities[j]->getBulletY();
-						int playerW = entities[j]->getBulletWidth();
-						int playerH = entities[j]->getBulletHeight();
-
-
-
-						int attackW = 20;
-						int attackH = 20;
-						int attackX;
-						int attackY = playerY + playerH / 2 - attackH / 2;
-
-						if (entities[j]->getFace()) {
-							attackX = playerX + playerW;
-						}
-						else {
-							attackX = playerX - attackW;
-						}
-
-						EntityRect attackBox(attackX, attackY, attackW + 200, attackH + 20);
-						EntityRect enemyBox(enemyX, enemyY, enemyW, enemyH);
-
-						if (attackBox.overlaps(enemyBox)) {
-
-							entities[j]->getShowBullet() = false;
-
-							entities[i]->getHealth() -= 1000;
-
-							score += 50;
-
-							if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
-						}
-
-
-
-					}
-
-					// writting the logic for sitting in the car
-					if (entities[j]->getInVehicle()) {
-
-						for (int t = 0; t < count; t++) {
-
-							if ((entities[t]->getType() == 60 || entities[t]->getType() == 61) && entities[t]->isActive()) {
-
-
-
-
-
-
-								int playerX = entities[j]->getX();
-								int playerY = entities[j]->getY();
-								int playerW = entities[j]->getW();
-								int playerH = entities[j]->getH();
-
-								EntityRect playerBox(playerX, playerY, playerW, playerH);
-
-								EntityRect vehicleBox(
-									entities[t]->getX(), entities[t]->getY(),
-									entities[t]->getW(), entities[t]->getH()
-								);
-
-								if (playerBox.overlaps(vehicleBox)) {
-									entities[t]->enterExit(entities[j]->getPlayerSoldier());
-
-									if (entities[j]->getPlayerSoldier()) {
-										entities[j]->getInVehicle() = false;
-									}
-
-								}
-
-
-							}
-
-						}
-
-					}
-
-
-					// writting the logic for the vehicles to apply damage on enemies
-
-					if ((entities[i]->isActive()) && (entities[i]->getType() >= 25 && entities[i]->getType() <= 30)) {
-
-						for (int t = 0; t < count; t++) {
-
-							if ((entities[t]->getType() == 60 || entities[t]->getType() == 61) && entities[t]->checkOccupier()) {
-
-								// leveraging the concept of short circuit analysis 
-								if (entities[t]->getShowBullet()) {
-
-
-									int enemyX = entities[i]->getX();
-									int enemyY = entities[i]->getY();
-									int enemyW = entities[i]->getW();
-									int enemyH = entities[i]->getH();
-
-
-									int playerX = entities[t]->getBulletX();
-									int playerY = entities[t]->getBulletY();
-									int playerW = entities[t]->getBulletWidth() + 40;
-									int playerH = entities[t]->getBulletHeight() + 40;
-
-
-
-									int attackX = playerX;
-									int attackY = playerY;
-									int attackW = entities[t]->getBulletWidth();
-									int attackH = entities[t]->getBulletHeight();
-
-									EntityRect attackBox(attackX, attackY, attackW + 20, attackH + 20);
-
-									if (entities[t]->getFace()) {
-										attackX = playerX + playerW;
-									}
-									else {
-										attackX = playerX - attackW;
-									}
-
-									EntityRect attackBox(attackX, attackY, attackW, attackH);
-									EntityRect enemyBox(enemyX, enemyY, enemyW, enemyH);
-
-									if (attackBox.overlaps(enemyBox)) {
-
-										entities[t]->getShowBullet() = false;
-
-										entities[i]->getHealth() -= 3;
-
-										if (entities[i]->getHealth() <= 0) entities[i]->isActive() = false;
-									}
-
-
-
-								}
-
-
-
-
-
-							}
-
-						}
-
-					}
-
-					// the part of the playable character taking the damage of the enemy 
-
-
-					// collisioin with the mummy and zombie
-
-					if (entities[i]->getType() == 28 || entities[i]->getType() == 30) {
-
-						int playerX = entities[j]->getX();
-						int playerY = entities[j]->getY();
-						int playerW = entities[j]->getW();
-						int playerH = entities[j]->getH();
-
-						EntityRect playerBox(playerX, playerY, playerW, playerH);
-
-						EntityRect bulletBox(entities[i]->getX(), entities[i]->getY(), entities[i]->getW() + 10, entities[i]->getH() + 20);
-
-						if (playerBox.overlaps(bulletBox)) {
-							entities[j]->getHealth() -= 2;
-
-
-							if (entities[j]->getHealth() < 0) entities[j]->setActive(false);
-						}
-
-
-					}
-
-
-					// shooting of the shooters
-
-					if (entities[i]->getIsFire()) {
-
-						int playerX = entities[j]->getX();
-						int playerY = entities[j]->getY();
-						int playerW = entities[j]->getW();
-						int playerH = entities[j]->getH();
-
-						EntityRect playerBox(playerX, playerY, playerW, playerH);
-
-						EntityRect bulletBox(entities[i]->getBulletX(), entities[i]->getBulletY(), entities[i]->getBulletWidth() + 10, entities[i]->getBulletHeight() + 20);
-
-						if (playerBox.overlaps(bulletBox)) {
-							entities[j]->getHealth() -= 2;
-							entities[i]->getIsFire() = false;
-							entities[i]->getShowBullet() = false;
-
-							if (entities[j]->getHealth() < 0) entities[j]->setActive(false);
-						}
-
-					}
-
-
-				}
-			}
-
-		}
-
-		if (entities[i]->isActive())
-			entities[i]->update(dt);
-
-
-
+void EntityManager::remove(Entity* entity)
+{
+	const auto found = std::find(entities.begin(), entities.end(), entity);
+	if (found == entities.end()) return;
+	delete *found;
+	entities.erase(found);
+}
+
+void EntityManager::cleanup(const Entity* retained)
+{
+	const auto end = std::remove_if(entities.begin(), entities.end(), [retained](Entity* entity) {
+		if (entity == retained || entity->isActive()) return false;
+		delete entity;
+		return true;
+	});
+	entities.erase(end, entities.end());
+}
+
+namespace {
+bool shotHits(Entity& shooter, const EntityRect& target)
+{
+	if (!shooter.getShowBullet()) return false;
+	const int shotX = shooter.getBulletX();
+	const int shotY = shooter.getBulletY();
+	const int halfHeight = std::max(1, shooter.getBulletHeight() / 2);
+	const EntityRect shot {shotX, shotY - halfHeight, 1, 2 * halfHeight};
+	if (!shot.overlaps(target)) return false;
+	shooter.getShowBullet() = false;
+	shooter.getIsFire() = false;
+	return true;
+}
+
+}
+
+void EntityManager::update(float dt, const Level* level)
+{
+	PlayerSoldier* player = nullptr;
+	Vehicle* occupied = nullptr;
+	for (Entity* entity : entities)
+	{
+		if (auto* soldier = dynamic_cast<PlayerSoldier*>(entity))
+			player = soldier;
+		if (auto* vehicle = dynamic_cast<Vehicle*>(entity); vehicle && vehicle->getOccupier())
+			occupied = vehicle;
 	}
 
+	if (player && player->isActive() && player->getInVehicle())
+	{
+		for (Entity* entity : entities)
+		{
+			if (!entity->isActive() || (entity->getType() != 60 && entity->getType() != 61))
+				continue;
+			auto* vehicle = static_cast<Vehicle*>(entity);
+			if (vehicle->getBounds().overlaps(player->getBounds()) && vehicle->tryEnter(*player))
+			{
+				occupied = vehicle;
+				break;
+			}
+		}
+	}
+
+	Entity* target = occupied ? static_cast<Entity*>(occupied) : static_cast<Entity*>(player);
+	for (Entity* entity : entities)
+	{
+		if (!entity->isActive()) continue;
+		if (target && target->isActive() && entity->isEnemy())
+			entity->moveTowardPlayer(target->getX());
+		entity->setCollisionLevel(level);
+		entity->update(dt);
+	}
+	if (!target || !target->isActive()) return;
+
+	const EntityRect targetBox = target->getBounds();
+	std::vector<Entity*> drops;
+	for (Entity* entity : entities)
+	{
+		if (!entity->isActive()) continue;
+		const EntityRect bounds = entity->getBounds();
+		const int type = entity->getType();
+		if (entity->isEnemy())
+		{
+			const bool shot = shotHits(*target, bounds);
+			bool melee = false;
+			if (!shot && player == target && player->getMeleeAttack())
+			{
+				constexpr int reach = 30;
+				const EntityRect blade {
+					player->getFace() ? targetBox.x + targetBox.width : targetBox.x - reach,
+					targetBox.y + targetBox.height / 2 - 20, reach, 40
+				};
+				melee = blade.overlaps(bounds);
+			}
+
+			if (shot || melee)
+			{
+				entity->getHealth() -= shot ? 1000 : 3;
+				if (shot || entity->getHealth() <= 0) score += 50;
+				if (entity->getHealth() <= 0)
+				{
+					entity->setActive(false);
+					if (melee) drops.push_back(new Turkey(bounds.x, bounds.y));
+					continue;
+				}
+			}
+
+			if (player == target &&
+				(((type == 28 || type == 30) && bounds.overlaps(targetBox)) || shotHits(*entity, targetBox)))
+			{
+				int& health = player->getHealth();
+				health = health > 2 ? health - 2 : 0;
+				if (player->getHealth() == 0)
+				{
+					player->setActive(false);
+					break;
+				}
+			}
+		}
+		else if (player == target && bounds.overlaps(targetBox))
+		{
+			if (type == 40)
+			{
+				if (player->getHealth() < player->getMaxHealth()) ++player->getHealth();
+				entity->setActive(false);
+			}
+			else if (type == 299)
+				entity->getIsFree() = true;
+			else if (type == 300)
+			{
+				player->addWeapon(entity->getFireArm());
+				entity->setActive(false);
+			}
+		}
+	}
+	for (Entity* drop : drops) add(drop);
 }

@@ -48,15 +48,6 @@ inline int getlen(const char* s)
 	return i;
 }
 
-inline int strcmp(const char* a, const char* b)
-{
-	while (*a && *b && *a == *b)
-	{
-		a++; b++;
-	}
-	return (unsigned char)(*a) - (unsigned char)(*b);
-}
-
 inline void concat(char* dest, const char* src,  unsigned int size) {
 	if (!dest || !src)return;
 

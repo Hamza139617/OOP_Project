@@ -1,5 +1,9 @@
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include "Game.h"
 #include "Renderer.h"
+#include "SelfPlay.h"
 #include "Soldier.h"
 #include "Enemy.h"
 #include"Vehicle.h"
@@ -40,6 +44,7 @@ Menu::Menu(GameStateManager* mgr,Leaderboard&board): selection(0), showEnter(tru
 	titleText.setPosition(148.0, 90.0);
 
 	music.openFromFile("Sprites/Mainmenu.ogg");
+	music.setLoop(true);
 	music.play();
 
 	strickeForceText.setFont(font);
@@ -162,7 +167,7 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 		}
 
 		if (selection == 2) {
-			manager->setState(new PlayState(2));
+			manager->setState(new SelfPlayState(*manager, board));
 		}
 
 
@@ -173,493 +178,119 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 
 }
 
-PlayState::PlayState(int m) : mode(m) ,elapsedMs(0){
-	
-
-	currentLevel = 0;
-	levelLoaded = false;
-	lastBiome = -1;
-
-	
-
-
-	// playstate is initialized over here 
-
-	levelManager = new LevelManager();
+PlayState::PlayState(int m, bool automated)
+	: entityManager(new EntityManager()), levelManager(new LevelManager()),
+	  playableCharacter(new Marco()), elapsedMs(0), mode(m), currentLevel(0),
+	  levelLoaded(true), training(automated), lastBiome(-1)
+{
 	levelManager->init(mode, 42);
-
-	entityManager = new EntityManager();
-
+	levelManager->loadLvl(currentLevel);
 
 	heartTexture.loadFromFile("Sprites/4x upscaled/heart.png");
-
-	biomeTextures[0].loadFromFile("Sprites/level1biome1.png");
-	biomeTextures[1].loadFromFile("Sprites/level1biome2.png");
+	biomeTextures[0].loadFromFile("Sprites/level1Biome1.png");
+	biomeTextures[1].loadFromFile("Sprites/level1Biome2.png");
 	biomeTextures[2].loadFromFile("Sprites/level1biome3.png");
 
-	sf::Vector2u sz = biomeTextures[1].getSize();
-	stripWidth = (float)sz.x;
-	stripHeight = (float)sz.y;
-	stripY = 0.0f;
-	scrollSpeed = 100.0f;
-
-	bgA.setTexture(biomeTextures[0]);
-	bgB.setTexture(biomeTextures[0]);
-
-	float scaleY = (float)SCREEN_H / stripHeight;
-	float scaleX = scaleY;
-	bgA.setScale(scaleX, scaleY);
-	bgB.setScale(scaleX, scaleY);
-
-	float scaledW = stripWidth * scaleX;
-	bgA.setPosition(0.f, 0.f);
-	bgB.setPosition(scaledW, 0.f);
-
-	
-
-	music.openFromFile("Sprites/themeSong1.ogg");
-	music.play();
-
-	playableCharacter = new Marco();
-	playableCharacter->setPos(SCREEN_W / 2, 100);
+	const Level& level = *levelManager->getCurrentLvl();
+	if (!playableCharacter->tryPlace(level, SCREEN_W / 2, 100))
+		playableCharacter->placeOnTerrain(level, SCREEN_W / 2);
 	entityManager->add(playableCharacter);
+	if (training) spawner.seedTrial(42);
+	spawner.init(entityManager, levelManager->getCurrentLvl());
+	spawner.populate(currentLevel);
+
+	auto* flyer = new slugFlyer();
+	if (!flyer->tryPlace(level, SCREEN_W / 4, 100))
+		flyer->placeOnTerrain(level, SCREEN_W / 4);
+	flyer->setActive(true);
+	entityManager->add(flyer);
+
+	auto* tank = new MetalSlug();
+	if (!tank->tryPlace(level, SCREEN_W / 2, 100))
+		tank->placeOnTerrain(level, SCREEN_W / 2);
+	tank->setActive(true);
+	entityManager->add(tank);
 
 	termFont.loadFromFile("Sprites/ARCADE_N.TTF");
 	terminal.init(termFont, SCREEN_W, SCREEN_H, &runtime);
-
-
-
-
 	runtime.regField("HEALTH", &playableCharacter->getHealth());
-
 
 	scoreTxt.setFont(termFont);
 	scoreTxt.setCharacterSize(20);
 	scoreTxt.setFillColor(sf::Color(255, 215, 0));
-	scoreTxt.setPosition(16.f, 12.f);
+	scoreTxt.setOutlineColor(sf::Color(10, 13, 20));
+	scoreTxt.setOutlineThickness(1.f);
 	scoreTxt.setPosition(16.f, 12.f);
 	scoreTxt.setString("SCORE 000000");
 
-
-	levelManager->loadLvl(currentLevel);
-	spawner.init(entityManager, levelManager->getCurrentLvl());
-	spawner.init(entityManager, levelManager->getCurrentLvl());
-	spawner.populate(currentLevel);
-	levelLoaded = true;
-
-	GroundVehicle* metalSlug = new MetalSlug();
-	AerialVehicle* flyingSlug = new  slugFlyer();
-
-	flyingSlug->setPos(SCREEN_W / 4, 100);
-	flyingSlug->isActive() = true;
-	entityManager->add(flyingSlug);
-
-	metalSlug->setPos(SCREEN_W / 2, 100);
-	metalSlug->isActive() = true;
-	entityManager->add(metalSlug);
-
-
-	//
-	//runtime.regField("HEALTH", &playableCharacter->get());
-	//runtime.regField("HEALTH", &playableCharacter->getHealth());
-	//runtime.regField("HEALTH", &playableCharacter->getHealth());
-
-
-
-	// THIS IS THE GAME LOOP 
-
-
-
-
-}
-
-void PlayState::handleInput(sf::RenderWindow& window, float dt) {
-
-	for (int i = 0; i < entityManager->getCount(); i++) {
-
-		PlayerSoldier* ps = dynamic_cast<PlayerSoldier*>(entityManager->getEntity(i));
-		if (ps && ps->isActive()) ps->handleInput();
-	}
-
-	for (int i = 0; i < entityManager->getCount(); i++) {
-		GroundVehicle* gv = dynamic_cast<GroundVehicle*>(entityManager->getEntity(i));
-		if (gv && gv->isActive()) gv->handleInput();
-	}
-
-	for (int i = 0; i < entityManager->getCount(); i++) {
-		AerialVehicle* gv = dynamic_cast<AerialVehicle*>(entityManager->getEntity(i));
-		if (gv && gv->isActive()) gv->handleInput();
-	}
-
-	if (playableCharacter && playableCharacter->isActive())
+	if (!training && music.openFromFile("Sprites/themeSong1.ogg"))
 	{
-		playableCharacter->handleInput();
-
+		music.setLoop(true);
+		music.play();
 	}
-
-
 }
 
-
-void PlayState::collision(PlayerSoldier* p)
+void PlayState::handleInput(sf::RenderWindow&, float dt)
 {
-	if (!p || !p->isActive())return;
+	elapsedMs = msClock.getElapsedTime().asMilliseconds();
+	terminal.updateInput(dt, elapsedMs);
+	const bool change = sf::Keyboard::isKeyPressed(sf::Keyboard::Z);
+	changeRequested = change && !changeWasDown && !terminal.isOpen();
+	changeWasDown = change;
 
-	bool wasAbove = p->getSpeedY() >= 0;
-	float oldvy = p->getSpeedY();
-	groundCollision(p);
-	if (wasAbove && p->getSpeedY() == 0)
+	if (terminal.isOpen())
 	{
-		p->getIsJumping() = false;
+		playableCharacter->getInVehicle() = false;
+		if (playableCharacter->isActive())
+			playableCharacter->setVel(0, playableCharacter->getSpeedY());
+		for (int i = 0; i < entityManager->getCount(); ++i)
+		{
+			auto* vehicle = dynamic_cast<Vehicle*>(entityManager->getEntity(i));
+			if (vehicle && vehicle->getOccupier()) vehicle->setVel(0, 0);
+		}
+		return;
 	}
 
-	int left = p->getX();
-	int right = p->getX() + p->getW()-1;
-	int top = p->getY();
-	int bottom = p->getY() + p->getH()-1;
-	//vertical collision
-	/*if (p->getSpeedY() >= 0)
+	for (int i = 0; i < entityManager->getCount(); ++i)
 	{
-		bool hitGround = isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, bottom);
-		if (hitGround)
-		{
-			float smoothG = levelManager->getGroundHeight((float)(p->getX() + p->getW() / 2));
-			if (bottom >= smoothG)
-			{
-				int snapY = (int)smoothG - p->getH();
-				if (smoothG <= 0)
+		Entity* entity = entityManager->getEntity(i);
+		if (!entity->isActive()) continue;
 
-				{
-					int landR = bottom / BLOCK_SIZE;
-					snapY = landR * BLOCK_SIZE - p->getH();
-				}
-				p->setPos(p->getX(), snapY);
-				p->setVel(p->getSpeedX(), 0);
-				p->getIsJumping() = false;
-			}
-			
-			
-
-		}
-	}
-	else
-	{
-		if (isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, top))
-		{
-			int upR = top / BLOCK_SIZE;
-			int snapY = (upR + 1) * BLOCK_SIZE;
-			p->setPos(p->getX(), snapY);
-			p->setVel(p->getSpeedX(), 0);
-		}
-	}*/
-
-	left = p->getX();
-	 right = p->getX() + p->getW() - 1;
-	 top = p->getY();
-	 bottom = p->getY() + p->getH() - 1;
-	//horizontal one
-	if (p->getSpeedX() > 0)
-	{
-		bool hitTop = isSolidPixel(right, top + 4);
-		bool hitMid = isSolidPixel(right, top + p->getH() / 2);
-		bool hitBot = isSolidPixel(right, bottom - 2);
-		
-		if (hitBot || hitMid || hitTop)
-		{
-			if (hitBot && !hitMid && !hitTop)
-			{
-				int stepY = p->getY();
-				for (int i = 1; i <= MAX_STEP; i++)
-				{
-					if (!isSolidPixel(right, bottom - i))
-					{
-						stepY = p->getY() - i;
-						break;
-					}
-				}
-				p->setPos(p->getX(), stepY);
-				p->getIsJumping() = false;
-			}
-			else
-			{
-				int snapX = (right / BLOCK_SIZE) * BLOCK_SIZE - p->getW();
-				p->setPos(snapX, p->getY());
-				p->setVel(0, p->getSpeedY());
-			}
-		}
-		/*int midY = p->getY() + p->getH() / 2;
-		if (isSolidPixel(right, midY))
-		{
-			int snapX = (right / BLOCK_SIZE) * BLOCK_SIZE - p->getW();
-			p->setPos(snapX, p->getY());
-			p->setVel(0, p->getSpeedY());
-		}*/
-
-	}
-	else if (p->getSpeedX() < 0)
-	{
-		bool hitTop = isSolidPixel(left, top + 4);
-		bool hitMid = isSolidPixel(left, top + p->getH() / 2);
-		bool hitBot = isSolidPixel(left, bottom - 2);
-		if (hitBot || hitMid || hitTop)
-		{
-			if (hitBot && !hitMid && !hitTop)
-			{
-				int stepY = p->getY();
-				for (int i = 1; i < MAX_STEP; i++)
-				{
-					if (!isSolidPixel(left, bottom - i))
-					{
-						stepY = p->getY() - i;
-						break;
-					}
-				}
-				p->setPos(p->getX(), stepY);
-				p->getIsJumping() = false;
-			}
-			else
-			{
-				int snapX = (left / BLOCK_SIZE+1) * BLOCK_SIZE - p->getW();
-				p->setPos(snapX, p->getY());
-				p->setVel(0, p->getSpeedY());
-			}
-		}
-
-	}
-	if (p->getX() < 0)p->setPos(0, p->getY());
-
-	if (p->getY() < 0)
-	{
-		p->setPos(p->getX(), 0);
-		p->setVel(p->getSpeedX(), 0);
+		if (auto* player = dynamic_cast<PlayerSoldier*>(entity))
+			player->handleInput();
+		else if (auto* vehicle = dynamic_cast<Vehicle*>(entity))
+			vehicle->handleInput();
 	}
 }
 
 PlayerSoldier* PlayState::getPlayerSoldier() { return playableCharacter; }
 
-void PlayState::groundCollision(Entity* e)
+void PlayState::update(float dt)
 {
-	if (!e || !e->isActive())return;
-	if (!levelManager || !levelManager->getCurrentLvl())return;
-	int left = e->getX();
-	int right = e->getX() + e->getW() - 1;
-	int top = e->getY();
-	int bottom = e->getY() + e->getH() - 1;
+	levelManager->update(dt);
+	entityManager->update(dt, levelManager->getCurrentLvl());
+	entityManager->cleanup(playableCharacter);
 
-	if (e->getSpeedY() >= 0)
+	if (playableCharacter->isActive() && changeRequested)
 	{
-		//bool hit = isSolidPixel(left + 2, bottom) || isSolidPixel(right - 2, bottom);
-		int colLeft = (left + 2) / BLOCK_SIZE;
-		int colCenter = (left + e->getW() / 2) / BLOCK_SIZE;
-		int colRight = (right - 2) / BLOCK_SIZE;
-
-		int startR = bottom > 0 ? (bottom - 1) / BLOCK_SIZE : 0;
-		int endR = levelManager->getCurrentLvl()->height - 1;
-
-		int solidR = -1;
-		for (int i = startR; i <= endR; i++)
+		PlayerSoldier* previous = playableCharacter;
+		switch ((previous->getType() + 1) % 4)
 		{
-			char bleft = levelManager->getCurrentLvl()->getBlock(colLeft, i);
-			char bright = levelManager->getCurrentLvl()->getBlock(colRight, i);
-			char bcenter = levelManager->getCurrentLvl()->getBlock(colCenter, i);
-
-			bool solidLeft = (bleft == BLOCK_SOLID || bleft == BLOCK_INDESTRUCTIBLE);
-			bool solidCenter = (bcenter == BLOCK_SOLID) || (bcenter == BLOCK_INDESTRUCTIBLE);
-			bool solidRight = (bright == BLOCK_SOLID || bright == BLOCK_INDESTRUCTIBLE);
-
-			if (solidLeft || solidCenter|| solidRight)
-			{
-				solidR = i;
-				break;
-			}
+		case 0: playableCharacter = new Marco(); break;
+		case 1: playableCharacter = new Tarma(); break;
+		case 2: playableCharacter = new Eri(); break;
+		case 3: playableCharacter = new Fiolina(); break;
 		}
-		if (solidR!=-1)
-		{
-			//int groundR = bottom / BLOCK_SIZE;
-			//while (groundR > 0 && isSolidPixel(left + 2, groundR * BLOCK_SIZE - 1))
-			//	groundR--;
-			int groundPx = solidR * BLOCK_SIZE;
-
-			int snapY = groundPx - e->getH();
-
-			if (bottom >= groundPx)
-			{
-				//snapY = e->getY();
-				e->setPos(e->getX(), snapY);
-				e->setVel(e->getSpeedX(), 0);
-
-				GroundVehicle* gv = (GroundVehicle*)e;
-				if (gv)gv->setGrounded(true);
-			}
-			else
-			{
-				GroundVehicle* gv = (GroundVehicle*)e;
-				if (gv)gv->setGrounded(false);
-			}
-			//e->setPos(e->getX(), snapY);
-			//e->setVel(e->getSpeedX(), 0);
-		}
-
-	}
-	else
-	{
-		int colLeft = (left + 2) / BLOCK_SIZE;
-		int colRight = (right - 2) / BLOCK_SIZE;
-		int rowTop = top / BLOCK_SIZE;
-
-		char bLeft = levelManager->getCurrentLvl()->getBlock(colLeft, rowTop);
-		char bRight = levelManager->getCurrentLvl()->getBlock(colRight, rowTop);
-		bool hitCeil = bLeft == BLOCK_SOLID || bLeft == BLOCK_INDESTRUCTIBLE || bRight == BLOCK_SOLID || bRight == BLOCK_INDESTRUCTIBLE;
-
-		if (hitCeil)
-		{
-			int snapY = (rowTop + 1) * BLOCK_SIZE;
-			e->setPos(e->getX(), snapY);
-			e->setVel(e->getSpeedX(), 0);
-		}
-	}
-	/*if (e->getY() + e->getH() > SCREEN_H + levelManager->getCamY() - e->getH())
-	{
-		e->setPos(e->getX(), SCREEN_H + levelManager->getCamY() - e->getH());
-		e->setVel(e->getSpeedX(), 0);
-	}*/
-	if (e->getY() < 0)
-	{
-		e->setPos(e->getX(), 0);
-		e->setVel(e->getSpeedX(), 0);
-	}
-}
-
-bool  PlayState::isSolidPixel(int px, int py)
-{
-	if (!levelManager || !levelManager->getCurrentLvl())
-	{
-		return false;
-	}
-	int col = px / BLOCK_SIZE;
-	int row = py / BLOCK_SIZE;
-	char b = levelManager->getCurrentLvl()->getBlock(col, row);
-	return b == BLOCK_SOLID || b == BLOCK_INDESTRUCTIBLE;
-}
-void PlayState::update(float dt) {
-
-
-	float scaledWidth = bgA.getScale().x * stripWidth;
-	/*if (playableCharacter->getSpeedY() > 0)
-	{
-		playableCharacter->getIsJumping() = true;
-	}*/
-
-	int screenPX = playableCharacter->getX() - levelManager->getCamX();
-
-	if (screenPX >= 900  ) {
-
-		
-
-		if (playableCharacter->getMovingRight()  ) { // work on the camera y one 
-			bgA.move(-scrollSpeed * dt, 0.0);
-			bgB.move(-scrollSpeed * dt, 0.0);
-
-		
-
-			levelManager->scrollCamera((int)(scrollSpeed * dt), 0);
-			playableCharacter->getX() += (int)(scrollSpeed * dt);
-		}
-
-		playableCharacter->getRightEdge() = true;
-
-	}
-	else {
-		playableCharacter->getRightEdge() = false;
-	}
-		
-		if (screenPX <= 200 ) {
-
-		if (playableCharacter->getMovingLeft() && levelManager->getCamX() > 0 ) {
-			bgA.move(scrollSpeed * dt, 0.0);
-			bgB.move(scrollSpeed * dt, 0.0);
-			levelManager->scrollCamera(-(int)(scrollSpeed * dt), 0);
-			playableCharacter->getLeftEdge() = true;
-			playableCharacter->getX() -= (int)(scrollSpeed * dt);
-
-		}
-		
-
-		
-		
-	}else {
-			playableCharacter->getLeftEdge() = false;
-		}
-
-		if (playableCharacter->getX() <= 100) playableCharacter->getLeftEdge() = true;
-
-
-	if (bgA.getPosition().x + scaledWidth <= 0) {
-		bgA.setPosition(bgB.getPosition().x + scaledWidth, 0.0);
-	}
-
-	if (bgB.getPosition().x + scaledWidth <= 0) {
-		bgB.setPosition(bgA.getPosition().x + scaledWidth, 0.0);
-	}
-
-	playableCharacter->getX();
-	if (levelManager) levelManager->update(dt);
-	if (entityManager) entityManager->update(dt);
-
-
-
-
-	for (int i = 0; i < entityManager->getCount(); i++)
-	{
-		Entity* e = entityManager->getEntity(i);
-		if (e && e->isActive() && e != playableCharacter)
-			groundCollision(e);
-	}
-	
-
-	if (playableCharacter && playableCharacter->isActive())
-	{
-		collision(playableCharacter);
-	}
-	if (playableCharacter->getChange()) { 
-		playableCharacter->setActive(false);
-
-		int value = playableCharacter->getType();
-
-		value = (value + 1) % 4;
-
-		if (value == 0) {
-			// for marco 
-
-			playableCharacter = new Marco();
-
-		}
-		else if (value == 1) {
-			// space for tarma 
-
-			playableCharacter = new Tarma();
-
-
-		}
-		else if (value == 2) {
-			// space for eri 
-
-			playableCharacter = new Eri();
-
-		}
-		else if (value == 3) {
-			// space for fiolina 
-
-			playableCharacter = new Fiolina();
-		}
-
-		
-		playableCharacter->setPos(SCREEN_W / 2, 100);
+		const Level& level = *levelManager->getCurrentLvl();
+		const int newY = previous->getY() + previous->getH() - playableCharacter->getH();
+		if (playableCharacter->tryPlace(level, previous->getX(), newY))
+			playableCharacter->setVel(previous->getSpeedX(), previous->getSpeedY());
+		else
+			playableCharacter->placeOnTerrain(level, previous->getX());
+		runtime.regField("HEALTH", &playableCharacter->getHealth());
+		entityManager->remove(previous);
 		entityManager->add(playableCharacter);
-	
-	playableCharacter->getChange() = false;
 	}
-
 
 	if (levelLoaded) {
 
@@ -670,10 +301,7 @@ void PlayState::update(float dt) {
 			Entity* e = entityManager->getEntity(i);
 
 			if (!e || !e->isActive()) continue;
-			int t = e->getType();
-
-			bool isActualEnemy = (t >= 25 && t <= 30) || t == 70;
-			if (isActualEnemy) enemyCount++;
+			if (e->isEnemy()) ++enemyCount;
 
 		}
 
@@ -685,6 +313,17 @@ void PlayState::update(float dt) {
 			if (currentLevel < MAX_LEVELS) {
 
 				levelManager->loadLvl(currentLevel);
+				const Level& level = *levelManager->getCurrentLvl();
+				playableCharacter->placeOnTerrain(level, SCREEN_W / 2);
+				levelManager->scrollCamera(-levelManager->getCamX(), -levelManager->getCamY());
+				for (int i = 0; i < entityManager->getCount(); ++i)
+				{
+					Entity* entity = entityManager->getEntity(i);
+					if (entity->getType() == 60 || entity->getType() == 61)
+						entity->placeOnTerrain(level, entity->getType() == 60 ? SCREEN_W / 2 : SCREEN_W / 4);
+					if (entity->getType() == 299 || entity->getType() == 300 || entity->getType() == 40)
+						entity->setActive(false);
+				}
 				spawner.init(entityManager, levelManager->getCurrentLvl());
 				spawner.populate(currentLevel);
 				levelLoaded = true;
@@ -698,91 +337,52 @@ void PlayState::update(float dt) {
 	}
 
 
-	int midCamX = levelManager->getCamX() + SCREEN_W / 2;
-	int biome = levelManager->getBiomeAt(midCamX);
+	const int screenX = controlledActor().getX() - levelManager->getCamX();
+	levelManager->scrollCamera(screenX - std::clamp(screenX, 200, 900), 0);
 
-	if (biome != lastBiome) {
-
-
-
-
+	const int biome = levelManager->getBiomeAt(levelManager->getCamX() + SCREEN_W / 2);
+	if (biome != lastBiome)
+	{
 		lastBiome = biome;
-
-	sf:; Texture& newTex = biomeTextures[biome];
-
-		sf::Vector2u sz = newTex.getSize();
-
-		if (sz.x > 0 && sz.y > 0) {
-			stripWidth = (float)sz.x;
-			stripHeight = (float)sz.y;
-
-			float  scaleY = (float)SCREEN_H / stripHeight;
-			float  scaleX = scaleY;
-
-			if (stripWidth * scaleX < (float)SCREEN_W) {
-				scaleX = (float)SCREEN_W / stripWidth;
-				scaleY = scaleX;
-
-			}
-
-			bgA.setTexture(newTex);
-			bgB.setTexture(newTex);
-			bgA.setColor(sf::Color::White);
-			bgB.setColor(sf::Color::White);
-			bgA.setScale(scaleX, scaleY);
-			bgB.setScale(scaleX, scaleY);
-
-			float scaledW = stripWidth * scaleX;
-
-			bgA.setPosition(0.f, 0.f);
-			bgB.setPosition(scaledW, 0.f);
+		const sf::Texture& texture = biomeTextures[biome];
+		const auto size = texture.getSize();
+		if (size.x != 0 && size.y != 0)
+		{
+			const int trim = biome == BIOME_AQUATIC ? 4 : 0; // Remove the source image's bright edge pixels.
+			const sf::IntRect frame(0, trim, static_cast<int>(size.x), static_cast<int>(size.y) - 2 * trim);
+			const float scale = std::max(float(SCREEN_H) / frame.height, float(SCREEN_W) / frame.width);
+			bgA.setTexture(texture);
+			bgB.setTexture(texture);
+			bgA.setTextureRect(frame);
+			bgB.setTextureRect(frame);
+			bgA.setScale(scale, scale);
+			bgB.setScale(scale, scale);
 		}
 	}
 
-		
+	const float backgroundWidth = bgA.getGlobalBounds().width;
+	if (backgroundWidth > 0)
+	{
+		const float travel = levelManager->getCamX() * 0.5f;
+		const float offset = std::fmod(travel, backgroundWidth);
+		const bool reflected = static_cast<int>(travel / backgroundWidth) % 2 != 0;
+		const float scale = bgA.getScale().y;
+		bgA.setScale(reflected ? -scale : scale, scale);
+		bgB.setScale(reflected ? scale : -scale, scale);
+		bgA.setPosition((reflected ? backgroundWidth : 0.f) - offset, 0);
+		bgB.setPosition((reflected ? backgroundWidth : 2 * backgroundWidth) - offset, 0);
+	}
 
-	
-	elapsedMs = (long)msClock.getElapsedTime().asMilliseconds();
-	terminal.updateInput(dt, elapsedMs);
 	terminal.update(dt);
 
-	music.setLoop(true);
-
-	// write the entity manager score undertaking 
-
-	score = entityManager->getScore();
-
-
-
-	char buf[16];
-	int s = score;
-
-	for (int i = 5; i >= 0; i--) {
-
-		buf[i] = '0' + (s % 10);
-		s /= 10;
-
-
+	const int nextScore = entityManager->getScore();
+	if (nextScore != score)
+	{
+		score = nextScore;
+		char display[32];
+		std::snprintf(display, sizeof(display), "SCORE %06d", score);
+		scoreTxt.setString(display);
 	}
-	buf[6] = '\0';
-
-	char display[16];
-	display[0] = 'S';
-	display[1] = 'C';
-	display[2] = 'O';
-	display[3] = 'R';
-	display[4] = 'E';
-	display[5] = ' ';
-
-	for (int i = 0; i < 6; i++) display[6 + i] = buf[i];
-	display[12] = '\0';
-	scoreTxt.setString(display);
-	int offset = 7;
-
-	for (int i = 0; i < 6; i++) display[offset + i] = buf[i];
-	display[offset + 6] = '\0';
-	scoreTxt.setString(display);
-
 }
 
 void PlayState::render(sf::RenderWindow& window) {
@@ -791,10 +391,10 @@ void PlayState::render(sf::RenderWindow& window) {
 	if (levelManager) levelManager->render();
 
 
-	window.draw(scoreTxt);
 
 
 	if (entityManager && levelManager) entityManager->render(levelManager->getCamX(), levelManager->getCamY());
+	if (training) return;
 
 	// setting the texsture for the heart
 
@@ -802,13 +402,7 @@ void PlayState::render(sf::RenderWindow& window) {
 
 	
 
-	int heartX;
-	int heartY;
-
-	float heartImageWidth = 115;
-	float heartImageHeight = 198;
-
-	const	int heartCount = 5;
+	const int heartCount = 5;
 
 	Sprite heartSprite[heartCount];
 
@@ -825,10 +419,9 @@ void PlayState::render(sf::RenderWindow& window) {
 
 
 
-		int k = (playableCharacter->getHealth() / 200);
-
-		if (k < 0) k = 0;
-		if (k > 5) k = 5;
+		const int maxHealth = playableCharacter->getMaxHealth();
+		const int health = std::clamp(playableCharacter->getHealth(), 0, maxHealth);
+		const int k = (health * heartCount + maxHealth - 1) / maxHealth;
 
 		for (int i = 0; i < k; i++) {
 
@@ -847,9 +440,8 @@ void PlayState::render(sf::RenderWindow& window) {
 
 
 void GameStateManager::setState(GameState* newState) {
-	// original immediate deletion behavior retained to match header
-	delete currentState;
-	currentState = newState;
+	delete pendingState;
+	pendingState = newState;
 }
 
 
@@ -863,7 +455,10 @@ void GameStateManager::update(float dt) {
 }
 
 void GameStateManager::applyPending() {
-	// no-op: pendingState support removed in header
+	if (!pendingState) return;
+	delete currentState;
+	currentState = pendingState;
+	pendingState = nullptr;
 }
 
 void GameStateManager::render(sf::RenderWindow& window) {
@@ -871,6 +466,7 @@ void GameStateManager::render(sf::RenderWindow& window) {
 }
 
 GameStateManager::~GameStateManager() {
+	delete pendingState;
 	delete currentState;
 }
 
@@ -888,28 +484,54 @@ Game::Game() :window(sf::VideoMode(1280, 720), "Metal Slug"),board("leaderboard.
 	stateManager.applyPending();
 }
 
-void Game::run() {
+void Game::run()
+{
+	constexpr double tick = 1.0 / 60.0;
+	double accumulator = 0;
+	clock.restart();
 
-	while (window.isOpen()) {
-		float dt = clock.restart().asSeconds();
+	while (window.isOpen())
+	{
+		const double elapsed = clock.restart().asMicroseconds() / 1000000.0;
 		sf::Event event;
+		while (window.pollEvent(event))
+		{
+			if (event.type == sf::Event::Closed)
+				window.close();
+			else if (event.type == sf::Event::Resized && event.size.width && event.size.height)
+			{
+				const float width = static_cast<float>(event.size.width);
+				const float height = static_cast<float>(event.size.height);
+				const float scale = std::min(width / SCREEN_W, height / SCREEN_H);
+				const float viewportWidth = scale * SCREEN_W / width;
+				const float viewportHeight = scale * SCREEN_H / height;
+				sf::View view(sf::FloatRect(0, 0, SCREEN_W, SCREEN_H));
+				view.setViewport({(1.f - viewportWidth) / 2.f, (1.f - viewportHeight) / 2.f,
+					viewportWidth, viewportHeight});
+				window.setView(view);
+			}
+		}
+		if (!window.isOpen()) break;
 
-		while (window.pollEvent(event)) {
-			if (event.type == sf::Event::Closed) window.close();
-
+		if (window.hasFocus())
+		{
+			accumulator += std::min(elapsed, 0.25);
+			while (accumulator >= tick)
+			{
+				stateManager.handleInput(window, static_cast<float>(tick));
+				stateManager.applyPending();
+				stateManager.update(static_cast<float>(tick));
+				stateManager.applyPending();
+				accumulator -= tick;
+			}
+		}
+		else
+		{
+			accumulator = 0;
 		}
 
-		stateManager.handleInput(window, dt);
-		stateManager.update(dt);
-	
-		stateManager.applyPending();
-
 		window.clear(sf::Color(8, 8, 18));
-
 		stateManager.render(window);
-		window.display();  // usd for the purpose of deplaying 
+		window.display();
 	}
-
-
-	return;
 }

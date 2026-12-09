@@ -277,8 +277,13 @@ public:
 
 	bool regField(const char* name, int* ptr)
 	{
-		if (fieldCount >= MAX_FIELDS)return false;
 		if (!name || !ptr)return false;
+		const int existing = findIndx(name);
+		if (existing >= 0) {
+			fieldPtrs[existing] = ptr;
+			return true;
+		}
+		if (fieldCount >= MAX_FIELDS)return false;
 		int i = 0;
 		while (name[i] && i < 31)
 		{

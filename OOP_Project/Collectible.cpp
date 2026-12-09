@@ -33,17 +33,10 @@ Turkey::Turkey(int xC, int yC) {
 void Turkey::update(float dt) {
 	
 	applyGravity(dt);
-	velocityY += GRAVITY * dt;
+
 	if (velocityY >= MAX_FALL)velocityY = MAX_FALL;
 
-	x += (int)(velocityX * dt);
-	y += (int)(velocityY * dt);
-	if (y > SCREEN_H - height) {
-		y = SCREEN_H - height;
-		velocityY = 0;
-		collectibleSprite.setPosition(x, y);
-
-	}
+	moveWithTerrain(dt);
 
 
 
@@ -57,6 +50,8 @@ void Turkey::update(float dt) {
 void Turkey::render(int camX, int camY) {
 	int screenX = x - camX;
 	int screenY = y - camY;
-	collectibleSprite.setPosition((float)screenX, (float)screenY);
+	collectibleSprite.setOrigin(imageWidth / 2.f, imageHeight);
+	collectibleSprite.setPosition(screenX + width / 2.f, screenY + height);
+	collectibleSprite.setScale(float(width) / imageWidth, float(height) / imageHeight);
 	if (Renderer::window) Renderer::window->draw(collectibleSprite);
 }

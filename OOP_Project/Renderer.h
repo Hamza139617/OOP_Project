@@ -15,7 +15,8 @@ public:
 	static void drawRect(int x, int y, int w, int h, sf::Color col);
 	static void clear(sf::Color col);
 	static void display();
-	static void drawTile(int tex, int sX, int sY);
+	static void appendTile(sf::VertexArray& batch, int tex, int x, int y);
+	static void drawTiles(const sf::VertexArray& batch, int tex);
 	static void drawBackground(int tex);
 	static void drawSprite(int tex, int wX, int wY, int camX, int camY, bool flipX = false);
 	static void drawHPBar(int sx, int sy, int hp, int maxHp, int barW, int barH);

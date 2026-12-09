@@ -7,11 +7,12 @@ sf::Texture Renderer::textures[TEX_RENDERER_COUNT];
 
 bool Renderer::load(int id,const char*path)
 {
-	sf::Texture solid;
 	if (!textures[id].loadFromFile(path)) {
-		std::cout << "Couldn't load solid tex";
+		std::cerr << "Could not load texture " << path << '\n';
 		return false;
 	}
+	textures[id].setSmooth(true);
+	textures[id].generateMipmap();
 	return true;
 }
 
@@ -44,14 +45,13 @@ bool Renderer::init(sf::RenderWindow* win, const char* assetF, const char* fontF
 	bool ok = true;
 	makePath(path, "blocks/deepslate_top.png", assetF);
 	ok &= load(TEX_SOLID, path);
+	makePath(path, "blocks/stone.png", assetF);
+	ok &= load(TEX_INDESTRUCTIBLE, path);
 
 	
 	
 
-	if (!font.loadFromFile(fontF))
-		std::cout << "Counldn't load font";
-	
-	return true;
+	return font.loadFromFile(fontF) && ok;
 }
 
 void Renderer::clear(sf::Color col)
@@ -66,18 +66,26 @@ void Renderer::display()
 		window->display();
 }
 
-void Renderer::drawTile(int id, int sx, int sy)
+void Renderer::appendTile(sf::VertexArray& batch, int tex, int sx, int sy)
 {
-	if (!window)return;
-	if (id < 0 || id >= TEX_RENDERER_COUNT)return;
+	const auto size = textures[tex].getSize();
+	const sf::Color color = tex == TEX_WATER ? sf::Color(29, 112, 156, 138) : sf::Color::White;
+	const float x = static_cast<float>(sx);
+	const float y = static_cast<float>(sy);
+	const float w = static_cast<float>(size.x);
+	const float h = static_cast<float>(size.y);
+	batch.append(sf::Vertex({x, y}, color, {0, 0}));
+	batch.append(sf::Vertex({x + BLOCK_SIZE, y}, color, {w, 0}));
+	batch.append(sf::Vertex({x + BLOCK_SIZE, y + BLOCK_SIZE}, color, {w, h}));
+	batch.append(sf::Vertex({x, y + BLOCK_SIZE}, color, {0, h}));
+}
 
-	if (sx + BLOCK_SIZE<0 || sx>SCREEN_W)return;
-	if (sy + BLOCK_SIZE<0 || sy>SCREEN_H)return;
-
-	sf::Sprite sp;
-	sp.setTexture(textures[id]);
-	sp.setPosition(sx, sy);
-	window->draw(sp);
+void Renderer::drawTiles(const sf::VertexArray& batch, int tex)
+{
+	if (!window || batch.getVertexCount() == 0) return;
+	sf::RenderStates state;
+	if (tex != TEX_WATER) state.texture = &textures[tex];
+	window->draw(batch, state);
 }
 
 void Renderer::drawBackground(int textId) {
@@ -145,10 +153,7 @@ void Renderer::drawRainOverlay() {
 
 	if (!window) return;
 
-	sf::Sprite ov;
-	ov.setTexture(textures[TEX_RAIN_OVERLAY]);
-	ov.setScale((float)SCREEN_W, (float)SCREEN_H);
-	ov.setPosition(0.0f, 0.0f);
-	window->draw(ov);
-
+	sf::RectangleShape overlay({float(SCREEN_W), float(SCREEN_H)});
+	overlay.setFillColor(sf::Color(78, 108, 141, 32));
+	window->draw(overlay);
 }

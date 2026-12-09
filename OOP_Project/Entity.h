@@ -1,5 +1,8 @@
 #pragma once
 #include "Constants.h"
+#include <vector>
+
+class Level;
 
 
 class Firearm;
@@ -18,7 +21,17 @@ struct EntityRect
 
 class Entity
 {
+private:
+	const Level* collisionLevel = nullptr;
+	float remainderX = 0;
+	float remainderY = 0;
+	bool onGround = false;
+
 protected:
+	void moveWithTerrain(float dt, bool allowStep = false);
+	const Level* getCollisionLevel() const { return collisionLevel; }
+	bool advanceShot(float& shotX, float shotY, float speed, float dt, float range) const;
+
 	int x, y, width, height, type;
 	float velocityX, velocityY;
 	bool active, facingRight;
@@ -92,7 +105,14 @@ public:
 	void setPos(int x, int y)
 	{
 		this->x = x; this->y = y;
+		remainderX = remainderY = 0;
+		onGround = false;
 	}
+
+	void setCollisionLevel(const Level* level) { collisionLevel = level; }
+	void placeOnTerrain(const Level& level, int spawnX);
+	bool tryPlace(const Level& level, int newX, int newY);
+	bool isOnGround() const { return onGround; }
 
 	float getSpeedX() const { return velocityX; }
 	float getSpeedY() const { return velocityY; }
@@ -119,12 +139,6 @@ public:
 		//y += (int)(speedY * x);
 	}
 
-	void applyMovement(float s)
-	{
-		x += (velocityX * s);
-	}
-
-
 };
 
 
@@ -133,69 +147,48 @@ class EntityManager
 {
 
 	private:
-		Entity** entities;
-
-		int count;
-		int capacity;
-		int score;
+		std::vector<Entity*> entities;
+		int score = 0;
 
 public:
-	EntityManager() {
-		capacity = 64;
-		count = 0;
-		entities = new Entity * [capacity];
-		score = 0;
-	}
+	EntityManager() = default;
+	EntityManager(const EntityManager&) = delete;
+	EntityManager& operator=(const EntityManager&) = delete;
 
 	int getScore() const { return score; }
 
 	Entity* getEntity(int i) {
-		if (i >= 0 && i < count) return entities[i];
+		if (i >= 0 && i < getCount()) return entities[i];
 		return nullptr;
 	}
 
 	~EntityManager() {
 		
-		for (int i = 0; i < count; i++) {
+		for (int i = 0; i < getCount(); i++) {
 			delete entities[i];
 		}
 
-		delete[] entities;
 
 	}
 
 	void add(Entity* e) {
-		if (count < capacity) {
-
-			entities[count] = e;
-			count++;
-		}
+		entities.push_back(e);
 	}
 
-	void update(float dt);
+	void update(float dt, const Level* level);
+	void remove(Entity* entity);
 
 	void render(int camX, int camY) {
 
-		for (int i = 0; i < count; i++) {
+		for (int i = 0; i < getCount(); i++) {
 			if (entities[i]->isActive()) entities[i]->render(camX, camY);
 		}
 
 	}
 
-	void cleanup() {
-		for (int i = 0; i < count; i++) {
-			if (!entities[i]->isActive()) {
-				delete entities[i];
-				for (int j = i; j < count - 1; j++) 
-					entities[j] = entities[j + 1];
-					count--;
-					i--;
-				
-			}
-		}
-	}
+	void cleanup(const Entity* retained);
 
-	int getCount() const { return count; }
+	int getCount() const { return static_cast<int>(entities.size()); }
 
 };
 

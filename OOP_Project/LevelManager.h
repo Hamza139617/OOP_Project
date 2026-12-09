@@ -119,7 +119,7 @@ class LevelManager
 
 	int rainInterval;
 	bool raining;
-	int rainTimer;
+	float rainTimer;
 	float rainDur;
 
 

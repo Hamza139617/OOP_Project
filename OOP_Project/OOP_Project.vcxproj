@@ -138,6 +138,9 @@
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="Entity.cpp" />
     <ClCompile Include="Game.cpp" />
+    <ClCompile Include="Neat.cpp" />
+    <ClCompile Include="NeatCheckpoint.cpp" />
+    <ClCompile Include="SelfPlay.cpp" />
     <ClCompile Include="HelperMath.cpp" />
     <ClCompile Include="InteractableObject.cpp" />
     <ClCompile Include="Leaderboard.cpp" />
@@ -157,6 +160,8 @@
     <ClInclude Include="Constants.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="Game.h" />
+    <ClInclude Include="Neat.h" />
+    <ClInclude Include="SelfPlay.h" />
     <ClInclude Include="Entity.h" />
     <ClInclude Include="LeaderBoard.h" />
     <ClInclude Include="MemHelper.h" />

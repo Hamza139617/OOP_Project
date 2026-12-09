@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Metal Slug (Debug x64)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/x64/Debug/OOP_Project.exe",
+            "cwd": "${workspaceFolder}/OOP_Project",
+            "environment": [
+                {
+                    "name": "PATH",
+                    "value": "${workspaceFolder}\\OOP_Project;${env:PATH}"
+                }
+            ],
+            "console": "internalConsole",
+            "preLaunchTask": "Build Metal Slug (Debug x64)"
+        }
+    ]
+}

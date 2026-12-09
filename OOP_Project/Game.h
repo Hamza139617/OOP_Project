@@ -5,6 +5,7 @@
 #include "LevelManager.h"
 #include"Vehicle.h"
 #include "Soldier.h"
+#include "Neat.h"
 #include"UrduTerminal.h"
 #include"LeaderBoard.h"
 #include "SpawnManager.h"
@@ -20,14 +21,8 @@ class SpawnManager;
 class GameState {
 
 protected:
- Texture bgTexture;
 	Sprite bgA;
 	Sprite bgB;
-
-	float scrollSpeed;
-	float stripWidth;
-	float stripHeight;
-	float stripY;
 
 
 
@@ -128,30 +123,36 @@ private:
 
 	int currentLevel;
 	bool levelLoaded;
+	bool training;
 
 	sf::Texture biomeTextures[3];
 	int lastBiome;
+	bool changeWasDown = false;
+	bool changeRequested = false;
 
 	
 	sf::Text scoreTxt;
 
-	bool  isSolidPixel(int px, int py);
-	void collision(PlayerSoldier* p);
+
 
 public:
 
-	int score;
-	PlayState(int m);
+	int score = 0;
+	PlayState(int m, bool training = false);
+	Entity& controlledActor() const;
+	EntityRect actorOnScreen() const;
+	neat::Inputs observe() const;
+	void drive(const neat::Outputs& actions, bool interact);
+	int stage() const { return currentLevel; }
 
    void handleInput(RenderWindow& window, float dt) override;
-   void groundCollision(Entity* e);
    PlayerSoldier* getPlayerSoldier();
 
   void update(float dt) override;
 
 
   void render(RenderWindow& window) override;
-  ~PlayState() { delete levelManager; }
+  ~PlayState() { delete entityManager; delete levelManager; }
 
 };
 
@@ -162,6 +163,7 @@ class GameStateManager {
 
 private:
 	GameState* currentState;
+	GameState* pendingState = nullptr;
 
 
 

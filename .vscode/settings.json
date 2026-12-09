@@ -1,0 +1,10 @@
+{
+    "C_Cpp.default.compilerPath": "cl.exe",
+    "C_Cpp.default.intelliSenseMode": "windows-msvc-x64",
+    "C_Cpp.default.cppStandard": "c++20",
+    "C_Cpp.default.includePath": [
+        "${workspaceFolder}/OOP_Project",
+        "${workspaceFolder}/External/SFML/include"
+    ],
+    "C_Cpp.debugShortcut": false
+}
