@@ -11,6 +11,7 @@ public:
 
 class PlayerSoldier : public Soldier
 {
+    friend class MissionArchive;
 protected:
 	using RunFrames = std::array<sf::IntRect, 6>;
 	using KnifeFrames = std::array<sf::IntRect, 5>;
@@ -19,7 +20,7 @@ protected:
 		const char* legs, const char* run, const char* fire, const char* knife,
 		const char* machineGun, RunFrames runFrames, KnifeFrames knifeFrames);
 
-	sf::Texture jumpTexture;
+	const sf::Texture* jumpTexture=nullptr;
 
 public:
 	~PlayerSoldier() override;
@@ -32,6 +33,31 @@ public:
 	void addWeapon(Firearm* newWeapon) override;
 	void nextWeapon();
 	int getAmmo() const;
+    int lives = 2;
+    int grenades = 10, fireBombs = 0;
+    bool fireBombSelected=false;
+    int saturation = 0;
+    bool invincible = false;
+    float immunity = 0, power = 0, transformTime = 0, aim = 0;
+    int form = 0;
+    float cooldown = 0, knifeCooldown = 0, grenadeCooldown = 0;
+    bool wantsSupplies = false, keepWeapon = false;
+    int weaponKind() const;
+    void equipKind(int kind);
+    bool triggerHeld=false;
+    void usePower();
+    void throwGrenade();
+    void supply(int amount, bool replace, Firearm* weapon, bool fireBomb=false);
+    void transform(int enemyKind);
+    void aimStep(float delta);
+    void extraControls(bool grenade, bool powerKey, bool cycle, bool accept, bool keep);
+    bool penetratingKnife() const { return type == 0; }
+    void grantArsenal();
+    sf::Color actorTint=sf::Color::White;
+    void presentAt(Entity& actor,float dt,sf::Color tint);
+    int reserveAmmo = 0;
+    int& ammoField();
+    bool takeDamage(int damage) override;
 
 	bool& getInVehicle() override { return enterRequested; }
 	PlayerSoldier* getPlayerSoldier() override { return this; }
@@ -48,7 +74,7 @@ public:
 private:
 	void updateAnimation(float dt);
 
-	sf::Texture idleTexture, legsTexture, runTexture, fireTexture, knifeTexture, machineGunTexture, bulletTexture;
+	const sf::Texture &idleTexture, &legsTexture, &runTexture, &fireTexture, &knifeTexture, &machineGunTexture, &bulletTexture;
 	sf::Sprite bodySprite, legSprite, bulletSprite;
 	RunFrames runFrames;
 	KnifeFrames knifeFrames;

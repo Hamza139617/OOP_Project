@@ -2,6 +2,11 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
 #include "Entity.h"
+#include <array>
+#include "MissionTimeline.h"
+#include "MissionAudio.h"
+#include "PlayerStyle.h"
+#include <memory>
 #include "LevelManager.h"
 #include"Vehicle.h"
 #include "Soldier.h"
@@ -27,6 +32,7 @@ protected:
 
 
 public:
+	virtual void handleEvent(const sf::Event&) {}
 	virtual void handleInput(sf::RenderWindow& window, float dt) = 0;
 	virtual void update(float dt) = 0;
 	virtual void render(sf::RenderWindow& window) = 0;
@@ -46,6 +52,9 @@ class Menu : public GameState {
 private:
 	GameStateManager* manager;
     Music music;
+    VoiceStart voice;
+    bool voiceAvailable=false;
+    float voiceNotice=-1, menuTime=0;
 
 	static const int MENU_COUNT = 5;
 	static const float COOLDOWN;
@@ -67,6 +76,7 @@ private:
 
 
 	int selection;
+	int campaignProfile = NORMAL;
 
 	Clock inputClock;
    
@@ -97,17 +107,19 @@ public:
 };
 
 
-class PlayState : public GameState { // Inherits from game state 
+class PlayState : public GameState {
+    friend class MissionArchive;
+    friend struct MissionScenarios;
 	// it will represent the mode 
 
 private:
 	EntityManager* entityManager;
 	LevelManager* levelManager;
 	PlayerSoldier* playableCharacter;
-    Music music;
+    MissionMusic music;
+    std::unique_ptr<MissionSounds> sounds;
+    unsigned lastShot=0,lastBlast=0;
 
-	sf::Texture heartTexture;
-	sf::Sprite heartSprite;
 
 	SpawnManager spawner;
 	int currentLvlIdx;
@@ -117,7 +129,6 @@ private:
 	long elapsedMs;
 	sf::Clock msClock;
 
-	sf::Font termFont;
 
 	int mode;
 
@@ -125,9 +136,40 @@ private:
 	bool levelLoaded;
 	bool training;
 
-	sf::Texture biomeTextures[3];
 	int lastBiome;
-	bool changeWasDown = false;
+    sf::Sprite previousA, previousB;
+    float biomeFade=0;
+    void refreshBackdrop();
+	std::array<std::unique_ptr<PlayerSoldier>, 4> reserves;
+    GameStateManager* owner;
+    Leaderboard* leaderboard;
+    MissionTimeline timeline;
+    PlayerStyle style, importedStyle;
+    EncounterMemory encounters;
+    StyleInput lastInput;
+    int searchDirection=1;
+    int fusionMask=15;
+    float checkpointAge=0;
+    bool fusionUsed=false,help=false;
+    float fusionCooldown=0, autoTime=0, decisionTime=0, noticeTime=0;
+    StyleInput autoInput;
+    std::string notice;
+    void summon(bool ghost);
+    void updateAllies(float dt);
+    void message(std::string text) { notice=std::move(text); noticeTime=2.5f; }
+    bool rewindWasDown=false, branchWasDown=false;
+    float transitionTime=0;
+    int clearedStage=0;
+    bool finishedCard=false;
+    bool ended = false;
+    bool developer = false;
+    bool devWasDown = false;
+    std::array<bool, sf::Keyboard::KeyCount> keys{};
+    bool tookDamage = false;
+    void bindStats();
+    bool switchSoldier();
+    void endRun(bool won);
+    bool changeWasDown = false;
 	bool changeRequested = false;
 
 	
@@ -138,21 +180,31 @@ private:
 public:
 
 	int score = 0;
-	PlayState(int m, bool training = false);
+	PlayState(int m, bool training = false, GameStateManager* owner = nullptr, Leaderboard* board = nullptr, int profile = NORMAL, unsigned courseSeed = 0);
 	Entity& controlledActor() const;
 	EntityRect actorOnScreen() const;
 	neat::Inputs observe() const;
 	void drive(const neat::Outputs& actions, bool interact);
-	int stage() const { return currentLevel; }
+    int livesRemaining() const;
+    int campaignProgress() const;
+    int enemyKills() const;
+    const BattleStats& battle()const {return entityManager->battle;}
+    void useOpponent(const neat::Genome& g){entityManager->useOpponent(g);}
+    std::string objective() const {return spawner.objective();}
+    bool simulationEnded() const {return ended;}
+    neat::Outputs lastActions{};
+	int levelMode() const {return mode;}
+    int stage() const { return currentLevel; }
 
    void handleInput(RenderWindow& window, float dt) override;
+   void handleEvent(const sf::Event& event) override;
    PlayerSoldier* getPlayerSoldier();
 
   void update(float dt) override;
 
 
   void render(RenderWindow& window) override;
-  ~PlayState() { delete entityManager; delete levelManager; }
+  ~PlayState() override;
 
 };
 
@@ -171,6 +223,7 @@ private:
 public:
 	GameStateManager();
 	void applyPending();
+	void handleEvent(const sf::Event& event) { if (currentState) currentState->handleEvent(event); }
 
 	void setState(GameState* newState);
 
@@ -191,6 +244,7 @@ class LeaderboardState :public GameState
 	GameStateManager* manager;
 	Font font;
 public:
+	void handleEvent(const sf::Event& event) override { board.handleEvent(event); }
 	LeaderboardState(Leaderboard& board, GameStateManager* mngr) :board(board), manager(mngr) {}
 	void handleInput(sf::RenderWindow& window, float t)
 	{

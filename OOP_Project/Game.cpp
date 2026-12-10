@@ -2,6 +2,11 @@
 #include <cmath>
 #include <cstdio>
 #include "Game.h"
+#include "Wingman.h"
+#include "MissionDisplay.h"
+#include "GameTextures.h"
+#include "CombatPolicy.h"
+#include <bit>
 #include "Renderer.h"
 #include "SelfPlay.h"
 #include "Soldier.h"
@@ -35,6 +40,7 @@ void Menu::updateColors() {
 
 Menu::Menu(GameStateManager* mgr,Leaderboard&board): selection(0), showEnter(true), manager(mgr),board(board) {
 	menuObjects = new sf::Text[MENU_COUNT];
+	voiceAvailable=voice.listen("Sprites/ValarMorghulis.wav");
 
 	font.loadFromFile("Sprites/ARCADE_N.TTF");
 	titleText.setFont(font);
@@ -48,7 +54,7 @@ Menu::Menu(GameStateManager* mgr,Leaderboard&board): selection(0), showEnter(tru
 	music.play();
 
 	strickeForceText.setFont(font);
-	strickeForceText.setString("PERGERINE FALCON STRICKE FORCE");
+	strickeForceText.setString("PEREGRINE FALCON STRIKE FORCE");
 	strickeForceText.setCharacterSize(11);
 	strickeForceText.setFillColor(sf::Color(180, 55, 55));
 	strickeForceText.setPosition(152.0, 190.0);
@@ -101,6 +107,10 @@ Menu::~Menu() {
 }
 
 void Menu::update(float dt) {
+    menuTime+=dt;
+    if (voiceAvailable && voice.detected()) { voiceAvailable=false;voiceNotice=1.3f; }
+    if (voiceNotice>=0 && (voiceNotice-=dt)<0) {manager->setState(new PlayState(SURVIVAL,false,manager,&board));return;}
+
 	if (blinkClock.getElapsedTime().asSeconds() > 0.55) {
 		showEnter = !showEnter;
 		blinkClock.restart();
@@ -111,7 +121,9 @@ void Menu::update(float dt) {
 }
 
 void Menu::render(sf::RenderWindow& window) {
-	window.draw(titleUnderline);
+	missionScreen::menuArt(window,menuTime);
+    if(voiceNotice>=0){sf::Text detected("Command Detected Successfully",font,22);detected.setPosition(550,300);window.draw(detected);}
+    window.draw(titleUnderline);
 	window.draw(titleText);
 	window.draw(strickeForceText);
 	window.draw(selectionButton);
@@ -123,6 +135,12 @@ void Menu::render(sf::RenderWindow& window) {
 }
 
 void Menu::handleInput(sf::RenderWindow& window, float dt) {
+	if (selection == 1 && inputClock.getElapsedTime().asSeconds() >= COOLDOWN && (sf::Keyboard::isKeyPressed(sf::Keyboard::Left) || sf::Keyboard::isKeyPressed(sf::Keyboard::Right))) {
+		campaignProfile = (campaignProfile + (sf::Keyboard::isKeyPressed(sf::Keyboard::Left) ? 2 : 1)) % 3;
+		inputClock.restart();
+	}
+	const char* profiles[] = {"AMPLIFIED", "FLAT", "NORMAL"};
+	pressEnter.setString(selection == 1 ? std::string("LEFT / RIGHT: TERRAIN  ") + profiles[campaignProfile] + "    ENTER: PLAY" : "PRESS ENTER TO SELECT");
 
 	if (inputClock.getElapsedTime().asSeconds() < COOLDOWN)return;
 
@@ -150,6 +168,7 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 		3 represents the leaderboards
 		*/
 
+		if (selection == 4) { window.close(); return; }
 		if (selection == 3)
 		{
 			manager->setState(new LeaderboardState(board, manager));
@@ -157,12 +176,12 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 		}
 
 		if (selection == 0) {
-			manager->setState(new PlayState(0));
+			manager->setState(new PlayState(SURVIVAL, false, manager, &board));
 			return;
 		}
 
 		if (selection == 1) {
-			manager->setState(new PlayState(1));
+			manager->setState(new PlayState(CAMPAIGN, false, manager, &board, campaignProfile));
 			return;
 		}
 
@@ -178,44 +197,42 @@ void Menu::handleInput(sf::RenderWindow& window, float dt) {
 
 }
 
-PlayState::PlayState(int m, bool automated)
+PlayState::PlayState(int m, bool automated, GameStateManager* manager, Leaderboard* board, int profile, unsigned courseSeed)
 	: entityManager(new EntityManager()), levelManager(new LevelManager()),
 	  playableCharacter(new Marco()), elapsedMs(0), mode(m), currentLevel(0),
-	  levelLoaded(true), training(automated), lastBiome(-1)
+	  levelLoaded(true), training(automated), lastBiome(-1), owner(manager), leaderboard(board)
 {
-	levelManager->init(mode, 42);
+	entityManager->useTerrain(levelManager);
+	if(!courseSeed)courseSeed=automated?42u:std::random_device{}();
+    levelManager->init(mode, mode==SURVIVAL?42:courseSeed);
+	levelManager->applyPerlinNoise(LvlProfileMaker::createProfile(profile));
 	levelManager->loadLvl(currentLevel);
-
-	heartTexture.loadFromFile("Sprites/4x upscaled/heart.png");
-	biomeTextures[0].loadFromFile("Sprites/level1Biome1.png");
-	biomeTextures[1].loadFromFile("Sprites/level1Biome2.png");
-	biomeTextures[2].loadFromFile("Sprites/level1biome3.png");
 
 	const Level& level = *levelManager->getCurrentLvl();
 	if (!playableCharacter->tryPlace(level, SCREEN_W / 2, 100))
 		playableCharacter->placeOnTerrain(level, SCREEN_W / 2);
 	entityManager->add(playableCharacter);
-	if (training) spawner.seedTrial(42);
+	spawner.seedTrial(courseSeed);
+    if(!training) {
+        sounds=std::make_unique<MissionSounds>(); sounds->init();
+        style.load("profile-schema.csv");
+        importedStyle.load("profile-schema.csv");
+        style.load(PlayerStyle::dataDirectory()/"fingerprint.csv");style.beginSession();
+        encounters.load();
+        auto enemy=neat::loadChampion(neat::championPath().parent_path()/"enemy-best-v4.txt");
+        useOpponent(enemy?enemy->genome:combat::founder(true));
+    }
 	spawner.init(entityManager, levelManager->getCurrentLvl());
 	spawner.populate(currentLevel);
 
-	auto* flyer = new slugFlyer();
-	if (!flyer->tryPlace(level, SCREEN_W / 4, 100))
-		flyer->placeOnTerrain(level, SCREEN_W / 4);
-	flyer->setActive(true);
-	entityManager->add(flyer);
+    spawner.parkVehicles(SCREEN_W/2);
+    if(!training)transitionTime=2.65f;
 
-	auto* tank = new MetalSlug();
-	if (!tank->tryPlace(level, SCREEN_W / 2, 100))
-		tank->placeOnTerrain(level, SCREEN_W / 2);
-	tank->setActive(true);
-	entityManager->add(tank);
 
-	termFont.loadFromFile("Sprites/ARCADE_N.TTF");
-	terminal.init(termFont, SCREEN_W, SCREEN_H, &runtime);
-	runtime.regField("HEALTH", &playableCharacter->getHealth());
+	terminal.init(Renderer::font, SCREEN_W, SCREEN_H, &runtime);
+	bindStats();
 
-	scoreTxt.setFont(termFont);
+	scoreTxt.setFont(Renderer::font);
 	scoreTxt.setCharacterSize(20);
 	scoreTxt.setFillColor(sf::Color(255, 215, 0));
 	scoreTxt.setOutlineColor(sf::Color(10, 13, 20));
@@ -230,10 +247,131 @@ PlayState::PlayState(int m, bool automated)
 	}
 }
 
-void PlayState::handleInput(sf::RenderWindow&, float dt)
+PlayState::~PlayState()
 {
-	elapsedMs = msClock.getElapsedTime().asMilliseconds();
-	terminal.updateInput(dt, elapsedMs);
+    if(!training){style.save(PlayerStyle::dataDirectory()/"fingerprint.csv");encounters.save();}
+    delete entityManager;delete levelManager;
+}
+
+void PlayState::summon(bool ghost)
+{
+    if(!ghost && ((mode==SURVIVAL && fusionUsed) || fusionCooldown>0 || std::popcount(unsigned(fusionMask))<2)){
+        message("Fusion needs 2-4 fighters and an available charge");return;
+    }
+    for(int i=0;i<entityManager->getCount();++i) {
+        auto* e=entityManager->getEntity(i);if(e->getType()==(ghost?91:90))e->setActive(false);
+    }
+    auto* ally=new Wingman(ghost);ally->selectTeam(fusionMask);
+    ally->placeOnTerrain(*levelManager->getCurrentLvl(),controlledActor().getX()-52);entityManager->add(ally);
+    if(!ghost){fusionUsed=true;fusionCooldown=mode==CAMPAIGN?180.f:0;message("Fusion companion deployed");}
+    else message("Imported ghost deployed");
+}
+void PlayState::updateAllies(float dt)
+{
+    for(int i=0;i<entityManager->getCount();++i) {
+        auto* ally=dynamic_cast<Wingman*>(entityManager->getEntity(i));if(!ally||!ally->isActive())continue;
+        Entity* nearest=nullptr;int distance=100000;
+        for(int j=0;j<entityManager->getCount();++j){auto* e=entityManager->getEntity(j);int d=std::abs(e->getX()-ally->getX());if(e->isActive() && e->isEnemy() && e->dormant<=0 && d<distance){distance=d;nearest=e;}}
+        ally->command(controlledActor(),nearest,ally->getType()==91?&importedStyle:nullptr,dt);
+    }
+}
+
+void PlayState::bindStats()
+{
+    runtime.regField("HEALTH", &playableCharacter->getHealth());
+    runtime.regField("LIVES", &playableCharacter->lives);
+    runtime.regField("GRENADES", &playableCharacter->grenades);
+    runtime.regField("AMMO", &playableCharacter->ammoField());
+    runtime.regField("SCORE", &entityManager->scoreField());
+}
+
+bool PlayState::switchSoldier()
+{
+    PlayerSoldier* previous = playableCharacter;
+    const int slot = previous->getType();
+    for (int step = 1; step < 4; ++step) {
+        const int next = (slot + step) % 4;
+        auto& soldier = reserves[next];
+        if (!soldier) {
+            switch (next) {
+            case 0: soldier = std::make_unique<Marco>(); break;
+            case 1: soldier = std::make_unique<Tarma>(); break;
+            case 2: soldier = std::make_unique<Eri>(); break;
+            case 3: soldier = std::make_unique<Fiolina>(); break;
+            }
+            if (developer) soldier->grantArsenal();
+        }
+        if (soldier->lives <= 0) continue;
+        playableCharacter = soldier.release();
+        playableCharacter->invincible = developer;
+        const Level& level = *levelManager->getCurrentLvl();
+        if (playableCharacter->tryPlace(level, previous->getX(), previous->getY() + previous->getH() - playableCharacter->getH()))
+            playableCharacter->setVel(previous->getSpeedX(), previous->getSpeedY());
+        else playableCharacter->placeOnTerrain(level, previous->getX());
+        entityManager->detach(previous);
+        reserves[slot].reset(previous);
+        entityManager->add(playableCharacter);
+        bindStats();
+        return true;
+    }
+    return false;
+}
+
+void PlayState::endRun(bool won)
+{
+    if (ended) return;
+    ended = true;
+    if(!training)encounters.finish(entityManager->getScore());
+    if (won && !tookDamage) entityManager->scoreField() += 5000;
+    score = entityManager->getScore();
+    if (owner && leaderboard) {
+        leaderboard->beginNameEntry(score, mode == SURVIVAL ? "SURVIVAL" : "CAMPAIGN",
+            std::min(currentLevel + 1, MAX_LEVELS), won && !tookDamage);
+        owner->setState(new LeaderboardState(*leaderboard, owner));
+    }
+}
+
+void PlayState::handleEvent(const sf::Event& event)
+{
+    if (timeline.reversing() || transitionTime > 0 || ended) return;
+    const bool wasOpen = terminal.isOpen();
+    bindStats();
+    terminal.handleEvent(event, msClock.getElapsedTime().asMilliseconds());
+    if (playableCharacter->reserveAmmo > 0) {
+        const int rounds = playableCharacter->reserveAmmo;
+        playableCharacter->addWeapon(new HeavyMachineGun(0));
+        playableCharacter->ammoField() = rounds;
+        playableCharacter->reserveAmmo = 0;
+        bindStats();
+    }
+    if (wasOpen && !terminal.isOpen()) keys[sf::Keyboard::Escape] = true;
+}
+
+void PlayState::handleInput(sf::RenderWindow& window, float dt)
+{
+    const bool rewind=sf::Keyboard::isKeyPressed(sf::Keyboard::R);
+    const bool branch=sf::Keyboard::isKeyPressed(sf::Keyboard::F7);
+    if (!terminal.isOpen()) {
+        if (rewind && !rewindWasDown)checkpointAge=0;
+        if (rewind && !rewindWasDown) timeline.rewind();
+        if (branch && !branchWasDown && !timeline.reversing()) timeline.switchBranch(*this,sf::Keyboard::isKeyPressed(sf::Keyboard::LShift));
+    }
+    rewindWasDown=rewind; branchWasDown=branch;
+    if (timeline.reversing() || transitionTime>0) return;
+    bool esc=sf::Keyboard::isKeyPressed(sf::Keyboard::Escape);
+    bool leave=esc && !keys[sf::Keyboard::Escape];keys[sf::Keyboard::Escape]=esc;
+    if (!terminal.isOpen() && owner && leaderboard && leave) {
+        owner->setState(new Menu(owner, *leaderboard));
+        return;
+    }
+    const bool dev = sf::Keyboard::isKeyPressed(sf::Keyboard::D);
+    if (dev && !devWasDown && !terminal.isOpen() && !developer) {
+        developer = true;
+        playableCharacter->invincible = true;
+        playableCharacter->grantArsenal();
+        for (auto& soldier : reserves) if (soldier) soldier->grantArsenal();
+    }
+    devWasDown = dev;
 	const bool change = sf::Keyboard::isKeyPressed(sf::Keyboard::Z);
 	changeRequested = change && !changeWasDown && !terminal.isOpen();
 	changeWasDown = change;
@@ -251,100 +389,197 @@ void PlayState::handleInput(sf::RenderWindow&, float dt)
 		return;
 	}
 
-	for (int i = 0; i < entityManager->getCount(); ++i)
-	{
-		Entity* entity = entityManager->getEntity(i);
-		if (!entity->isActive()) continue;
+    auto edge = [&](sf::Keyboard::Key key) {
+        bool down=sf::Keyboard::isKeyPressed(key), result=down && !keys[key];
+        keys[key]=down; return result;
+    };
+    if(edge(sf::Keyboard::F1))help=!help;
+    if(edge(sf::Keyboard::F6)){autoTime=15;decisionTime=0;message("Reflex autopilot: 15 seconds");}
+    if(edge(sf::Keyboard::F8)){auto path=chooseFingerprint(true);if(!path.empty())message(style.save(path)?"Player fingerprint saved":"Could not save fingerprint");}
+    if(edge(sf::Keyboard::F9)){auto path=chooseFingerprint(false);if(!path.empty()){if(importedStyle.load(path))summon(true);else message("Invalid fingerprint CSV");}}
+    for(int i=0;i<4;++i)if(edge(static_cast<sf::Keyboard::Key>(sf::Keyboard::Num1+i))) {fusionMask^=1<<i;message("Fusion team mask: "+std::to_string(fusionMask));}
+    if(edge(sf::Keyboard::F))summon(false);
+    if(edge(sf::Keyboard::H) && playableCharacter->getType()!=2) {playableCharacter->fireBombSelected=!playableCharacter->fireBombSelected;message(playableCharacter->fireBombSelected?"Fire bombs selected":"Hand grenades selected");}
+    if(help)return;
+    const bool grenade=edge(sf::Keyboard::G), power=edge(sf::Keyboard::V), cycle=edge(sf::Keyboard::C);
+    const bool accept=edge(sf::Keyboard::E), keep=edge(sf::Keyboard::Q);
+    playableCharacter->extraControls(grenade && playableCharacter->isActive(),power,cycle && playableCharacter->isActive(),accept,keep);
+    if (auto* mount=dynamic_cast<Vehicle*>(&controlledActor())) {
+        if (mount->getType() == 61 && sf::Mouse::isButtonPressed(sf::Mouse::Left)) {
+            const auto pointer = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+            mount->aimFlyer(pointer.x + levelManager->getCamX() - mount->getX() - mount->getW()*.5f,
+                            pointer.y + levelManager->getCamY() - mount->getY() - mount->getH()*.5f);
+        }
+        if(cycle) mount->missileMode=(mount->missileMode+1)%3;
+        if(grenade) mount->launchMissile();
+    }
+    const auto sensors=observe();
+    lastInput={};
+    lastInput.movement=float(int(sf::Keyboard::isKeyPressed(sf::Keyboard::Right))-int(sf::Keyboard::isKeyPressed(sf::Keyboard::Left)));
+    lastInput.jump=sf::Keyboard::isKeyPressed(sf::Keyboard::Up);lastInput.shoot=sf::Keyboard::isKeyPressed(sf::Keyboard::X);
+    lastInput.knife=sf::Keyboard::isKeyPressed(sf::Keyboard::K);lastInput.grenade=grenade;lastInput.swap=cycle;
+    lastInput.aim=playableCharacter->aim;lastInput.weapon=playableCharacter->weaponKind();lastInput.mounted=controlledActor().isVehicle();
+    lastInput.health=sensors[neat::Health];lastInput.threat=sensors[neat::ShotPresent]!=0;
+    lastInput.enemyDistance=sensors[neat::EnemyPresent]?std::abs(sensors[neat::EnemyX])*SCREEN_W:2000;
+    lastInput.biome=levelManager->getBiomeAt(controlledActor().getX());
+    lastInput.cover=sensors[neat::TerrainRight]<-.2f || sensors[neat::TerrainLeft]<-.2f;
+    lastInput.ground=controlledActor().isOnGround();lastInput.ammo=playableCharacter->getAmmo();
+    lastInput.lifeCount=livesRemaining();lastInput.grenadeStock=playableCharacter->grenades;lastInput.stage=currentLevel;
+    lastInput.screenX=std::clamp(float(controlledActor().getX()-levelManager->getCamX())/SCREEN_W,0.f,1.f);
+    lastInput.altitude=std::clamp(1.f-float(controlledActor().getY())/(LEVEL_H*BLOCK_SIZE),0.f,1.f);
+    lastInput.score=score;lastInput.checkpointAge=checkpointAge;
+    int nearest=SCREEN_W;
+    for(int i=0;i<entityManager->getCount();++i){
+        Entity* e=entityManager->getEntity(i);if(!e->isActive()||e->reserved||e->dormant>0)continue;
+        int distance=std::abs(e->getX()-controlledActor().getX());
+        if(e->isEnemy() && distance<SCREEN_W/2){++lastInput.nearby;
+            if(distance<nearest){nearest=distance;lastInput.enemyType=e->getType();lastInput.boss=e->isBoss();}}
+        if(distance<85){lastInput.prisoner|=e->getType()==299;lastInput.supply|=e->getType()==300;}
+    }
+    if(autoTime>0){
+        autoTime-=dt;decisionTime-=dt;
+        if(decisionTime<=0){autoInput=style.imitate(sensors[neat::EnemyX]*SCREEN_W,lastInput.threat);decisionTime=.12f;}
+        if(auto* mount=dynamic_cast<Vehicle*>(&controlledActor()))mount->applyPilotControls(int(autoInput.movement),-int(autoInput.jump),autoInput.shoot,false);
+        else {playableCharacter->equipKind(autoInput.weapon); playableCharacter->aim=autoInput.aim;playableCharacter->applyControls(int(autoInput.movement),autoInput.jump,autoInput.shoot,autoInput.knife,false);if(autoInput.grenade)playableCharacter->throwGrenade();}
+    } else {
+        if(auto* vehicle=dynamic_cast<Vehicle*>(&controlledActor()))vehicle->handleInput();
+        else playableCharacter->handleInput();
+        style.observe(lastInput);
+    }
 
-		if (auto* player = dynamic_cast<PlayerSoldier*>(entity))
-			player->handleInput();
-		else if (auto* vehicle = dynamic_cast<Vehicle*>(entity))
-			vehicle->handleInput();
-	}
+}
+
+int PlayState::enemyKills() const {
+    int total=0;
+    for(int kind:{25,26,27,28,29,30,31,70,71,72,80,81,82}) total+=entityManager->killCount(kind);
+    return total;
+}
+
+int PlayState::campaignProgress() const {
+    int credit=0;
+    for(int type:{25,26,27,28,29,30,31,32})credit+=std::min(5,entityManager->killCount(type));
+    for(int type:{70,71,72})credit+=std::min(3,entityManager->killCount(type));
+    return credit;
+}
+
+int PlayState::livesRemaining() const {
+    int lives=playableCharacter->lives;
+    for(int s=0;s<4;++s)if(s!=playableCharacter->getType())lives+=reserves[s]?reserves[s]->lives:2;
+    return lives;
 }
 
 PlayerSoldier* PlayState::getPlayerSoldier() { return playableCharacter; }
 
 void PlayState::update(float dt)
 {
-	levelManager->update(dt);
+	if (!training && timeline.reversing()) { timeline.stepBack(*this); return; }
+    if(transitionTime>0) {
+        transitionTime=std::max(0.f,transitionTime-dt);
+        if(transitionTime==0 && finishedCard){endRun(true);return;}
+        if(transitionTime>0 && lastBiome>=0)return;
+    }
+    if (terminal.isOpen()) { terminal.update(dt); return; }
+    if (ended || help) return;
+    checkpointAge+=dt;
+    fusionCooldown=std::max(0.f,fusionCooldown-dt);noticeTime-=dt;
+    updateAllies(dt);
+    if (!training) {
+        encounters.observe(lastInput,dt,score,mode==SURVIVAL?controlledActor().getX()>LEVEL_W*BLOCK_SIZE/2:score>=1000);
+        spawner.adapt(encounters.predicted(),encounters.currentState(),encounters.lowerReward(score),encounters.rememberedThreat(lastInput,float(controlledActor().getX())),encounters.disrupt());
+    }
+    const int oldHP = playableCharacter->getHealth();
+    if(playableCharacter->getHealth()<=0 && playableCharacter->isActive())playableCharacter->setActive(false);
+    if(auto* armor=dynamic_cast<Vehicle*>(&controlledActor());armor && armor->getDamageState()!=HEALTHY)tookDamage=true;
+    if(!playableCharacter->isActive() && controlledActor().isVehicle()) {playableCharacter->immunity=std::max(0.f,playableCharacter->immunity-dt);playableCharacter->power=std::max(0.f,playableCharacter->power-dt);}
+    levelManager->update(dt);
 	entityManager->update(dt, levelManager->getCurrentLvl());
+	spawner.update(dt, controlledActor().getX());
 	entityManager->cleanup(playableCharacter);
 
-	if (playableCharacter->isActive() && changeRequested)
+    if (playableCharacter->getHealth() < oldHP) tookDamage = true;
+    if (!playableCharacter->isActive() && !controlledActor().isVehicle()) {
+        if(!training)encounters.death(lastInput, float(playableCharacter->getX()));
+        if (--playableCharacter->lives > 0) {
+            playableCharacter->revive();
+            playableCharacter->immunity = 2.f;
+            message("Life lost");
+            playableCharacter->placeOnTerrain(*levelManager->getCurrentLvl(), playableCharacter->getX());
+        } else if (!switchSoldier()) { endRun(false); return; }
+        else playableCharacter->immunity=2.f;
+    } else if (playableCharacter->isActive() && changeRequested) switchSoldier();
+    changeRequested = false;
+
+    if (levelLoaded) {
+        const auto& level=*levelManager->getCurrentLvl();
+        bool clear=level.isBossLvl ? spawner.bossCleared() : level.generator ? spawner.campaignQuota() : false;
+        if (!spawner.wavesRemaining() && !level.generator && !level.isBossLvl && controlledActor().getX()+controlledActor().getW() >= level.width*BLOCK_SIZE-BLOCK_SIZE) {
+            clear=true;
+            for(int i=0;i<entityManager->getCount();++i)
+                if(entityManager->getEntity(i)->isActive() && entityManager->getEntity(i)->isEnemy()) {clear=false;break;}
+        }
+        if (clear) {
+            clearedStage=currentLevel+1;
+            if(level.isBossLvl) {
+                currentLevel=MAX_LEVELS;
+                if(training)endRun(true);else {finishedCard=true;transitionTime=2.65f;}
+                return;
+            }
+            if(!training)transitionTime=2.65f;
+            entityManager->scoreField()+=mode==CAMPAIGN ? 3000 : 1000;
+            fusionUsed=false;checkpointAge=0;
+            currentLevel=mode==CAMPAIGN ? MAX_LEVELS-1 : currentLevel+1;
+            if(auto* mounted=dynamic_cast<Vehicle*>(&controlledActor())) mounted->exitVehicle();
+            for(int i=0;i<entityManager->getCount();++i)
+                if(entityManager->getEntity(i)!=playableCharacter) entityManager->getEntity(i)->setActive(false);
+            entityManager->cleanup(playableCharacter); entityManager->clearShots();
+            levelManager->loadLvl(currentLevel);
+            auto* next=levelManager->getCurrentLvl();
+            playableCharacter->placeOnTerrain(*next,100);
+            levelManager->scrollCamera(-levelManager->getCamX(),-levelManager->getCamY());
+            spawner.init(entityManager,next); spawner.populate(currentLevel); spawner.parkVehicles(160);
+        }
+    }
+
+	const auto actorBody=controlledActor().getBounds();
+    const bool submerged=levelManager->getCurrentLvl()->getBlock(int(std::floor((actorBody.x+actorBody.width*.5f)/BLOCK_SIZE)),(actorBody.y+actorBody.height/2)/BLOCK_SIZE)==BLOCK_WATER;
+    if(!training){
+        music.setUnderwater(submerged);
+        if(entityManager->blastEvents()!=lastBlast)sounds->play(true,submerged);
+        else if(entityManager->shotEvents()!=lastShot)sounds->play(false,submerged);
+        lastShot=entityManager->shotEvents();lastBlast=entityManager->blastEvents();
+    }
+    if(training && !levelManager->getCurrentLvl()->generator){
+        const auto body=controlledActor().getBounds();
+        if(body.x+body.width>=levelManager->getCurrentLvl()->width*BLOCK_SIZE-BLOCK_SIZE)searchDirection=-1;
+        if(body.x<=BLOCK_SIZE)searchDirection=1;
+    }
+    const int screenX = controlledActor().getX() - levelManager->getCamX();
+	levelManager->scrollCamera(screenX - std::clamp(screenX, 200, 900), controlledActor().getY() - levelManager->getCamY() - SCREEN_H / 2);
+
+    biomeFade=std::max(0.f,biomeFade-dt);
+    refreshBackdrop();
+
+
+	const int nextScore = entityManager->getScore();
+	if (nextScore != score)
 	{
-		PlayerSoldier* previous = playableCharacter;
-		switch ((previous->getType() + 1) % 4)
-		{
-		case 0: playableCharacter = new Marco(); break;
-		case 1: playableCharacter = new Tarma(); break;
-		case 2: playableCharacter = new Eri(); break;
-		case 3: playableCharacter = new Fiolina(); break;
-		}
-		const Level& level = *levelManager->getCurrentLvl();
-		const int newY = previous->getY() + previous->getH() - playableCharacter->getH();
-		if (playableCharacter->tryPlace(level, previous->getX(), newY))
-			playableCharacter->setVel(previous->getSpeedX(), previous->getSpeedY());
-		else
-			playableCharacter->placeOnTerrain(level, previous->getX());
-		runtime.regField("HEALTH", &playableCharacter->getHealth());
-		entityManager->remove(previous);
-		entityManager->add(playableCharacter);
+		score = nextScore;
+		char display[32];
+		std::snprintf(display, sizeof(display), "SCORE %06d", score);
+		scoreTxt.setString(display);
 	}
+    if(!training)timeline.capture(*this);
+}
 
-	if (levelLoaded) {
-
-		int enemyCount = 0;
-
-		for (int i = 0; i < entityManager->getCount(); i++) {
-
-			Entity* e = entityManager->getEntity(i);
-
-			if (!e || !e->isActive()) continue;
-			if (e->isEnemy()) ++enemyCount;
-
-		}
-
-		if (enemyCount == 0) {
-
-			currentLevel++;
-			levelLoaded = false;
-
-			if (currentLevel < MAX_LEVELS) {
-
-				levelManager->loadLvl(currentLevel);
-				const Level& level = *levelManager->getCurrentLvl();
-				playableCharacter->placeOnTerrain(level, SCREEN_W / 2);
-				levelManager->scrollCamera(-levelManager->getCamX(), -levelManager->getCamY());
-				for (int i = 0; i < entityManager->getCount(); ++i)
-				{
-					Entity* entity = entityManager->getEntity(i);
-					if (entity->getType() == 60 || entity->getType() == 61)
-						entity->placeOnTerrain(level, entity->getType() == 60 ? SCREEN_W / 2 : SCREEN_W / 4);
-					if (entity->getType() == 299 || entity->getType() == 300 || entity->getType() == 40)
-						entity->setActive(false);
-				}
-				spawner.init(entityManager, levelManager->getCurrentLvl());
-				spawner.populate(currentLevel);
-				levelLoaded = true;
-
-			}
-
-		}
-
-
-
-	}
-
-
-	const int screenX = controlledActor().getX() - levelManager->getCamX();
-	levelManager->scrollCamera(screenX - std::clamp(screenX, 200, 900), 0);
-
+void PlayState::refreshBackdrop()
+{
 	const int biome = levelManager->getBiomeAt(levelManager->getCamX() + SCREEN_W / 2);
 	if (biome != lastBiome)
 	{
-		lastBiome = biome;
-		const sf::Texture& texture = biomeTextures[biome];
+		if(lastBiome>=0){previousA=bgA;previousB=bgB;biomeFade=.55f;}
+        lastBiome = biome;
+		static const char* paths[]={"Sprites/level1Biome1.png","Sprites/level1Biome2.png","Sprites/level1biome3.png"};
+        const sf::Texture& texture = gameTexture(paths[biome]);
 		const auto size = texture.getSize();
 		if (size.x != 0 && size.y != 0)
 		{
@@ -364,8 +599,8 @@ void PlayState::update(float dt)
 	if (backgroundWidth > 0)
 	{
 		const float travel = levelManager->getCamX() * 0.5f;
-		const float offset = std::fmod(travel, backgroundWidth);
-		const bool reflected = static_cast<int>(travel / backgroundWidth) % 2 != 0;
+		const float offset = travel - std::floor(travel / backgroundWidth) * backgroundWidth;
+		const bool reflected = static_cast<int>(std::floor(travel / backgroundWidth)) % 2 != 0;
 		const float scale = bgA.getScale().y;
 		bgA.setScale(reflected ? -scale : scale, scale);
 		bgB.setScale(reflected ? scale : -scale, scale);
@@ -373,67 +608,44 @@ void PlayState::update(float dt)
 		bgB.setPosition((reflected ? backgroundWidth : 2 * backgroundWidth) - offset, 0);
 	}
 
-	terminal.update(dt);
-
-	const int nextScore = entityManager->getScore();
-	if (nextScore != score)
-	{
-		score = nextScore;
-		char display[32];
-		std::snprintf(display, sizeof(display), "SCORE %06d", score);
-		scoreTxt.setString(display);
-	}
 }
 
 void PlayState::render(sf::RenderWindow& window) {
 	window.draw(bgA);
 	window.draw(bgB);
+    if(biomeFade>0) {
+        sf::Color overlay(255,255,255,sf::Uint8(255*std::clamp(biomeFade/.55f,0.f,1.f)));
+        previousA.setColor(overlay);previousB.setColor(overlay);window.draw(previousA);window.draw(previousB);
+    }
 	if (levelManager) levelManager->render();
 
 
 
 
 	if (entityManager && levelManager) entityManager->render(levelManager->getCamX(), levelManager->getCamY());
+	spawner.renderMerge(levelManager->getCamX(),levelManager->getCamY());
 	if (training) return;
 
-	// setting the texsture for the heart
+    const auto* hurt=dynamic_cast<const DamagableEntity*>(&controlledActor());
+    if(hurt)Renderer::drawDamageOverlay(hurt->getDamageState());
+    static const char* names[]={"MARCO","TARMA","ERI","FIO"};
+    static const char* guns[]={"PISTOL","HMG","ROCKET","FLAME","LASER"};
+    missionScreen::hud(window,names[playableCharacter->getType()],playableCharacter->lives,hurt?hurt->getHealth():playableCharacter->getHealth(),
+        hurt?hurt->getMaxHealth():playableCharacter->getMaxHealth(),score,guns[playableCharacter->weaponKind()],playableCharacter->getAmmo(),playableCharacter->fireBombSelected?playableCharacter->fireBombs:playableCharacter->grenades,
+        spawner.objective(),std::min(currentLevel+1,MAX_LEVELS),developer);
+    sf::Text status("",Renderer::font,13);
+    if(noticeTime>0 || timeline.reversing() || autoTime>0) {
+        status.setPosition(22,107);status.setFillColor(sf::Color(255,220,145));
+        status.setString(timeline.reversing()?"REWIND":autoTime>0?"REFLEX  "+std::to_string(int(autoTime)+1)+"s":notice);window.draw(status);
+    }
+    if(help){
+        Renderer::drawRect(140,126,1000,465,sf::Color(11,20,29,244));
+        status.setPosition(182,172);status.setCharacterSize(17);
+        status.setString("FIELD MANUAL\n\nArrows  move / jump or fly     W / S  aim     X  fire\nFlyer: I J K L aim independently, or point and hold left mouse to fire\nK  knife     G  grenade / missile   H  grenade type   V  special power\nE  enter / exit vehicle, free POW, take supply     Q  refill\nZ  switch soldier     C  change weapon / missile\n1-4  select fusion members     F  summon\nF6  reflex autopilot     F8  export profile     F9  import ghost\nR  rewind 10 seconds     F7  alternate timeline   Shift+F7  older fork\nD  developer mode     D three times  Urdu terminal\nF1  close manual     Esc  main menu");window.draw(status);
+    }
+    terminal.render(window);
 
-	
-
-	
-
-	const int heartCount = 5;
-
-	Sprite heartSprite[heartCount];
-
-	for (int i = 0; i < heartCount; i++) {
-
-		heartSprite[i].setTexture(heartTexture);
-		heartSprite[i].setScale(0.25f, 0.25f);
-		heartSprite[i].setPosition(1100 + (35 * i), 30);
-		
-	}
-
-
-	if (playableCharacter->isActive()) {
-
-
-
-		const int maxHealth = playableCharacter->getMaxHealth();
-		const int health = std::clamp(playableCharacter->getHealth(), 0, maxHealth);
-		const int k = (health * heartCount + maxHealth - 1) / maxHealth;
-
-		for (int i = 0; i < k; i++) {
-
-			window.draw(heartSprite[i]);
-
-		}
-
-	}
-
-	terminal.render(window);
-
-	window.draw(scoreTxt);
+	if(transitionTime>0)missionScreen::transition(window,clearedStage,currentLevel+1,transitionTime,mode==CAMPAIGN,finishedCard);
 
 
 }
@@ -496,6 +708,7 @@ void Game::run()
 		sf::Event event;
 		while (window.pollEvent(event))
 		{
+			stateManager.handleEvent(event);
 			if (event.type == sf::Event::Closed)
 				window.close();
 			else if (event.type == sf::Event::Resized && event.size.width && event.size.height)
@@ -519,6 +732,7 @@ void Game::run()
 			while (accumulator >= tick)
 			{
 				stateManager.handleInput(window, static_cast<float>(tick));
+				if (!window.isOpen()) return;
 				stateManager.applyPending();
 				stateManager.update(static_cast<float>(tick));
 				stateManager.applyPending();

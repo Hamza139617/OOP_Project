@@ -215,7 +215,7 @@ public:
 		if (count != fft.getSize() / 2)
 			allocate(fft.getSize() / 2);
 		const Complex* bins = fft.getBins();
-		for (int i = 0; i < fft.getSize(); i++)
+		for (int i = 0; i < count; i++)
 		{
 			magnitudes[i] = (float)bins[i].magnitude();
 		}
@@ -292,11 +292,11 @@ class AudioFile
 		return (unsigned short)(b[0] | (b[1] << 8));
 	}
 
-	static unsigned short read32(FILE* f)
+	static unsigned int read32(FILE* f)
 	{
 		unsigned char b[4];
 		fread(b, 1, 4, f);
-		return (unsigned int)(b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24));
+		return (unsigned int)(b[0] | (b[1] << 8) | (b[2] << 16) | (static_cast<unsigned>(b[3]) << 24));
 	}
 
 	static bool idMatch(const char* a, const char* b)

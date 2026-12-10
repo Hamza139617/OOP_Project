@@ -62,6 +62,9 @@ const int TEX_BAR_DARK = 7;
 const int TEX_DMG_LIGHT = 8;
 const int TEX_DMG_HEAVY = 9;
 const int TEX_RAIN_OVERLAY = 10;
+const int TEX_SOIL = 11;
+const int TEX_GRASS = 12;
+const int TEX_ROCK = 13;
 const int TEX_RENDERER_COUNT = 33;
 
 const double PI = 3.14159565358979;

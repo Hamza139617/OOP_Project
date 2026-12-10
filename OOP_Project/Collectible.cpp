@@ -5,13 +5,13 @@
 
 using namespace sf;
 
-Turkey::Turkey(int xC, int yC) {
-	type = 40;
+Turkey::Turkey(int xC, int yC, bool fruit) {
+	type = fruit ? 41 : 40;
 	healthUnit = 0;
 	height = 40;
 	width = 30;
 
-	collectibleTexture.loadFromFile("Sprites/4x upscaled/turkeyImage.png");
+	collectibleTexture.loadFromFile(fruit ? "Sprites/4x upscaled/fruit.png" : "Sprites/4x upscaled/turkeyImage.png");
 	imageWidth = 104;
 	imageHeight = 132;
 

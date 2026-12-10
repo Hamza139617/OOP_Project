@@ -76,9 +76,9 @@ Supply::Supply(int spawnX, int spawnY, int roll)
 	objectSprite.setTexture(objectTexture);
 	objectSprite.setTextureRect({0, 0, 130, 113});
 
-	if (roll <= 100) firearm = new HeavyMachineGun();
-	else if (roll <= 200 || roll > 400) firearm = new RocketLauncher();
-	else if (roll <= 300) firearm = new FlameShot();
+	if (roll < 150) firearm = new HeavyMachineGun();
+	else if (roll < 300) firearm = new RocketLauncher();
+	else if (roll < 450) firearm = new FlameShot();
 	else firearm = new LaserGun();
 }
 

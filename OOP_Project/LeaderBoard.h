@@ -2,6 +2,8 @@
 #include"MemHelper.h"
 #include"Constants.h"
 #include<ctime>
+#include <charconv>
+#include <cstring>
 #include<cstdio>
 #include<fstream>
 #include<SFML/Graphics.hpp>
@@ -29,16 +31,11 @@ inline void makeDate(int d, int m, int y, char* buf)
 	write4digits(y, buf + 6);
 	buf[10]='\0';
 }
-inline void copyStr(char* dest, const char* src)
+template<size_t N> inline void copyStr(char (&dest)[N],const char* src)
 {
-	int i = 0;
-    if (!dest || !src) return;
-	while (src[i] != '\0')
-	{
-		dest[i] = src[i];
-		i++;
-	}
-	dest[i] = '\0';
+    size_t i=0;
+    if(src)while(i+1<N && src[i]){dest[i]=src[i];++i;}
+    dest[i]=0;
 }
 
 inline int getlen(const char* s)
@@ -71,21 +68,9 @@ inline void zero(char* dest, int n)
 
 inline int strToInt(const char* s)
 {
-	if (!s)return 0;
-	int res = 0;
-	bool neg = false;
-	int i = 0;
-	if (s[0] == '-')
-	{
-		neg = true;
-		i++;
-	}
-	while (s[i] >= '0' && s[i] <= '9')
-	{
-		res = res * 10 + s[i] - '0';
-		i++;
-	}
-	return neg ? -res : res;
+    int value=0;if(!s)return value;
+    auto parsed=std::from_chars(s,s+std::strlen(s),value);
+    return parsed.ec==std::errc{}?value:0;
 }
 
 inline void intToStr(int n, char* buf,int bufCap)
@@ -244,7 +229,10 @@ public:
 
 		tok = token(nullptr, ',', &save);
 		if (!tok)return false;
-		level = strToInt(tok);
+		copyStr(gameMode,tok);
+        tok=token(nullptr,',',&save);
+        if(!tok)return false;
+        level = strToInt(tok);
 
 		tok = token(nullptr, ',', &save);
 		if (!tok)return false;

@@ -38,7 +38,7 @@ private:
 	// WHEN		enemy dies pass x and y coordinate to the turkey sometimes 
 
 public:
-	Turkey(int xC, int yC);
+	Turkey(int xC, int yC, bool fruit = false);
 
 	void update(float dt);
 	void render(int camX, int camY);

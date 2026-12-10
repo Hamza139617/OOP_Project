@@ -1,6 +1,9 @@
 #pragma once
 
 #include"Constants.h"
+#include <charconv>
+#include <limits>
+#include <cstring>
 #include<SFML/Graphics.hpp>
 #include"Soldier.h"
 
@@ -337,7 +340,11 @@ public:
 			buildError(field);
 			return false;
 		}
-		*fieldPtrs[indx] += x;
+		const long long result = static_cast<long long>(*fieldPtrs[indx]) + x;
+        if (result > std::numeric_limits<int>::max() || result < std::numeric_limits<int>::min()) {
+            clearOutput(); appendStr(output, MAX_OUTPUT, "Integer outside supported range"); return false;
+        }
+        *fieldPtrs[indx] = static_cast<int>(result);
 		buildOkChange(field, "+=", x, *fieldPtrs[indx]);
 		return true;
 	}
@@ -351,7 +358,11 @@ public:
 			buildError(field);
 			return false;
 		}
-		*fieldPtrs[indx] -= x;
+		const long long result = static_cast<long long>(*fieldPtrs[indx]) - x;
+        if (result > std::numeric_limits<int>::max() || result < std::numeric_limits<int>::min()) {
+            clearOutput(); appendStr(output, MAX_OUTPUT, "Integer outside supported range"); return false;
+        }
+        *fieldPtrs[indx] = static_cast<int>(result);
 		buildOkChange(field, "-=", x, *fieldPtrs[indx]);
 		return true;
 	}
@@ -525,7 +536,11 @@ public:
 				skipWhiteSpace();
 				continue;
 			}
-			position++;
+            Token invalid{};
+            invalid.type = TOKEN_UNKNOWN;
+            invalid.pos = position++;
+            output.addToken(invalid);
+            skipWhiteSpace();
 		}
 		Token end;
 		end.type = TOKEN_END;
@@ -691,7 +706,11 @@ class Parser
 		}
 		consume();
 
-		val = strToInt(num->value);
+        const char* end = num->value + std::strlen(num->value);
+        const auto parsed = std::from_chars(num->value, end, val);
+        if (parsed.ec != std::errc{} || parsed.ptr != end) {
+            setError("Integer outside supported range"); return false;
+        }
 		return true;
 	}
 
@@ -724,25 +743,6 @@ class Parser
 			i++;
 		}
 		lastError[i] = '\0';
-	}
-
-	int strToInt(const char* s)const
-	{
-		if (!s)return 0;
-		int res = 0;
-		bool neg = false;
-		int i = 0;
-		if (s[0] == '-')
-		{
-			neg = true;
-			i++;
-		}
-		while (s[i] >= '0' && s[i] <= '9')
-		{
-			res = res * 10 + s[i] - '0';
-			i++;
-		}
-		return neg ? -res : res;
 	}
 
 	bool areEq(const char* a, const char* b)const
@@ -809,13 +809,13 @@ public:
 		}
 		consume();
 
-		if (areEq(t->value, "JAMA"))return parseAdd();
-		if (areEq(t->value, "NIKALO"))return parseSubtract();
-		if (areEq(t->value, "RAKH"))return parseSet();
-		if (areEq(t->value, "DIKHA"))return parsePrint();
-
-		setError("Unknown keyword");
-		return nullptr;
+        Instruction* parsed = nullptr;
+        if (areEq(t->value, "JAMA")) parsed = parseAdd();
+        else if (areEq(t->value, "NIKALO")) parsed = parseSubtract();
+        else if (areEq(t->value, "RAKH")) parsed = parseSet();
+        else parsed = parsePrint();
+        if (parsed && !expect(TOKEN_END)) { setError("Unexpected text after command"); return nullptr; }
+        return parsed;
 	}
 };
 
@@ -975,6 +975,7 @@ public:
 
 		register_(sf::Keyboard::Comma);
 		register_(sf::Keyboard::Space);
+        register_(sf::Keyboard::Hyphen);
 
 	}
 
@@ -1033,14 +1034,14 @@ class UrduTerminal
 	char inputBuf[INPUT_MAX];
 	int inputLen;
 
-	PollingInput polling;
+	bool dHeld = false, activationText = false;
 
 	char outputLines[OUTPUT_LINES][LINE_BUF_LEN];
 	int nextOutput;
 	int outputCount;
 
 	sf::Texture sharedPixelTex;
-	bool texLoaded;
+	bool texLoaded = false;
 
 	sf::Sprite panelSp;;
 	sf::Sprite inputBoxSp;
@@ -1173,7 +1174,7 @@ public:
 		winH = windowH;
 
 		panelY = 0.f;
-		panelH = 220.f;
+		panelH = 32.f + 18.f * OUTPUT_LINES + 34.f;
 		inputBoxY = panelH - 28.f;
 		inputLineY = panelH - 26.f;
 
@@ -1191,7 +1192,7 @@ public:
 			inputBoxSp.setTexture(sharedPixelTex);
 			inputBoxSp.setColor(sf::Color(30, 30, 30, 200));
 			inputBoxSp.setPosition(2.f, inputBoxY);
-			inputBoxSp.setScale((float)winH - 4.f, 26.f);
+			inputBoxSp.setScale((float)winW - 4.f, 26.f);
 		}
 
 		//panelSp.setTexture(sharedPixelTex);
@@ -1233,156 +1234,42 @@ public:
 		cursorText.setString("|");
 		cursorText.setPosition(8.f + PROMPT_LEN * CHAR_W, inputLineY);
 
+		appendToDisplay("JAMA / NIKALO / RAKH   field, value     DIKHA   field");
+        appendToDisplay("LIVES   AMMO   GRENADES   HEALTH   SCORE");
 		return texLoaded;
 	}
 
-	void updateInput(float t, long currentMs)
-	{
-		polling.poll();
-		if (!isActive && polling.justPressed(sf::Keyboard::D))
-		{
-			if (comboDetector.onKeyPress(sf::Keyboard::D, currentMs))
-				toggle();
-		}
-		if (!isActive)return;
-
-		if (polling.justPressed(sf::Keyboard::Escape))
-		{
-			close();
-			return;
-
-		}
-
-		if (polling.justPressed(sf::Keyboard::Return))
-		{
-			submitCommand();
-			return;
-
-		}
-
-		if (polling.justPressed(sf::Keyboard::Backspace))
-		{
-			onBackSpace();
-			return;
-		}
-
-		if (polling.justPressed(sf::Keyboard::Up))
-		{
-			const char* prev = history.navigateUp();
-			if (prev)setInput(prev);
-			return;
-		}
-
-		if (polling.justPressed(sf::Keyboard::Down))
-		{
-			const char* next = history.navigateDown();
-			setInput(next ? next : "");
-			return;
-		}
-
-		const sf::Keyboard::Key printable[] = {
-			(sf::Keyboard::A),
-		(sf::Keyboard::B),
-		(sf::Keyboard::C),
-		(sf::Keyboard::D),
-		(sf::Keyboard::E),
-		(sf::Keyboard::F),
-		(sf::Keyboard::G),
-		(sf::Keyboard::H),
-		(sf::Keyboard::I),
-		(sf::Keyboard::J),
-		(sf::Keyboard::K),
-		(sf::Keyboard::L),
-		(sf::Keyboard::M),
-		(sf::Keyboard::N),
-		(sf::Keyboard::O),
-		(sf::Keyboard::P),
-		(sf::Keyboard::Q),
-		(sf::Keyboard::R),
-		(sf::Keyboard::S),
-		(sf::Keyboard::T),
-		(sf::Keyboard::U),
-		(sf::Keyboard::V),
-		(sf::Keyboard::W),
-		(sf::Keyboard::X),
-		(sf::Keyboard::Y),
-		(sf::Keyboard::Z),
-		(sf::Keyboard::Num0),
-		(sf::Keyboard::Num9),
-		(sf::Keyboard::Num8),
-		(sf::Keyboard::Num7),
-		(sf::Keyboard::Num6),
-		(sf::Keyboard::Num5),
-		(sf::Keyboard::Num4),
-		(sf::Keyboard::Num3),
-		(sf::Keyboard::Num2),
-		(sf::Keyboard::Num1),
-		(sf::Keyboard::Comma),
-		(sf::Keyboard::Space),
-		(sf::Keyboard::Hyphen)
-		};
-		const int PRINTABLE_COUNT = 39;
-		for (int i = 0; i < PRINTABLE_COUNT; i++)
-		{
-			if (polling.justPressed(printable[i]))
-			{
-				char c = polling.toChar(printable[i]);
-				if (c != '\0')  onCharInput(c);
-			}
-		}
-	}
-
-	//bool onSFMLEvent(const sf::Event& event, long currentMs)
-	//{
-	//	if (event.type == sf::Event::KeyPressed)
-	//	{
-	//		if (comboDetector.onKeyPress(event.key.code,currentMs))
-	//		{
-	//			toggle();
-	//			return true;
-	//		}
-	//	}
-	//	if (!isActive)return false;
-
-	//	if (event.type == sf::Event::KeyPressed)
-	//	{
-	//		if (event.key.code == sf::Keyboard::Escape)
-	//		{
-	//			close();
-	//			return true;
-	//		}
-	//		if (event.key.code == sf::Keyboard::BackSpace)
-	//		{
-
-	//			onBackSpace();
-	//			return true;
-	//		}
-	//		if (event.key.code == sf::Keyboard::Up)
-	//		{
-	//			const char* prev = history.navigateUp();
-	//			if (prev)setInput(prev);
-	//			return true;
-	//		}
-	//		if (event.key.code == sf::Keyboard::Down)
-	//		{
-	//			const char* next = history.navigateDown();
-	//			setInput(next ? next : "");
-	//			return true;
-	//		}
-	//		return true;
-
-	//	}
-	//	if (event.type == sf::Event::TextEntered)
-	//	{
-	//		unsigned int u = event.text.unicode;
-	//		if (u >= 32 && u < 127)
-	//		{
-	//			onCharInput((char)u);
-	//			return true;
-	//		}
-	//	}
-	//	return false;
-	//}
+    void handleEvent(const sf::Event& event, long currentMs)
+    {
+        if (event.type == sf::Event::LostFocus) { dHeld = activationText = false; comboDetector.reset(); return; }
+        if (event.type == sf::Event::KeyReleased && event.key.code == sf::Keyboard::D) {
+            dHeld = activationText = false;
+            return;
+        }
+        if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::D) {
+            if (!isActive && !dHeld && comboDetector.onKeyPress(sf::Keyboard::D, currentMs)) {
+                toggle();
+                activationText = true;
+            }
+            dHeld = true;
+        }
+        if (!isActive) return;
+        if (event.type == sf::Event::TextEntered) {
+            unsigned u = event.text.unicode;
+            if (!(activationText && (u == 'd' || u == 'D')) && u >= 32 && u < 127)
+                onCharInput(static_cast<char>(u));
+        } else if (event.type == sf::Event::KeyPressed) {
+            switch (event.key.code) {
+            case sf::Keyboard::Escape: close(); break;
+            case sf::Keyboard::Return: submitCommand(); break;
+            case sf::Keyboard::BackSpace: onBackSpace(); break;
+            case sf::Keyboard::Up: if (auto line = history.navigateUp()) setInput(line); break;
+            case sf::Keyboard::Down: setInput(history.navigateDown()); break;
+            default: break;
+            }
+        }
+        update(0);
+    }
 
 	void update(float sec)
 	{

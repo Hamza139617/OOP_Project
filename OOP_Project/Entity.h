@@ -1,6 +1,11 @@
 #pragma once
 #include "Constants.h"
 #include <vector>
+#include <array>
+#include <random>
+#include <optional>
+#include "Neat.h"
+class LevelManager;
 
 class Level;
 
@@ -19,8 +24,17 @@ struct EntityRect
 };
 
 
+enum class AttackKind { Bullet, Rocket, Flame, Beam, Grenade, FireBomb, FirePool, Knife, BeamTrail, Burst };
+struct Attack {
+    AttackKind kind;
+    float x, y, vx, vy, damage, radius, life;
+    bool hostile = false, piercing = false, airborne = false;
+    float pulse = 0;
+};
+
 class Entity
 {
+    friend class MissionArchive;
 private:
 	const Level* collisionLevel = nullptr;
 	float remainderX = 0;
@@ -89,6 +103,7 @@ public:
 	virtual int getY()const { return y; }
 	virtual int getW()const { return width; }
 	virtual int getH()const { return height; }
+	bool activeNow() const {return active;}
 	bool& isActive() { return active; }
 	bool isFacingRight()const { return facingRight; }
 	virtual bool checkOccupier() const { return true; }
@@ -133,7 +148,22 @@ public:
 		r.x = x; r.y = y; r.width = width; r.height = height;
 		return r;
 	}
-	void applyGravity(float x)
+	std::vector<Attack> outgoing;
+    float dormant = 0;
+    int entityId = 0;
+    bool seen=false, reserved=false, contactHeld=false;
+    float pursuitTime=0, reservedTime=0;
+    int pursuitOffset=0;
+    float pace=1;
+    bool neuralControl=false;
+    neat::Outputs intent{};
+    float decisionWait=0;
+    bool minion = false, retreating = false, fused = false;
+    bool parachute = false, landedPara = false, phaseTwo = false, grudge = false, wounded = false;
+    float contactWait = 0, fractionalDamage = 0, attackWait = 1.f, attackRangeScale = 1.f;
+    virtual void attackAt(Entity& target, float dt) {}
+    void emit(AttackKind kind, float angle, float speed, float damage, float radius = 0, float life = 1.6f);
+    void applyGravity(float x)
 	{
 		velocityY += GRAVITY * x;
 		//y += (int)(speedY * x);
@@ -143,19 +173,44 @@ public:
 
 
 
+struct BattleStats { float damageDealt=0, damageTaken=0; int playerShots=0, enemyShots=0; };
+
 class EntityManager
 {
+    friend class MissionArchive;
 
 	private:
 		std::vector<Entity*> entities;
 		int score = 0;
+        int nextId = 1;
+        float counterattack=0;
+        std::vector<Attack> shots;
+        unsigned shotSerial=0, blastSerial=0;
+        std::minstd_rand random{42};
+        std::array<int, 128> kills{};
+        std::optional<neat::Network> enemyNet;
+        LevelManager* terrain = nullptr;
+        void resolveAttacks(float dt, Entity& target, PlayerSoldier& soldier, std::vector<Entity*>& drops);
+        bool hitEnemy(Entity& enemy, const Attack& hit, std::vector<Entity*>& drops);
 
 public:
 	EntityManager() = default;
+    BattleStats battle;
+    void useOpponent(const neat::Genome& g){enemyNet.emplace(g);}
+    void useTerrain(LevelManager* value) { terrain = value; }
+    const auto& actors() const {return entities;}
+    const auto& projectiles() const { return shots; }
+    int killCount(int kind) const { return kills.at(kind); }
+    unsigned shotEvents() const {return shotSerial;}
+    unsigned blastEvents() const{return blastSerial;}
+    void clearShots() { shots.clear(); }
+    void renderShots(int camX, int camY) const;
 	EntityManager(const EntityManager&) = delete;
 	EntityManager& operator=(const EntityManager&) = delete;
 
 	int getScore() const { return score; }
+	int& scoreField() { return score; }
+	void detach(Entity* entity);
 
 	Entity* getEntity(int i) {
 		if (i >= 0 && i < getCount()) return entities[i];
@@ -172,6 +227,7 @@ public:
 	}
 
 	void add(Entity* e) {
+		e->entityId = nextId++;
 		entities.push_back(e);
 	}
 
@@ -181,9 +237,11 @@ public:
 	void render(int camX, int camY) {
 
 		for (int i = 0; i < getCount(); i++) {
-			if (entities[i]->isActive()) entities[i]->render(camX, camY);
+			if (!entities[i]->isPlayer() && entities[i]->isActive() && !entities[i]->reserved && entities[i]->dormant <= 0) entities[i]->render(camX, camY);
 		}
 
+		for(auto* entity:entities)if(entity->isActive() && entity->isPlayer())entity->render(camX,camY);
+		renderShots(camX, camY);
 	}
 
 	void cleanup(const Entity* retained);
@@ -200,6 +258,7 @@ public:
 
 class DamagableEntity:public Entity
 {
+    friend class MissionArchive;
 protected:
 	int health;
 	int maxHealth;
@@ -214,5 +273,6 @@ public:
 	int getMaxHealth()const;
 	int getDamageState()const;
 	void setHealth(int hp);
+	void revive() { health = maxHealth; damageState = HEALTHY; stateTimer = 0; active = true; }
 	void heal(int hp);
 };

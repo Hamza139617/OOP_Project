@@ -259,6 +259,7 @@ public:
 
 	float getAngle()const { return angle; }
 	int getAmmo()const { return ammo; }
+	int& ammoField() { return ammo; }
 	int getType()const { return type; }
 	bool hasAmmo()const { return ammo > 0; }
 	

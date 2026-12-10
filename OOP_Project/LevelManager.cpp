@@ -1,3 +1,4 @@
+#include <climits>
 #include <algorithm>
 #include"LevelManager.h"
 #include<cstdio>
@@ -93,22 +94,44 @@ void Level::freeMap()
 	terrainHeight = nullptr;
 }
 
+int Level::groundRow(int col) const
+{
+    if (!generator) return int(terrainHeight[std::clamp(col,0,width-1)] / BLOCK_SIZE);
+    const int slot = (col % width + width) % width;
+    if (cachedCols[slot] != col) {
+        terrainHeight[slot] = float(generator->campaignRow(col) * BLOCK_SIZE);
+        cachedCols[slot] = col;
+    }
+    return int(terrainHeight[slot]/BLOCK_SIZE);
+}
+
 char Level::getBlock(int col, int row)const
 {
-	if (col < 0 || col >= width || row < 0 || row >= height)return BLOCK_AIR;
+	if (row < 0 || row >= height) return BLOCK_AIR;
+    if (generator) {
+        if (row == height-1) return BLOCK_INDESTRUCTIBLE;
+        if (auto it=edits.find({col,row}); it!=edits.end()) return it->second;
+        const int ground=groundRow(col);
+        return row >= ground ? BLOCK_SOLID : row >= seaLvl ? BLOCK_WATER : BLOCK_AIR;
+    }
+    if (col < 0 || col >= width) return BLOCK_AIR;
 	return map[row][col];
 }
 
 int Level::getBiomeAt(int col)const
 {
-	if (col < aerialEnd)return BIOME_AERIAL;
+	if (generator) { const int h=groundRow(col); return h >= seaLvl+1 ? BIOME_AQUATIC : h < 24 ? BIOME_AERIAL : BIOME_PLAINS; }
+    if (isBossLvl) return col < width/4 ? BIOME_PLAINS : col < width/2 ? BIOME_AERIAL : col < 3*width/4 || col%24<12 ? BIOME_AQUATIC : BIOME_PLAINS;
+    if (col < aerialEnd)return BIOME_AERIAL;
 	if (col < plainsEnd)return BIOME_PLAINS;
 	return BIOME_AQUATIC;
 }
 
 void Level::setBlock(int col, int row, char val)
 {
-	if (col < 0 || col >= width || row < 0 || row >= height)
+	if (row == height-1) return;
+    if (generator) { if (row >= 0 && row < height) edits[{col,row}]=val; return; }
+    if (col < 0 || col >= width || row < 0 || row >= height)
 	{
 		return;
 	}
@@ -127,14 +150,14 @@ void swap(int& a, int& b)
 }
 void PerlinNoise::initPermutation()
 {
-	srand(seed);
+	std::minstd_rand permutation(seed);
 	for (int i = 0; i < 256; i++)
 	{
 		p[i] = i;
 	}
 	for (int i = 255; i > 0; i--)
 	{
-		int j = rand() % (i + 1);
+		int j = int(permutation() % (i + 1));
 		swap(p[i], p[j]);
 	}
 	for (int i = 0; i < 256; i++)
@@ -320,7 +343,7 @@ LevelManager::~LevelManager()
 
 void LevelManager::init(int mode, int seed)
 {
-	gameMode = mode;
+	gameMode = mode; weather.seed(seed);rainTimer=float(30+weather()%91);
 	delete noise;
 	noise = new PerlinNoise(seed);
 	delete profile;
@@ -336,106 +359,27 @@ bool LevelManager::loadLvl(int indx)
 	lvl.aerialEnd = LEVEL_W / 3;
 	lvl.plainsEnd = (LEVEL_W * 2) / 3;
 	lvl.seaLvl = LEVEL_H - 12;
-	//float heights[LEVEL_W];
-	//for (int i = 0; i < LEVEL_W; i++)
-	//{
-	//	heights[i] = generateHeightAt(i);
-	//	if (heights[i] < 2)heights[i] = 2;
-	//	if (heights[i] > LEVEL_H - 3)heights[i] = LEVEL_H - 3;
-	//	//lvl.map[LEVEL_H - 1][i] = BLOCK_INDESTRUCTIBLE;
-	//}
-	///*for (int i = 0; i < LEVEL_W; i++)
-	//{
-	//	int biome = lvl.getBiomeAt(i);
-	//	int gy;
-	//	if (biome == BIOME_AERIAL)
-	//		gy = 5 + (int)(8 * sin(i * 0.15));
-	//	else if (biome == BIOME_PLAINS)
-	//		gy = 26 + (int)(4 * sin(i * 0.08));
-	//	else
-	//		gy = lvl.seaLvl + 3;
-	//	if (gy < 2) gy = 2;
-	//	fillColumn(&lvl, i, gy, lvl.seaLvl);
-	//}*/
-	////for (int i = 0; i < LEVEL_W; i++)
-	////{
-	////	//float fgy = survivalGroundY(i, lvl.aerialEnd, lvl.plainsEnd, lvl.seaLvl);
-	////	int groundY = generateHeightAt(i);
-	////	if (groundY < 2)groundY = 2;
-	////	if (groundY > LEVEL_H - 3)groundY = LEVEL_H - 3;
-	////	fillColumn(&lvl, i, groundY, lvl.seaLvl);
-	////	//std::cout << generateHeightAt(i) << std::endl;
-	////}
-	///*for (int i = 1; i < LEVEL_W; i++)
-	//{
-	//	if (heights[i] > heights[i - 1] + 1)heights[i] = heights[i - 1] + 1;
-	//	if (heights[i] < heights[i - 1] - 1)heights[i] = heights[i - 1] - 1;
-
-	//}
-	//for (int i = LEVEL_W - 2; i >= 0; i--)
-	//{
-	//	if (heights[i] > heights[i + 1] + 1)heights[i] = heights[i + 1] + 1;
-	//	if (heights[i] < heights[i + 1] - 1)heights[i] = heights[i + 1] - 1;
-	//}*/
-
-	//for (int i = 0; i< 2; i++)
-	//{
-	//	int temp[LEVEL_W];
-	//	temp[0] = heights[0];
-	//	temp[LEVEL_W - 1] = heights[LEVEL_W - 1];
-	//	for (int j = 2; j < LEVEL_W-2; j++)
-	//	{
-	//		temp[j] = (heights[j-2]+heights[j - 1] + heights[j] + heights[j + 1]+heights[j+2]) / 5.0f;
-
-	//	}
-	//	for (int j = 0; j < LEVEL_W; j++)
-	//	{
-	//		heights[i] = temp[j];
-	//	}
-	//}
-	//for (int i = 0; i < LEVEL_W; i++)
-	//{
-	//	fillColumn(&lvl, i, heights[i], lvl.seaLvl);
-	//}
-
-	float heights[LEVEL_W];
-	for (int i = 0; i < LEVEL_W; i++)
-	{
-		heights[i] = fractalHeight((float)i);
-		if (heights[i] < 2)heights[i] = 2;
-		if (heights[i] > LEVEL_H - 3)heights[i] = LEVEL_H - 3;
-
-	}
-	/*for (int i = 1; i < LEVEL_W; i++)
-	{
-		float d = heights[i] - heights[i - 1];
-		if (d > MAX_SLOPE)heights[i] = heights[i - 1] + MAX_SLOPE;
-		if (d < -MAX_SLOPE)heights[i] = heights[i - 1] - MAX_SLOPE;
-	}*/
-	float* temp = new float[LEVEL_W];
-	for (int pass = 0; pass < 2; pass++)
-	{
-		temp[0] = heights[0];
-		temp[LEVEL_W - 1] = heights[LEVEL_W - 1];
-		for (int j = 1; j < LEVEL_W - 1; j++)
-		{
-			temp[j] = (heights[j - 1] + heights[j]*2.0f  + heights[j + 1]) / 4.0f;
-		}
-		for (int i = 0; i < LEVEL_W; i++)
-		{
-			heights[i] = temp[i];
-		}
-	}
-	delete[]temp;
-	for (int i = 0; i < LEVEL_W; i++)
-	{
-		lvl.terrainHeight[i] = heights[i] * BLOCK_SIZE;
-	}
-	for (int i = 0; i < LEVEL_W; i++)
-	{
-		int groundY = (int)heights[i];
-		fillColumn(&lvl, i, groundY, lvl.seaLvl);
-	}
+    lvl.isBossLvl = indx == MAX_LEVELS-1;
+    lvl.generator = gameMode == CAMPAIGN && !lvl.isBossLvl ? this : nullptr;
+    lvl.edits.clear();
+    lvl.cachedCols.fill(INT_MIN);
+    craterCount = 0;
+    for (int col=0; col<lvl.width; ++col) {
+        const int biome=lvl.getBiomeAt(col);
+        const float variation = (fractalHeight(float(col+indx*67)) - 34.f);
+        int h;
+        if (lvl.isBossLvl) h = biome==BIOME_PLAINS ? 30 : biome==BIOME_AERIAL ? 20 : 45;
+        else if (biome==BIOME_AERIAL) h=int(21 + 4*std::sin(col*.15) + variation);
+        else if (biome==BIOME_PLAINS) h=int(31 + 2*std::sin(col*.09) + variation*.35f);
+        else h=int(44 + std::sin(col*.11));
+        if (col>0 && !lvl.generator) {
+            const int previous=int(lvl.terrainHeight[col-1]/BLOCK_SIZE);
+            h=std::clamp(h,previous-1,previous+1);
+        }
+        lvl.terrainHeight[col]=float(h*BLOCK_SIZE);
+        fillColumn(&lvl,col,h,lvl.seaLvl);
+    }
+    lvl.cachedCols.fill(INT_MIN);
 	switch (indx)
 	{
 	case 0:
@@ -509,12 +453,17 @@ void LevelManager::fillColumn(Level* lvl, int col, int groundY, int seaY)
 
 void LevelManager::update(float t)
 {
-	if (raining)handleRain(t);
-	else
-	{
-		rainTimer -= t;
-		if (rainTimer <= 0.0f)triggerRain();
-	}
+	sceneTime+=t;
+    while (t > 0) {
+        float remaining = raining ? rainDur - rainTimer : rainTimer;
+        float step = std::min(t, std::max(0.f, remaining));
+        if (raining) handleRain(step);
+        else rainTimer -= step;
+        t -= step;
+        if (step >= remaining) {
+            if (raining) stopRain(); else triggerRain();
+        }
+    }
 }
 
 float LevelManager::fractalHeight(float x)
@@ -531,77 +480,119 @@ int LevelManager::generateHeightAt(int col)
 	return r;
 }
 
-float LevelManager::getGroundHeight(float wx)
+float LevelManager::getGroundHeight(float worldX)
 {
-	if (!currentLvl)return 0;
-	int left = (int)(wx / BLOCK_SIZE);
-	int right = left + 1;
-	left = std::clamp(left, 0, currentLvl->width - 1);
-	right = left + 1;
-	if (right >= currentLvl->width)right = currentLvl->width - 1;
-	float t = std::clamp((wx - left * BLOCK_SIZE) / BLOCK_SIZE, 0.f, 1.f);
-	float h1 = currentLvl->terrainHeight[left];
-	float h2 = currentLvl->terrainHeight[right];
-	return h1 + (h2 - h1) * t;
+    if(!currentLvl)return 0;
+    int col=int(std::floor(worldX/BLOCK_SIZE));
+    if(!currentLvl->generator)col=std::clamp(col,0,currentLvl->width-1);
+    for(int row=0;row<currentLvl->height;++row){
+        char tile=currentLvl->getBlock(col,row);
+        if(tile==BLOCK_SOLID || tile==BLOCK_INDESTRUCTIBLE)return float(row*BLOCK_SIZE);
+    }
+    return float(currentLvl->height*BLOCK_SIZE);
 }
 
 void LevelManager::scrollCamera(int x, int y)
 {
 	cameraX += x;
 	cameraY += y;
-	if (cameraX < 0)cameraX = 0;
+	if (cameraX < 0 && (!currentLvl || !currentLvl->generator))cameraX = 0;
 	if (cameraY < 0)cameraY = 0;
 	if (currentLvl)
 	{
-		if (cameraX > currentLvl->width * BLOCK_SIZE - SCREEN_W)
+		if (!currentLvl->generator && cameraX > currentLvl->width * BLOCK_SIZE - SCREEN_W)
 			cameraX = currentLvl->width * BLOCK_SIZE - SCREEN_W;
 		if (cameraY > currentLvl->height * BLOCK_SIZE - SCREEN_H)
 			cameraY = currentLvl->height * BLOCK_SIZE - SCREEN_H;
 	}
 }
 
-void LevelManager::generateCompaignPart(int px)
+void LevelManager::generateCompaignPart(int chunk)
 {
-	if (!currentLvl)return;
-	int start = px * CHUNK_W;
-	int end = start + CHUNK_W;
-	for (int i = start; i < end && i < currentLvl->width; i++)
-	{
-		fillColumn(currentLvl, i, generateHeightAt(i), currentLvl->seaLvl);
-	}
+    if (!currentLvl || !currentLvl->generator) return;
+    const long long start = static_cast<long long>(chunk) * CHUNK_W;
+    for (long long col = std::max<long long>(INT_MIN, start);
+         col < start + CHUNK_W && col <= INT_MAX; ++col)
+        currentLvl->groundRow(static_cast<int>(col));
 }
 
 void LevelManager::render()
 {
 	if (!currentLvl) return;
 
-	const int startCol = cameraX / BLOCK_SIZE;
+	const int startCol = int(std::floor(double(cameraX)/BLOCK_SIZE));
 	const int startRow = cameraY / BLOCK_SIZE;
-	const int endCol = std::min(currentLvl->width, (cameraX + SCREEN_W + BLOCK_SIZE - 1) / BLOCK_SIZE);
+	const int endCol = currentLvl->generator ? startCol + SCREEN_W/BLOCK_SIZE+2 : std::min(currentLvl->width, (cameraX + SCREEN_W + BLOCK_SIZE - 1) / BLOCK_SIZE);
 	const int endRow = std::min(currentLvl->height, (cameraY + SCREEN_H + BLOCK_SIZE - 1) / BLOCK_SIZE);
-	sf::VertexArray tiles[] = {
-		sf::VertexArray(sf::Quads), sf::VertexArray(sf::Quads), sf::VertexArray(sf::Quads)
-	};
+	sf::VertexArray surface(sf::Quads);
+    auto strip=[&](int x,int y,int w,int h,sf::Color c) {
+        surface.append({{float(x),float(y)},c}); surface.append({{float(x+w),float(y)},c});
+        surface.append({{float(x+w),float(y+h)},c});surface.append({{float(x),float(y+h)},c});
+    };
+    std::array<sf::VertexArray,TEX_ROCK+1> tiles;
+    for(auto& batch:tiles)batch.setPrimitiveType(sf::Quads);
 	for (int col = startCol; col < endCol; ++col)
 	{
 		for (int row = startRow; row < endRow; ++row)
 		{
 			const char block = currentLvl->getBlock(col, row);
 			if (block == BLOCK_AIR) continue;
-			const int tex = block == BLOCK_SOLID ? TEX_SOLID :
-				block == BLOCK_WATER ? TEX_WATER : TEX_INDESTRUCTIBLE;
-			Renderer::appendTile(tiles[tex], tex, col * BLOCK_SIZE - cameraX, row * BLOCK_SIZE - cameraY);
+			const int biome=currentLvl->getBiomeAt(col);
+            const int depth=std::max(0,row-currentLvl->groundRow(col));
+            int tex=block==BLOCK_WATER?TEX_WATER:block==BLOCK_INDESTRUCTIBLE?TEX_INDESTRUCTIBLE:TEX_SOLID;
+            if(block==BLOCK_SOLID && depth<5) {
+                tex=biome==BIOME_PLAINS && depth==0?TEX_GRASS:biome==BIOME_AERIAL?TEX_ROCK:TEX_SOIL;
+            }
+            // The larger strata run across tile boundaries. Collision continues to use the voxel map.
+            const unsigned grain=(unsigned(col)*2654435761u+unsigned(row)*131u)>>29;
+            int shade=std::clamp(222-depth*6+int(grain)*2,124,242);
+            const sf::Color tint=biome==BIOME_AQUATIC?sf::Color(shade*.68f,shade*.88f,shade):
+                biome==BIOME_AERIAL?sf::Color(shade*.86f,shade*.91f,shade):sf::Color(shade,shade*.95f,shade*.83f);
+			const int sx=col*BLOCK_SIZE-cameraX, sy=row*BLOCK_SIZE-cameraY;
+            Renderer::appendTile(tiles[tex],tex,sx,sy,tint);
+            if(block==BLOCK_SOLID && currentLvl->getBlock(col,row-1)!=BLOCK_SOLID){
+                int biome=currentLvl->getBiomeAt(col);
+                sf::Color edge=biome==BIOME_AQUATIC?sf::Color(132,145,117):biome==BIOME_PLAINS?sf::Color(143,155,92):sf::Color(153,151,133);
+                strip(sx,sy,BLOCK_SIZE,2,edge);strip(sx,sy+2,BLOCK_SIZE,3,sf::Color(63,59,43,170));
+            }else if(block==BLOCK_WATER && currentLvl->getBlock(col,row-1)==BLOCK_AIR){
+                int wave=int(std::sin(col*.6f+sceneTime*2)*1.5f);
+                strip(sx,sy+wave,BLOCK_SIZE,2,sf::Color(151,213,223,178));
+            }
 		}
 	}
-	for (int tex : {TEX_SOLID, TEX_INDESTRUCTIBLE, TEX_WATER})
+	for (int tex : {TEX_SOLID, TEX_SOIL,TEX_GRASS,TEX_ROCK,TEX_INDESTRUCTIBLE, TEX_WATER})
 		Renderer::drawTiles(tiles[tex], tex);
-	if (raining) Renderer::drawRainOverlay();
+	if(Renderer::window)Renderer::window->draw(surface);
+    if (raining && Renderer::window) {
+        Renderer::drawRainOverlay();
+        sf::VertexArray rain(sf::Lines);
+        std::array<int, SCREEN_W/BLOCK_SIZE+4> surfaces;
+        const int first = int(std::floor(float(cameraX)/BLOCK_SIZE)) - 1;
+        for (int i=0; i<int(surfaces.size()); ++i) {
+            int row=0;
+            while(row<currentLvl->height && currentLvl->getBlock(first+i,row)==BLOCK_AIR) ++row;
+            surfaces[i]=row*BLOCK_SIZE-cameraY;
+        }
+        for(int i=0;i<135;++i) {
+            float sx=std::fmod(i*197.f+sceneTime*123.f,SCREEN_W+20.f)-10;
+            float sy=std::fmod(i*89.f+sceneTime*530.f,SCREEN_H+24.f)-12;
+            int col=int(std::floor((sx+cameraX)/BLOCK_SIZE))-first;
+            int surface=surfaces[std::clamp(col,0,int(surfaces.size())-1)];
+            if (sy >= surface) continue;
+            if (sy+16 >= surface) {
+                rain.append({{sx-4.f,float(surface)-2},sf::Color(171,215,226,140)});
+                rain.append({{sx+3.f,float(surface)},sf::Color(171,215,226,45)});
+            }
+            rain.append({{sx,sy},sf::Color(190,218,235,25)});rain.append({{sx-4,std::min(sy+16,float(surface))},sf::Color(180,212,233,110)});
+        }
+        Renderer::window->draw(rain);
+    }
 }
 
 int LevelManager::getBiomeAt(int x)const
 {
 	if (!currentLvl)return BIOME_PLAINS;
-	return currentLvl->getBiomeAt(x/BLOCK_SIZE);
+	return currentLvl->getBiomeAt(int(std::floor(double(x)/BLOCK_SIZE)));
 }
 
 int LevelManager::getBiomeAt(int x, int y)
@@ -618,28 +609,26 @@ bool LevelManager::isDestructible(int col, int row)const
 
 bool LevelManager::isDestructible(int x, int y)
 {
-	return isDestructible(x / BLOCK_SIZE, y / BLOCK_SIZE);
+	return static_cast<const LevelManager&>(*this).isDestructible(int(std::floor(double(x)/BLOCK_SIZE)), int(std::floor(double(y)/BLOCK_SIZE)));
 }
 
-void LevelManager::destroyBlocks(int x, int y, int r)
+void LevelManager::destroyBlocks(int col, int row, int radius)
 {
-	if (!currentLvl)return;
-	for (int i = y - r; i < y + r; i++)
-	{
-		for (int j = x - r; j < x + r; j++)
-		{
-			int dx = i - x;
-			int dy = j - y;
-			if (dx * dx + dy * dy > r * r || !isDestructible(i, j))continue;
-			currentLvl->setBlock(i, j, BLOCK_AIR);
-		}
-	}
-	if (r * 2 <= 3)recordCrater(x - r, y, r * 2, 1);
+    if (!currentLvl || radius <= 0) return;
+    int left=col+radius+1, right=col-radius-1, top=currentLvl->height,bottom=-1;
+    for (int y=row-radius;y<=row+radius;++y) for (int x=col-radius;x<=col+radius;++x) {
+        if ((x-col)*(x-col)+(y-row)*(y-row)>radius*radius || currentLvl->getBlock(x,y)!=BLOCK_SOLID) continue;
+        currentLvl->setBlock(x,y,BLOCK_AIR);
+        left=std::min(left,x); right=std::max(right,x); top=std::min(top,y); bottom=std::max(bottom,y);
+    }
+    if (bottom>=top) recordCrater(left,top,right-left+1,bottom-top+1);
 }
 
-bool LevelManager::isCampaignDone()const
+int LevelManager::campaignRow(int col) const
 {
-	return false;
+    const double broad=noise->noise(col*.004,0.47,1.36);
+    const float detail=profile->getHeight(*noise,float(col));
+    return std::clamp(int(30 + 38*broad + (detail-32)*.7),7,LEVEL_H-3);
 }
 
 void LevelManager::applyPerlinNoise(PerlinNoiseProfile* p)
@@ -650,7 +639,7 @@ void LevelManager::applyPerlinNoise(PerlinNoiseProfile* p)
 
 void LevelManager::triggerRain()
 {
-	rainDur = 10 + (float)(rand() % 30);
+	rainDur = 10 + (float)(weather() % 31);
 	raining = true;
 	rainTimer = 0;
 
@@ -658,51 +647,59 @@ void LevelManager::triggerRain()
 
 void LevelManager::stopRain()
 {
-	rainTimer = 30 + (float)(rand() % 90);
+	rainTimer = 30 + (float)(weather() % 91);
 	raining = false;
 
 }
 
 void LevelManager::handleRain(float t)
 {
-	rainTimer += t;
-	if (rainTimer >= rainDur) {
-		stopRain();
-		return;
-	}
+    rainTimer += t;
 	for (int i = 0; i < craterCount; i++)
 		fillCrater(i, t);
 }
 
 void LevelManager::recordCrater(int x, int y, int w, int d)
 {
-	if (craterCount >= MAX_CRATERS || w > 3 || d < 1)return;
-	
-	
-	
-	Crater& c = craters[craterCount++];
-	c.x = x; c.y = y; c.width = w; c.depth = d;
-	c.exposedTimer = 0;
-	c.filled = false;
-
+    int right = x + w, bottom = y + d;
+    for (int i = 0; i < craterCount; ++i) {
+        auto& old = craters[i];
+        if (old.filled || old.x > right || old.x + old.width < x ||
+            old.y >= bottom || old.y + old.depth <= y) continue;
+        right = std::max(right, old.x + old.width);
+        bottom = std::max(bottom, old.y + old.depth);
+        x = std::min(x, old.x); y = std::min(y, old.y);
+        old.filled = true;
+    }
+    craterCount = int(std::remove_if(craters, craters + craterCount,
+        [](const Crater& c){return c.filled;}) - craters);
+    if (right - x <= 3 && bottom > y && craterCount < MAX_CRATERS)
+        craters[craterCount++] = {x,y,right-x,bottom-y,0.f,false};
 }
 
-void LevelManager::fillCrater(int indx, float t)
+void LevelManager::fillCrater(int index, float dt)
 {
-	Crater& c = craters[indx];;
-	if (c.filled)return;
-	c.exposedTimer += t;
-	if (c.exposedTimer > 5 && currentLvl)
-	{
-		for (int i = c.x; i < c.x+c.width; i++)
-		{
-			for (int j = c.y; j <c.y+ c.depth; j++)
-			{
-				if (currentLvl->getBlock(i, j) == BLOCK_AIR)
-					currentLvl->setBlock(i, j, BLOCK_WATER);
-			}
-			c.filled = true;
-		}
-	}
+    auto& c = craters[index];
+    if (c.filled) return;
+    auto solid = [](char tile){return tile == BLOCK_SOLID || tile == BLOCK_INDESTRUCTIBLE;};
+    for (int col = c.x; col < c.x + c.width; ++col)
+        for (int row = 0; row < c.y; ++row)
+            if (solid(currentLvl->getBlock(col,row))) return;
+    c.exposedTimer += dt;
+    if (c.exposedTimer < 5.f) return;
+    const int layers = std::min(c.depth, 1 + int((c.exposedTimer - 5.f) / .65f));
+    for (int row = c.y + c.depth - 1; row >= c.y + c.depth - layers; --row) {
+        for (int col = c.x; col < c.x + c.width;) {
+            if (currentLvl->getBlock(col,row) != BLOCK_AIR) { ++col; continue; }
+            const int first = col;
+            bool supported = true;
+            while (col < c.x+c.width && currentLvl->getBlock(col,row) == BLOCK_AIR) {
+                supported &= currentLvl->getBlock(col,row+1) != BLOCK_AIR;
+                ++col;
+            }
+            if (supported && solid(currentLvl->getBlock(first-1,row)) && solid(currentLvl->getBlock(col,row)))
+                for (int x = first; x < col; ++x) currentLvl->setBlock(x,row,BLOCK_WATER);
+        }
+    }
+    c.filled = layers == c.depth;
 }
-

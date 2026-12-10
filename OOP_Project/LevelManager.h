@@ -1,5 +1,9 @@
 #pragma once
 #include"Constants.h"
+#include <array>
+#include <map>
+#include <random>
+class LevelManager;
 class PerlinNoise
 {
 	void initPermutation();
@@ -68,7 +72,11 @@ struct Crater
 class Level
 {
 public:
-	char** map;
+	char** map = nullptr;
+    LevelManager* generator = nullptr;
+    std::map<std::pair<int,int>,char> edits;
+    mutable std::array<int, LEVEL_W> cachedCols{};
+    int groundRow(int col) const;
 	int width, height;
 	int aerialEnd;
 	int plainsEnd;
@@ -93,7 +101,8 @@ public:
 
 class LevelManager
 {
-	Level lvls[MAX_LEVELS];
+    friend class MissionArchive;
+	Level lvls[MAX_LEVELS]{};
 	Level* currentLvl;
 	int currentLvlIdx;
 	int gameMode;
@@ -105,7 +114,7 @@ class LevelManager
 
 	int scrollX, scrollY, screenX, screenY;
 
-	Crater craters[MAX_CRATERS];
+	Crater craters[MAX_CRATERS]{};
 	int craterCount;
 
 	void triggerRain();
@@ -117,10 +126,12 @@ class LevelManager
 	float fractalHeight(float x);
 	int groundYGen(int col);
 
+	std::minstd_rand weather{42};
 	int rainInterval;
 	bool raining;
 	float rainTimer;
 	float rainDur;
+    float sceneTime=0;
 
 
 	int cameraX, cameraY;
@@ -148,6 +159,6 @@ public:
 	int getGameMode()const { return gameMode; }
 	int getBiomeAt(int x)const;
 	bool isDestructible(int col, int row)const;
-	bool isCampaignDone()const;
+	int campaignRow(int col) const;
 };
 

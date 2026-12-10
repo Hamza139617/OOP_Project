@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <iosfwd>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -9,8 +10,8 @@
 
 namespace neat {
 enum Sensor { Health, Grounded, VerticalSpeed, Facing, Position, TerrainLeft, TerrainRight,
-    EnemyPresent, EnemyX, EnemyY, ShotPresent, ShotX, ShotY, VehicleNearby, Mounted, SensorCount };
-enum Action { Move, Jump, Shoot, Melee, UseVehicle, Descend, ActionCount };
+    EnemyPresent, EnemyX, EnemyY, ShotPresent, ShotX, ShotY, VehicleNearby, Mounted, Ammo, Grenades, SupplyNearby, Underwater, Injury, Lives, TargetBearing, TargetSide, ObjectiveX, BlastTarget, CloseTarget, Obstructed, OpponentVX, OpponentVY, AirborneTarget, SensorCount };
+enum Action { Move, Jump, Shoot, Melee, UseVehicle, Descend, Aim, Throw, Cycle, Special, Collect, Turn, ActionCount };
 using Inputs = std::array<float, SensorCount>;
 using Outputs = std::array<float, ActionCount>;
 
@@ -46,6 +47,9 @@ public:
     int generation() const { return epoch; }
     int speciesCount() const { return static_cast<int>(species.size()); }
     void finish(double fitness);
+    void write(std::ostream&) const;
+    bool read(std::istream&);
+    double lastAverage=0, lastBest=0;
 private:
     void classify();
     void reproduce();

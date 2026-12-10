@@ -14,6 +14,7 @@ protected:
 
 class Pow : public InteractableObject
 {
+    friend class MissionArchive;
 public:
 	Pow();
 	bool& getIsFree() override { return freed; }
@@ -28,6 +29,7 @@ private:
 
 class Supply : public InteractableObject
 {
+    friend class MissionArchive;
 public:
 	Supply(int x, int y);
 	Supply(int x, int y, int roll);

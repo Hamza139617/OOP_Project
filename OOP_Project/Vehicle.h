@@ -5,6 +5,7 @@
 
 class Vehicle : public DamagableEntity
 {
+    friend class MissionArchive;
 public:
 	bool isVehicle() const override { return true; }
 	int& getHealth() override { return health; }
@@ -19,7 +20,10 @@ public:
 	PlayerSoldier* getOccupier() const { return occupier; }
 	bool tryEnter(PlayerSoldier& player);
 	void exitVehicle();
-	void applyPilotControls(int movement, int vertical, bool shoot, bool exit);
+	void aimFlyer(float dx, float dy);
+    sf::Vector2f gunDirection() const;
+    sf::Vector2f gunMuzzle() const;
+    void applyPilotControls(int movement, int vertical, bool shoot, bool exit);
 	virtual void handleInput() {}
 
 protected:
@@ -29,6 +33,14 @@ protected:
 	void handlePilotInput(bool flying);
 	void moveVehicle(float dt, bool gravity, bool step);
 	void startShot();
+	bool independentAim = false;
+    float bearing = 0;
+    float gunTimer = 0, ordnanceTimer = 0;
+	public:
+	int missiles[3]{3,3,3};
+	int missileMode = 0;
+	void launchMissile();
+	void setAppearance(const char* path, sf::IntRect frame);
 
 private:
 	PlayerSoldier* occupier = nullptr;
@@ -41,7 +53,7 @@ private:
 	float bulletScale = 1;
 	float frameTime = 0;
 	std::size_t frameIndex = 0;
-	sf::Texture vehicleTexture, bulletTexture;
+	const sf::Texture& bulletTexture;
 	sf::Sprite vehicleSprite, bulletSprite;
 	std::vector<sf::IntRect> frames;
 };
@@ -69,10 +81,14 @@ protected:
 
 class EnemyVehicle : public Vehicle
 {
+    friend class MissionArchive;
 public:
+    int tactic = -1;
+    bool braced = false;
 	bool isEnemy() const override { return true; }
 	void moveTowardPlayer(int playerX) override;
 	void update(float dt) override;
+	void attackAt(Entity& target, float dt) override;
 
 protected:
 	using Vehicle::Vehicle;
@@ -85,4 +101,11 @@ private:
 class MetalSlug : public GroundVehicle { public: MetalSlug(); };
 class slugFlyer : public AerialVehicle { public: slugFlyer(); };
 class Bradley : public EnemyVehicle { public: Bradley(); };
-class Iron : public EnemyVehicle { public: Iron(); };
+class Iron : public EnemyVehicle { public: Iron(); bool isBoss() const override { return true; } };
+class Mariner : public AerialVehicle { public: Mariner(); void update(float dt) override; };
+class Amphibious : public Mariner {
+    friend class MissionArchive; int lastForm = -1; public: Amphibious() { type = 63; } void update(float dt) override; };
+class FlyingTara : public EnemyVehicle { public: FlyingTara(); };
+class EnemySub : public EnemyVehicle { public: EnemySub(); };
+class Hairbuster : public FlyingTara { public: Hairbuster(){type=81; setHealth(30); setSize(175,85);} bool isBoss() const override{return true;} };
+class SeaSatan : public EnemySub { public: SeaSatan(){type=82; setHealth(30);setSize(195,90);} bool isBoss() const override{return true;} };

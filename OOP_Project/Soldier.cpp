@@ -1,7 +1,10 @@
 #include "Soldier.h"
+#include "GameTextures.h"
 #include "Renderer.h"
 #include "Weapon.h"
+#include "LevelManager.h"
 #include <algorithm>
+#include <cmath>
 
 namespace {
 constexpr float MoveSpeed = 180.f;
@@ -38,21 +41,37 @@ sf::IntRect fullFrame(const sf::Texture& texture)
 PlayerSoldier::PlayerSoldier(int character, int bodyHeight, int initialHealth, const char* body,
 	const char* legs, const char* run, const char* fire, const char* knife, const char* machineGun,
 	RunFrames running, KnifeFrames melee)
-	: runFrames(running), knifeFrames(melee)
+	: idleTexture(gameTexture(body)),legsTexture(gameTexture(legs)),runTexture(gameTexture(run)),
+      fireTexture(gameTexture(fire)),knifeTexture(gameTexture(knife)),machineGunTexture(gameTexture(machineGun)),
+      bulletTexture(gameTexture("Sprites/4x upscaled/bullet.png")),runFrames(running),knifeFrames(melee)
 {
 	type = character;
+	grenades = character == 2 ? 20 : character == 1 ? 10 : 8;
 	setSize(32, bodyHeight);
 	setHealth(initialHealth);
-	idleTexture.loadFromFile(body);
-	legsTexture.loadFromFile(legs);
-	runTexture.loadFromFile(run);
-	fireTexture.loadFromFile(fire);
-	knifeTexture.loadFromFile(knife);
-	machineGunTexture.loadFromFile(machineGun);
-	bulletTexture.loadFromFile("Sprites/4x upscaled/bullet.png");
 	bulletSprite.setTexture(bulletTexture);
 	bulletSprite.setOrigin(0, bulletTexture.getSize().y / 2.f);
 	updateAnimation(0);
+}
+
+bool PlayerSoldier::takeDamage(int damage)
+{
+    if (invincible || immunity > 0) return false;
+    return DamagableEntity::takeDamage(damage);
+}
+
+int& PlayerSoldier::ammoField()
+{
+    if (currentWeapon < 0 && weaponCount > 0) return weapons[0]->ammoField();
+    if (currentWeapon < 0) return reserveAmmo;
+    return weapons[currentWeapon]->ammoField();
+}
+
+void PlayerSoldier::grantArsenal()
+{
+    Firearm* gifts[] = {new HeavyMachineGun(), new RocketLauncher(), new FlameShot(), new LaserGun()};
+    for (auto* gift : gifts) addWeapon(gift);
+    grenades = std::max(grenades, 20);
 }
 
 PlayerSoldier::~PlayerSoldier()
@@ -63,18 +82,26 @@ PlayerSoldier::~PlayerSoldier()
 void PlayerSoldier::addWeapon(Firearm* weapon)
 {
 	if (!weapon) return;
-	if (weaponCount == static_cast<int>(weapons.size()))
-	{
-		delete weapon;
-		return;
-	}
-	weapons[weaponCount++] = weapon;
-	heavyGun = heavyGun || weapon->getType();
+    for (int i = 0; i < weaponCount; ++i) {
+        if (weapons[i]->getType() == weapon->getType()) {
+            weapons[i]->ammoField() += weapon->getAmmo() * (type == 3 ? 3 : 2) / 2;
+            delete weapon;
+            currentWeapon = i;
+            heavyGun = weaponKind() == 1;
+            return;
+        }
+    }
+    if (type == 3) weapon->ammoField() += weapon->getAmmo() / 2;
+    if (weaponCount == static_cast<int>(weapons.size())) { delete weapon; return; }
+    currentWeapon = weaponCount;
+    weapons[weaponCount++] = weapon;
+    heavyGun = weaponKind() == 1;
 }
 
 void PlayerSoldier::nextWeapon()
 {
-	currentWeapon = weaponCount ? (currentWeapon + 1) % weaponCount : -1;
+	currentWeapon = currentWeapon + 1 < weaponCount ? currentWeapon + 1 : -1;
+    heavyGun = weaponKind() == 1;
 }
 
 int PlayerSoldier::getAmmo() const
@@ -97,29 +124,106 @@ void PlayerSoldier::handleInput()
 	const bool right = sf::Keyboard::isKeyPressed(sf::Keyboard::Right);
 	const bool left = sf::Keyboard::isKeyPressed(sf::Keyboard::Left);
 	applyControls(int(right) - int(left), pressed(sf::Keyboard::Up, jumpWasDown),
-		pressed(sf::Keyboard::X, shotWasDown), pressed(sf::Keyboard::K, knifeWasDown),
+		sf::Keyboard::isKeyPressed(sf::Keyboard::X), pressed(sf::Keyboard::K, knifeWasDown),
 		pressed(sf::Keyboard::E, enterWasDown));
+    aimStep(1.5f * (int(sf::Keyboard::isKeyPressed(sf::Keyboard::W)) - int(sf::Keyboard::isKeyPressed(sf::Keyboard::S))));
+}
+
+int PlayerSoldier::weaponKind() const
+{
+    return currentWeapon < 0 ? 0 : weapons[currentWeapon]->getType() - 599;
+}
+
+void PlayerSoldier::equipKind(int kind)
+{
+    if(kind==0){currentWeapon=-1;heavyGun=false;return;}
+    for(int i=0;i<weaponCount;++i) if(weapons[i]->getType()==599+kind && weapons[i]->getAmmo()>0) {
+        currentWeapon=i;heavyGun=kind==1;return;
+    }
+}
+void PlayerSoldier::usePower()
+{
+    if (power <= 0) { power = type == 1 ? 20.f : 10.f; if (type == 1) immunity = power; }
+}
+
+void PlayerSoldier::transform(int enemyKind)
+{
+    if (transformTime <= 0) { form = enemyKind; transformTime = 10.f; }
+}
+
+void PlayerSoldier::aimStep(float delta) { aim = std::clamp(aim + delta, 0.f, 90.f); }
+
+void PlayerSoldier::throwGrenade()
+{
+    int& stock=type!=2 && fireBombSelected ? fireBombs:grenades;
+    if (stock <= 0 || form == 30 || grenadeCooldown > 0) return;
+    --stock;
+    grenadeCooldown = 0.45f;
+    const auto kind = type == 2 || fireBombSelected ? AttackKind::FireBomb : AttackKind::Grenade;
+    emit(kind, 45.f, 350.f, 5, type == 2 ? 72.f : 48.f, 3.f);
+    if (type == 2 && power > 0) {
+        // Equal elevation range is v^2/g at 45 degrees.
+        emit(kind, 45.f, std::sqrt(350.f * 350.f + 2 * BLOCK_SIZE * GRAVITY), 5, 72.f, 3.f);
+    }
+}
+
+void PlayerSoldier::supply(int amount, bool replace, Firearm* gun, bool asFireBomb)
+{
+    if(asFireBomb && type!=2)fireBombs+=amount;else grenades+=amount;
+    if(replace && !invincible && currentWeapon>=0 && gun && weapons[currentWeapon]->getType()!=gun->getType()) {
+        delete weapons[currentWeapon];
+        for(int i=currentWeapon+1;i<weaponCount;++i)weapons[i-1]=weapons[i];
+        weapons[--weaponCount]=nullptr;currentWeapon=-1;
+    }
+    if (replace || !gun) { addWeapon(gun); return; }
+    if (currentWeapon >= 0) weapons[currentWeapon]->ammoField() += gun->getAmmo() * (type == 3 ? 3 : 2) / 2;
+    delete gun;
+}
+
+void PlayerSoldier::extraControls(bool grenade, bool powerKey, bool cycle, bool accept, bool keep)
+{
+    if (grenade) throwGrenade();
+    if (powerKey) usePower();
+    if (cycle) nextWeapon();
+    wantsSupplies = accept || keep;
+    keepWeapon = keep;
 }
 
 void PlayerSoldier::applyControls(int movement, bool jump, bool shoot, bool melee, bool enter)
 {
-	velocityX = std::clamp(movement, -1, 1) * MoveSpeed;
-	if (velocityX != 0) facingRight = velocityX > 0;
-	if (jump && isOnGround()) velocityY = JUMP_FORCE;
-	enterRequested = enter;
-	if (melee) knifeTime = 0;
-	if (shoot && !bulletShow)
-	{
-		bulletShow = true;
-		bulletDirection = facingRight;
-		bulletX = static_cast<float>(bulletDirection ? x + width : x - 1);
-		bulletY = y + height * 0.4f;
-		fireTime = FireDuration;
-	}
+    velocityX = std::clamp(movement, -1, 1) * MoveSpeed * (type == 1 ? .8f : 1.f) * (form == 28 ? .5f : 1.f);
+    if (velocityX != 0) facingRight = velocityX > 0;
+    if (jump && (isOnGround() || (getCollisionLevel() && getCollisionLevel()->getBlock((x+width/2)/BLOCK_SIZE,(y+height/2)/BLOCK_SIZE)==BLOCK_WATER))) velocityY = JUMP_FORCE;
+    enterRequested = enter;
+    if (melee && knifeCooldown <= 0 && (type != 2 || form == 30)) {
+        knifeTime = 0; knifeCooldown = 0.5f;
+        emit(AttackKind::Knife, 0, 0, type == 3 ? 1.5f : 2.f, 0, .02f);
+        outgoing.back().piercing = type == 0;
+    }
+    const bool triggerEdge=shoot && !triggerHeld; triggerHeld=shoot;
+    if (!shoot || form == 30 || cooldown > 0) return;
+    if(weaponKind()==2 && !triggerEdge)return;
+    if (currentWeapon >= 0 && getAmmo() <= 0) { currentWeapon = -1; heavyGun = false; }
+    const int gun = weaponKind();
+    const float rates[] = {4, 8, .5f, 4, 1};
+    const float mod = type == 0 ? 1.25f : type == 2 ? .8f : type == 3 ? 1.1f : 1.f;
+    cooldown = 1.f / (rates[gun] * mod * (type == 3 && power > 0 ? 2.f : 1.f));
+    if (currentWeapon >= 0) --weapons[currentWeapon]->ammoField();
+    fireTime = FireDuration;
+    const AttackKind kinds[] = {AttackKind::Bullet, AttackKind::Bullet, AttackKind::Rocket, AttackKind::Flame, AttackKind::Beam};
+    auto fire = [&] { emit(kinds[gun], aim, gun == 3 ? 480.f : gun == 2 ? 560.f : 1200.f,
+        gun == 3 ? .5f : gun == 2 ? 5.f : 3.f, gun == 2 ? 48.f : 0.f, gun == 3 ? 80.f/480.f : 1.2f); };
+    fire();
+    if (type == 0 && power > 0) { facingRight = !facingRight; fire(); facingRight = !facingRight; }
 }
 
 void PlayerSoldier::update(float dt)
 {
+	updateDamageState(dt);
+    cooldown -= dt; grenadeCooldown -= dt; knifeCooldown -= dt;
+    power = std::max(0.f, power - dt);
+    if ((transformTime -= dt) <= 0) form = 0;
+	immunity = std::max(0.f, immunity - dt);
 	applyGravity(dt);
 	velocityY = std::min(velocityY, MAX_FALL);
 	moveWithTerrain(dt, true);
@@ -149,10 +253,10 @@ void PlayerSoldier::updateAnimation(float dt)
 	{
 		runFrame = 0;
 		runTime = 0;
-		if (!isOnGround() && jumpTexture.getSize().x)
+		if (!isOnGround() && jumpTexture && jumpTexture->getSize().x)
 		{
 			const sf::IntRect frame = velocityY < 0 ? sf::IntRect(35, 0, 29, 21) : sf::IntRect(132, 0, 30, 21);
-			setPose(legSprite, jumpTexture, frame, legsHeight, facingRight, 0.5f, 1.f);
+			setPose(legSprite, *jumpTexture, frame, legsHeight, facingRight, 0.5f, 1.f);
 		}
 		else if (!isOnGround())
 		{
@@ -183,6 +287,12 @@ void PlayerSoldier::updateAnimation(float dt)
 		setPose(bodySprite, idleTexture, fullFrame(idleTexture), torsoHeight, facingRight, 0.5f, 0.f);
 }
 
+void PlayerSoldier::presentAt(Entity& actor,float dt,sf::Color tint)
+{
+    if(const Level* lev=getCollisionLevel())tryPlace(*lev,actor.getX(),actor.getY());
+    else setPos(actor.getX(),actor.getY());setVel(actor.getSpeedX(),actor.getSpeedY());
+    setFacing(actor.isFacingRight());actorTint=tint;updateAnimation(dt);
+}
 void PlayerSoldier::render(int camX, int camY)
 {
 	if (!Renderer::window) return;
@@ -197,12 +307,14 @@ void PlayerSoldier::render(int camX, int camY)
 	const float top = static_cast<float>(y - camY);
 	legSprite.setPosition(center, top + height);
 	bodySprite.setPosition(center, top + (height < 86 ? 3.f : 0.f));
-	Renderer::window->draw(legSprite);
+	const auto tint = form == 30 ? sf::Color(218,197,149) : form == 28 ? sf::Color(140,201,152) : actorTint;
+    bodySprite.setColor(tint); legSprite.setColor(tint);
+    Renderer::window->draw(legSprite);
 	Renderer::window->draw(bodySprite);
 }
 
 Marco::Marco()
-	: PlayerSoldier(0, 86, 10000, "Sprites/4x upscaled/marcoIdle.png",
+	: PlayerSoldier(0, 86, BASE_HP, "Sprites/4x upscaled/marcoIdle.png",
 		"Sprites/4x upscaled/marcoIdleLeg.png", "Sprites/4x upscaled/marcoRunning.png",
 		"Sprites/4x upscaled/marcoFire.png", "Sprites/4x upscaled/marcoKnife.png",
 		"Sprites/4x upscaled/marcoMachinegun.png",
@@ -211,11 +323,11 @@ Marco::Marco()
 		{{{0, 0, 94, 114}, {111, 0, 95, 114}, {227, 0, 104, 114},
 			{350, 0, 164, 114}, {534, 0, 193, 114}}})
 {
-	jumpTexture.loadFromFile("Sprites/leg/jump.png");
+	jumpTexture=&gameTexture("Sprites/leg/jump.png");
 }
 
 Tarma::Tarma()
-	: PlayerSoldier(1, 86, 1000, "Sprites/4x upscaled/TarmaIdle.png",
+	: PlayerSoldier(1, 86, BASE_HP * 4 / 5, "Sprites/4x upscaled/TarmaIdle.png",
 		"Sprites/4x upscaled/tarmaLeg.png", "Sprites/4x upscaled/tarmaRunning.png",
 		"Sprites/4x upscaled/tarmaFire.png", "Sprites/4x upscaled/tarmaKnife.png",
 		"Sprites/4x upscaled/tarmaMachineGun.png",
@@ -234,7 +346,7 @@ const std::array<sf::IntRect, 6> FemaleRunFrames {{
 }
 
 Eri::Eri()
-	: PlayerSoldier(2, 79, 1000, "Sprites/4x upscaled/eriIdle.png",
+	: PlayerSoldier(2, 79, BASE_HP, "Sprites/4x upscaled/eriIdle.png",
 		"Sprites/4x upscaled/eriLegIdle.png", "Sprites/4x upscaled/fiolinaRunning.png",
 		"Sprites/4x upscaled/eriFire.png", "Sprites/4x upscaled/eriKnife.png",
 		"Sprites/eriMachineGun.png", FemaleRunFrames,
@@ -244,7 +356,7 @@ Eri::Eri()
 }
 
 Fiolina::Fiolina()
-	: PlayerSoldier(3, 79, 1000, "Sprites/4x upscaled/fiolinaIdle.png",
+	: PlayerSoldier(3, 79, BASE_HP, "Sprites/4x upscaled/fiolinaIdle.png",
 		"Sprites/4x upscaled/eriLegIdle.png", "Sprites/4x upscaled/fiolinaRunning.png",
 		"Sprites/4x upscaled/fioFire.png", "Sprites/4x upscaled/fiolinaKnife.png",
 		"Sprites/4x upscaled/fiolinaMachinegun.png", FemaleRunFrames,

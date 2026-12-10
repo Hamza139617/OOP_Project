@@ -47,6 +47,9 @@ bool Renderer::init(sf::RenderWindow* win, const char* assetF, const char* fontF
 	ok &= load(TEX_SOLID, path);
 	makePath(path, "blocks/stone.png", assetF);
 	ok &= load(TEX_INDESTRUCTIBLE, path);
+    makePath(path,"blocks/dirt.png",assetF);ok &= load(TEX_SOIL,path);
+    makePath(path,"blocks/grass_block_side.png",assetF);ok &= load(TEX_GRASS,path);
+    makePath(path,"blocks/andesite.png",assetF);ok &= load(TEX_ROCK,path);
 
 	
 	
@@ -66,10 +69,10 @@ void Renderer::display()
 		window->display();
 }
 
-void Renderer::appendTile(sf::VertexArray& batch, int tex, int sx, int sy)
+void Renderer::appendTile(sf::VertexArray& batch, int tex, int sx, int sy,sf::Color tint)
 {
 	const auto size = textures[tex].getSize();
-	const sf::Color color = tex == TEX_WATER ? sf::Color(29, 112, 156, 138) : sf::Color::White;
+	const sf::Color color = tex == TEX_WATER ? sf::Color(29, 112, 156, 138) : tint;
 	const float x = static_cast<float>(sx);
 	const float y = static_cast<float>(sy);
 	const float w = static_cast<float>(size.x);
@@ -137,16 +140,16 @@ void Renderer::drawSprite(int id, int wx, int wy, int camX, int camY, bool flipX
 
 //text to be
 
-void Renderer::drawDamageOverlay(int dmgS)
+void Renderer::drawRect(int x,int y,int width,int height,sf::Color color)
 {
-	if (!window || dmgS <= 0)return;
-	int id = dmgS == 1 ? TEX_DMG_LIGHT : TEX_DMG_HEAVY;
-	sf::Sprite sp;
-	sp.setTexture(textures[id]);
-	sp.setScale((float)SCREEN_W, (float)SCREEN_H);
-	sp.setPosition(0, 0);
-	window->draw(sp);
+    if(!window)return;
+    sf::RectangleShape shape({float(width),float(height)});
+    shape.setPosition(float(x),float(y));shape.setFillColor(color);window->draw(shape);
+}
 
+void Renderer::drawDamageOverlay(int stage)
+{
+    if(stage>0)drawRect(0,0,SCREEN_W,SCREEN_H,sf::Color(190,0,18,stage==INJURED?44:88));
 }
 
 void Renderer::drawRainOverlay() {

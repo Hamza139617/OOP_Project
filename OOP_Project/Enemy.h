@@ -5,11 +5,13 @@
 
 class Enemy : public DamagableEntity
 {
+    friend class MissionArchive;
 public:
 	bool isEnemy() const override { return true; }
 	int& getHealth() override { return health; }
 	void moveTowardPlayer(int playerX) override;
 	void render(int camX, int camY) override;
+	void attackAt(Entity& target, float dt) override;
 
 protected:
 	struct FrameColumns { int first, last; };
@@ -26,7 +28,7 @@ private:
 	float frameDuration;
 	float animationTime = 0;
 	std::size_t frameIndex = 0;
-	sf::Texture walkTexture;
+	const sf::Texture* walkTexture;
 	sf::Sprite bodySprite;
 	std::vector<sf::IntRect> walkFrames;
 };
@@ -56,7 +58,7 @@ protected:
 		const char* fire, const char* bullet);
 
 private:
-	sf::Texture fireTexture, bulletTexture;
+	const sf::Texture *fireTexture, *bulletTexture;
 	sf::Sprite bulletSprite;
 	bool bulletShow = false;
 	bool bulletDirection = false;
@@ -69,4 +71,5 @@ class Zombie : public Undead { public: Zombie(); };
 class rebelSoldier : public Shooter { public: rebelSoldier(); };
 class shieldedSoldier : public Shooter { public: shieldedSoldier(); };
 class bazookaSoldier : public Shooter { public: bazookaSoldier(); };
+class Grenadier : public bazookaSoldier { public: Grenadier() { type = 31; } };
 class Martian : public Shooter { public: Martian(); };

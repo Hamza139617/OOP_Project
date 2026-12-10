@@ -1,0 +1,6 @@
+Industrial Robot Factory Free Edition 1.0
+2D Art by CookieEfedu (https://cookieefedu.itch.io)
+https://opengameart.org/content/industrial-robot-factory-free-edition
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Original atlas. The game selects and scales individual animation frames.

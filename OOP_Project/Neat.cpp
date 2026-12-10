@@ -2,6 +2,10 @@
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <set>
+#include <iomanip>
+#include <istream>
+#include <ostream>
 #include <unordered_map>
 
 namespace neat {
@@ -108,10 +112,21 @@ Population::Population(std::uint32_t seed, const Genome* founder) : random(seed)
             if (parent != imported.genes.end()) splitNodes.try_emplace(parent->innovation, ids.at(left.to));
         }
         std::sort(imported.genes.begin(), imported.genes.end(), [](auto& a, auto& b) { return a.innovation < b.innovation; });
-        genomes.back() = imported;
-        for (int i = Size * 3 / 4; i < Size - 1; ++i) {
-            genomes[i] = imported;
-            mutate(genomes[i]);
+        for (auto& member : genomes) member = imported;
+        // Preserve every supplied coefficient in generation one. Each additional
+        // founder explores a small sensory connection absent from the profile.
+        for (int i = 1; i < Size && imported.genes.size() < 512; ++i) {
+            auto& member = genomes[i];
+            for (int attempt = 0; attempt < 24; ++attempt) {
+                int from = pick(SensorCount), to = FirstOutput + pick(ActionCount);
+                if (std::any_of(member.genes.begin(), member.genes.end(),
+                    [&](const Connection& g) { return g.from == from && g.to == to; })) continue;
+                auto edge = connection(from, to, std::uniform_real_distribution<float>(-.18f, .18f)(random));
+                auto pos = std::lower_bound(member.genes.begin(), member.genes.end(), edge.innovation,
+                    [](const Connection& g, int marker) { return g.innovation < marker; });
+                member.genes.insert(pos, edge);
+                break;
+            }
         }
     }
     classify();
@@ -147,10 +162,12 @@ Genome Population::cross(int first, int second)
 
 void Population::mutate(Genome& g)
 {
+    // A single connection can change a binary decision. Perturb a small subset
+    // of the controller so reproduction can refine a working aim or movement policy.
     for (auto& gene : g.genes) {
-        if (!chance(0.8)) continue;
-        if (chance(0.1)) gene.weight = std::uniform_real_distribution<float>(-2.f, 2.f)(random);
-        else gene.weight = std::clamp(gene.weight + std::normal_distribution<float>(0.f, 0.35f)(random), -8.f, 8.f);
+        if (!chance(0.12)) continue;
+        if (chance(0.025)) gene.weight = std::uniform_real_distribution<float>(-1.5f, 1.5f)(random);
+        else gene.weight = std::clamp(gene.weight + std::normal_distribution<float>(0.f, 0.12f)(random), -8.f, 8.f);
     }
     const int count = static_cast<int>(g.nodes.size());
     if (chance(0.23) && g.genes.size() < 510) {
@@ -189,8 +206,14 @@ void Population::mutate(Genome& g)
 
 void Population::reproduce()
 {
+    lastAverage=std::accumulate(scores.begin(),scores.end(),0.)/Size;
+    lastBest=*std::max_element(scores.begin(),scores.end());
     const auto elite = std::max_element(scores.begin(), scores.end()) - scores.begin();
     std::vector<Genome> next{genomes[elite]};
+    std::array<int, Size> ranked{};
+    std::iota(ranked.begin(), ranked.end(), 0);
+    std::stable_sort(ranked.begin(), ranked.end(), [&](int a,int b){return scores[a]>scores[b];});
+    for (int i=1;i<3;++i) next.push_back(genomes[ranked[i]]);
     std::vector<double> sharedFitness;
     const double minimum = *std::min_element(scores.begin(), scores.end());
     for (auto& group : species) {
@@ -218,5 +241,59 @@ void Population::finish(double fitness)
 {
     scores[index++] = fitness;
     if (index == Size) reproduce();
+}
+}
+namespace neat {
+void Population::write(std::ostream& out) const {
+    out<<std::setprecision(17)<<epoch<<' '<<index<<' '<<nextNode<<' '<<lastAverage<<' '<<lastBest<<'\n'<<random<<'\n';
+    for(double score:scores)out<<score<<' ';
+    out<<'\n'<<innovations.size()<<'\n';
+    for(const auto& [pair,id]:innovations)out<<pair.first<<' '<<pair.second<<' '<<id<<'\n';
+    out<<splitNodes.size()<<'\n';
+    for(auto [id,node]:splitNodes)out<<id<<' '<<node<<'\n';
+    for(const auto& genome:genomes){
+        out<<genome.nodes.size()<<' '<<genome.genes.size()<<'\n';
+        for(int id:genome.nodes)out<<id<<' ';
+        out<<'\n';
+        for(const auto& g:genome.genes)out<<g.innovation<<' '<<g.from<<' '<<g.to<<' '<<g.weight<<' '<<g.enabled<<'\n';
+    }
+}
+bool Population::read(std::istream& in) {
+    Population p=*this;
+    if(!(in>>p.epoch>>p.index>>p.nextNode>>p.lastAverage>>p.lastBest>>p.random) ||
+       p.epoch<1||p.index<0||p.index>=Size||p.nextNode<FirstHidden||p.nextNode>10000000)return false;
+    for(double& s:p.scores)if(!(in>>s)||!std::isfinite(s))return false;
+    int count;
+    if(!(in>>count)||count<1||count>1000000)return false;
+    p.innovations.clear();
+    std::set<int> markers;
+    for(int i=0;i<count;++i){
+        int from,to,id;
+        if(!(in>>from>>to>>id)||id<0||id>=count||!markers.insert(id).second ||
+           !p.innovations.emplace(std::make_pair(from,to),id).second)return false;
+    }
+    p.splitNodes.clear();
+    if(!(in>>count)||count<0||count>1000000)return false;
+    for(int i=0;i<count;++i){int id,node;if(!(in>>id>>node)||!markers.count(id)||node<FirstHidden||node>=p.nextNode)return false;p.splitNodes[id]=node;}
+    for(auto& genome:p.genomes){
+        int nodes,genes;
+        if(!(in>>nodes>>genes)||nodes<FirstHidden||nodes>128||genes<1||genes>512)return false;
+        std::map<int,int> slots;
+        genome.nodes.resize(nodes);genome.genes.resize(genes);
+        for(int i=0;i<nodes;++i){int& id=genome.nodes[i];if(!(in>>id)||id<0||id>=p.nextNode||(i<FirstOutput&&id!=i)||!slots.emplace(id,i).second)return false;}
+        for(int id=FirstOutput;id<FirstHidden;++id)if(!slots.count(id))return false;
+        int last=-1;
+        for(auto& g:genome.genes){
+            if(!(in>>g.innovation>>g.from>>g.to>>g.weight>>g.enabled))return false;
+            auto marker=p.innovations.find({g.from,g.to});
+            if(marker==p.innovations.end()||marker->second!=g.innovation||g.innovation<=last||
+               !slots.count(g.from)||!slots.count(g.to)||slots[g.from]>=slots[g.to]||outputNode(g.from)||
+               g.to<FirstOutput||!std::isfinite(g.weight)||std::abs(g.weight)>8)return false;
+            last=g.innovation;
+        }
+    }
+    p.classify();
+    *this=std::move(p);
+    return true;
 }
 }
