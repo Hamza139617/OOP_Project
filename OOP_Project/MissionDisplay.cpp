@@ -31,7 +31,8 @@ void hud(sf::RenderTarget &t, const std::string &name, int lives, int hp, int ma
     panel(t, 34, 52, 284, 5, sf::Color(58, 74, 72));
     panel(t, 34, 52, 284.f * std::clamp(float(hp) / std::max(1, maximum), 0.f, 1.f), 5,
           sf::Color(129, 212, 167));
-    label(t, gun + " " + (ammo < 0 ? "INF" : std::to_string(ammo)) + "   G " + std::to_string(grenades), 34, 66,
+    const bool missiles = gun=="FLYER" || gun=="MARINER" || gun=="AMPHIBIAN";
+    label(t, gun + " " + (ammo < 0 ? "INF" : std::to_string(ammo)) + (missiles ? "  MSL " : "   G ") + std::to_string(grenades), 34, 66,
           12, muted);
     panel(t, 802, 16, 460, 77, ink);
     panel(t, 802, 16, 460, 2, amber);

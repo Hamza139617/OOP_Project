@@ -3,6 +3,8 @@
 #include <array>
 #include <atomic>
 #include <memory>
+#include <vector>
+#include <bitset>
 
 namespace missionAudio
 {
@@ -32,15 +34,28 @@ class MissionMusic : public sf::SoundStream
     }
 };
 
+enum class SoundCue {
+    Pistol, MachineGun, Rocket, Flame, Laser, Blade, FlyerGun, EnemyGun, Impact, Explosion,
+    EnemyHurt, EnemyDown, PlayerHurt, PlayerDown, Jump, Land, SoilStep, RockStep, WaterStep,
+    Rain, Engine, Count
+};
+constexpr size_t CueCount = static_cast<size_t>(SoundCue::Count);
+using SoundEvents = std::bitset<CueCount>;
 class MissionSounds
 {
-    std::array<sf::SoundBuffer, 4> buffers;
-    std::array<sf::Sound, 8> voices;
+    friend struct MissionScenarios;
+    std::array<sf::SoundBuffer, CueCount*2> buffers;
+    std::array<sf::Sound, 12> voices;
+    std::array<sf::Sound, 2> loops;
+    std::array<float,CueCount> cooldown{};
     unsigned next = 0;
-
-  public:
+    int volume = 75;
+    void ambient(unsigned index, SoundCue cue, bool active, bool wet);
+public:
     void init();
-    void play(bool blast, bool underwater);
+    void update(float dt, const SoundEvents& events, bool underwater, bool rain, bool flying);
+    void pause();
+    int cycleVolume();
 };
 
 class VoiceStart

@@ -118,7 +118,8 @@ void MissionArchive::transfer(PlayState &world, Stream &ar)
     ar(world.fusionMask, world.fusionUsed, world.fusionCooldown, world.autoTime, world.decisionTime,
        world.autoInput);
     ar(world.tookDamage, world.developer, world.levelLoaded, world.ended, em.score, em.nextId, em.kills);
-    ar(lm.sceneTime, lm.cameraX, lm.cameraY, lm.raining, lm.rainTimer, lm.rainDur, lm.craterCount, lm.craters);
+    ar(lm.sceneTime, lm.cameraX, lm.cameraY, lm.raining, lm.rainTimer, lm.rainDur);
+    ar.list(lm.craters);
     ar.engine(lm.weather);
     ar.engine(em.random);
     ar.engine(*spawn.trialRandom);
@@ -160,12 +161,14 @@ void MissionArchive::transfer(PlayState &world, Stream &ar)
             else
                 ar.buffer.append(level.map[y], level.width);
         }
-    ar(em.counterattack,em.battle);
+    ar(em.counterattack,em.reserveArrival,em.battle);
     ar.list(spawn.arrivals);
+    ar(spawn.patrolArrivals, spawn.minionsPending, spawn.minionKind);
     ar(spawn.nextArrival, spawn.arrivalClock, spawn.vehicleClock, spawn.nextVehicle, spawn.bossTime);
     ar(spawn.bossOccupancy, spawn.predicted, spawn.observedState, spawn.avoidedState, spawn.rememberedType,
        spawn.lowerReward, spawn.deathPressure, spawn.disruption);
     ar.list(em.shots);
+    ar.list(em.flashes);
     auto soldierState = [&](PlayerSoldier &s)
     {
         ar(s.reserveAmmo, s.lives, s.grenades, s.fireBombs, s.fireBombSelected, s.saturation, s.invincible, s.immunity,
@@ -225,10 +228,12 @@ void MissionArchive::transfer(PlayState &world, Stream &ar)
             ar(v->targetX, v->hasTarget, v->tactic, v->braced);
         if (auto *n = dynamic_cast<Enemy *>(&e))
         {
-            ar(n->targetX, n->animationTime, n->frameIndex);
+            ar(n->firePose, n->targetX, n->animationTime, n->frameIndex);
             if (ar.reading)
                 n->animateWalk(0);
         }
+        if (auto* robot = dynamic_cast<FactoryRobot*>(&e))
+            ar(robot->animation, robot->firing, robot->hurt, robot->targetX, robot->targetY, robot->lastHP);
         if (auto *ally = dynamic_cast<Wingman *>(&e))
             ar(ally->team, ally->remaining, ally->hp, ally->grenades, ally->shotWait, ally->think,
                ally->intent);
@@ -360,7 +365,7 @@ void MissionTimeline::store(unsigned id)
         return;
     std::ofstream file(directory / (std::to_string(id) + ".branch"), std::ios::binary);
     auto &branch = branches[id];
-    file << "MS-TIMELINE-1 " << branch.parent << " " << branch.fork << "\n";
+    file << "MS-TIMELINE-2 " << branch.parent << " " << branch.fork << "\n";
     file.write(branch.tip.data(), branch.tip.size());
 }
 void MissionTimeline::rewind()
@@ -387,7 +392,7 @@ void MissionTimeline::stepBack(PlayState &world)
         selectedFork = unsigned(forks.size() - 1);
         store(current);
         std::ofstream node(directory / ("fork-" + std::to_string(activeFork) + ".node"), std::ios::binary);
-        node << "MS-FORK-1 " << parent << " " << current << "\n";
+        node << "MS-FORK-2 " << parent << " " << current << "\n";
         node.write(history.back().data(), history.back().size());
     }
 }

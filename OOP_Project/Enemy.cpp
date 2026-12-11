@@ -73,7 +73,12 @@ void Enemy::render(int camX, int camY)
         }
         Renderer::window->draw(silk);Renderer::window->draw(cords);
     }
-    Renderer::window->draw(bodySprite);
+    if (dormant>0 && type==30) {
+        auto rubble=bodySprite;
+        const float rise=std::clamp((.35f-dormant)/.35f,0.f,1.f);
+        rubble.scale(1.3f-.3f*rise,.22f+.78f*rise);
+        rubble.setColor({175,157,121}); Renderer::window->draw(rubble);
+    } else Renderer::window->draw(bodySprite);
     if(type==29 && !phaseTwo){
         sf::CircleShape pod(21,18);pod.setScale(1.5f,.34f);pod.setPosition(x-camX-14.f,y+height*.62f-camY);
         pod.setFillColor(sf::Color(110,144,149));pod.setOutlineThickness(3);pod.setOutlineColor({54,75,91});Renderer::window->draw(pod);
@@ -115,11 +120,13 @@ void Enemy::attackAt(Entity& target, float dt)
              std::sqrt(GRAVITY * dx),5,48,4);
         if(type==27)outgoing.back().pulse=GRAVITY;
     } else emit(AttackKind::Bullet,aim,450.f,3);
+    firePose = .16f;
     attackWait = grudge ? 0.85f : 1.8f;
 }
 
 void Shooter::update(float dt)
 {
+    firePose=std::max(0.f,firePose-dt);
     if (type == 29 && !phaseTwo) {
         velocityY = std::clamp((100.f-y)*2.f,-110.f,110.f);
         moveWithTerrain(dt); animateWalk(dt); return;
@@ -130,7 +137,7 @@ void Shooter::update(float dt)
     parachute = false;
     if (!neuralControl && std::abs(targetX-x) < 190 + std::abs(pursuitOffset)*2 && !grudge) velocityX = 0;
     moveBody(dt);
-    if (attackWait > 1.55f) {
+    if (firePose > 0) {
         auto size = fireTexture->getSize();
         setBodyFrame(*fireTexture,{0,0,int(size.x),int(size.y)});
     } else animateWalk(dt);
@@ -195,4 +202,67 @@ Martian::Martian()
 			{2494, 2693}, {2718, 2909}, {2930, 3121}, {3142, 3333}, {3354, 3545}},
 		"Sprites/4x upscaled/martianFire.png", "Sprites/4x upscaled/specialBullet.png")
 {
+}
+
+FactoryRobot::FactoryRobot(bool drone)
+{
+    type = drone ? 33 : 34;
+    setSize(drone ? 43 : 50, drone ? 48 : 52);
+    setHealth(drone ? 3 : 6);
+    lastHP = health;
+}
+
+void FactoryRobot::attackAt(Entity& target, float dt)
+{
+    attackWait -= dt;
+    const float dx = float(target.getX() + target.getW()/2 - x - width/2);
+    if (!neuralControl) facingRight = dx >= 0;
+    if (attackWait > 0 || std::abs(dx) > (flying() ? 450 : 590)) return;
+    const float angle = neuralControl ? intent[neat::Aim]*100.f :
+        std::atan2(y + height*.4f - targetY - target.getH()*.5f, std::max(1.f,std::abs(dx))) * float(180./PI);
+    emit(AttackKind::Bullet, angle, flying() ? 360.f : 540.f, flying() ? 1 : 2);
+    if (!flying()) emit(AttackKind::Bullet, angle + 7.f, 480.f, 1);
+    firing = .27f;
+    attackWait = flying() ? 1.85f : 2.65f;
+}
+
+void FactoryRobot::update(float dt)
+{
+    animation = std::fmod(animation + dt, 60.f);
+    firing = std::max(0.f, firing-dt);
+    hurt = health < lastHP ? .25f : std::max(0.f, hurt-dt);
+    lastHP = health;
+    if (flying()) {
+        const float dx = float(targetX-x);
+        velocityX = neuralControl ? intent[neat::Move]*95.f :
+            std::clamp((std::abs(dx)-165.f)*1.3f,-65.f,95.f) * (dx >= 0 ? 1.f : -1.f);
+        velocityY = std::clamp((targetY-92.f + 19.f*std::sin(animation*2.4f)-y)*2.f,-125.f,125.f);
+        moveWithTerrain(dt);
+    } else {
+        velocityX = 0;
+        applyGravity(dt);
+        moveWithTerrain(dt);
+    }
+}
+
+void FactoryRobot::drawFrame(int kind, int row, int frame, float cx, float bottom, bool right)
+{
+    const bool drone = kind == 33;
+    sf::Sprite robot(gameTexture("Sprites/RobotFactory/factory.png"),
+        {(drone ? 0 : 3)*34 + 2 + frame*34, 2 + row*34, 32, 32});
+    robot.setOrigin(16,32);
+    const float scale = drone ? 2.f : 1.9f;
+    robot.setScale(right ? scale : -scale, scale);
+    robot.setPosition(cx,bottom);
+    Renderer::window->draw(robot);
+}
+
+void FactoryRobot::render(int camX, int camY)
+{
+    if (x-camX < -90 || x-camX > SCREEN_W || !Renderer::window) return;
+    const int row = hurt > 0 ? 11 : firing > 0 ? (flying() ? 13 : 10) :
+        flying() && std::abs(velocityX)>10 ? 10 : 9;
+    const int frame = hurt > 0 ? std::min(2,int((.25f-hurt)*12)) :
+        firing > 0 ? std::min(2,int((.27f-firing)*11)) : int(animation*8)%3;
+    drawFrame(type,row,frame,x+width*.5f-camX,float(y+height-camY),facingRight);
 }

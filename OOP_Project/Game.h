@@ -118,7 +118,7 @@ private:
 	PlayerSoldier* playableCharacter;
     MissionMusic music;
     std::unique_ptr<MissionSounds> sounds;
-    unsigned lastShot=0,lastBlast=0;
+    float footTravel=0;
 
 
 	SpawnManager spawner;
@@ -126,7 +126,6 @@ private:
 	
 	GameRunTime runtime;
 	UrduTerminal terminal;
-	long elapsedMs;
 	sf::Clock msClock;
 
 
@@ -163,7 +162,6 @@ private:
     bool finishedCard=false;
     bool ended = false;
     bool developer = false;
-    bool devWasDown = false;
     std::array<bool, sf::Keyboard::KeyCount> keys{};
     bool tookDamage = false;
     void bindStats();
@@ -190,7 +188,7 @@ public:
     int enemyKills() const;
     const BattleStats& battle()const {return entityManager->battle;}
     void useOpponent(const neat::Genome& g){entityManager->useOpponent(g);}
-    std::string objective() const {return spawner.objective();}
+    std::string objective() const {return spawner.objective(spawner.patrolDirection(controlledActor().getX(),levelManager->getCamX()));}
     bool simulationEnded() const {return ended;}
     neat::Outputs lastActions{};
 	int levelMode() const {return mode;}

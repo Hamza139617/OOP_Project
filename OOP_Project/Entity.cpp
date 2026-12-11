@@ -6,6 +6,7 @@
 #include "InteractableObject.h"
 #include "Renderer.h"
 #include "Wingman.h"
+#include "Enemy.h"
 #include "Vehicle.h"
 #include "Soldier.h"
 #include "LevelManager.h"
@@ -60,8 +61,18 @@ void Entity::placeOnTerrain(const Level& level, int spawnX)
 
 void Entity::moveWithTerrain(float dt, bool allowStep)
 {
-	remainderX += velocityX * dt;
-	remainderY += velocityY * dt;
+    float horizontal = 1.f, vertical = 1.f;
+    if (collisionLevel && !isVehicle()) {
+        const int col=int(std::floor((x+width*.5f)/BLOCK_SIZE));
+        if (collisionLevel->getBlock(col,(y+height-1)/BLOCK_SIZE)==BLOCK_WATER) {
+            horizontal=.80f;
+            if (collisionLevel->getBlock(col,(y+height/2)/BLOCK_SIZE)==BLOCK_WATER) {
+                horizontal=.68f; vertical=.65f;
+            }
+        }
+    }
+    remainderX += velocityX * dt * horizontal;
+    remainderY += velocityY * dt * vertical;
 	const int dx = static_cast<int>(remainderX);
 	const int dy = static_cast<int>(remainderY);
 	remainderX -= dx;
@@ -233,8 +244,18 @@ void Entity::emit(AttackKind kind, float angle, float speed, float damage, float
         damage, radius, life, isEnemy(), false, !isOnGround()});
 }
 
+void EntityManager::flash(float x, float y, int kind, bool right, float direction)
+{
+    if (flashes.size() >= 64) flashes.erase(flashes.begin());
+    flashes.push_back({x,y,0,direction,kind,right});
+}
+
 void EntityManager::update(float dt, const Level* level)
 {
+    soundEvents.reset();
+    reserveReturned=false;
+    for (auto& fx : flashes) fx.age += dt;
+    std::erase_if(flashes, [](const ImpactFlash& fx){return fx.age >= .33f;});
     PlayerSoldier* player = nullptr;
     Vehicle* occupied = nullptr;
     for (Entity* entity : entities) {
@@ -252,6 +273,7 @@ void EntityManager::update(float dt, const Level* level)
     std::vector<Entity*> drops;
     int ignored=0;
     for(auto* e:entities)if(e->isActive() && e->reserved)++ignored;
+    reserveArrival=std::max(0.f,reserveArrival-dt);
     if(ignored>=3)counterattack+=dt;
     const bool rally=ignored>=3 && counterattack>=4.f;
     if(rally)counterattack=0;
@@ -270,14 +292,19 @@ void EntityManager::update(float dt, const Level* level)
                 }
                 if(e->reserved){
                     e->reservedTime-=dt;
-                    if(!rally && e->reservedTime>0)continue;
+                    if(reserveArrival>0 || (!rally && e->reservedTime>0))continue;
+                    reserveArrival=4.5f;
+                    reserveReturned=true;
                     e->reserved=false;e->seen=false;
-                    e->placeOnTerrain(*level,target.getX()+(target.isFacingRight()?-1:1)*(420+int(random()%150)));
-                    if(e->grudge){e->getHealth()+=2;e->attackWait=.4f;}
+                    int entry=target.getX()+(target.isFacingRight()?-1:1)*(420+int(random()%150));
+                    e->placeOnTerrain(*level,level->reinforcementX(entry,target.getX()));
+                    if(e->grudge)e->getHealth()+=2;
+                    e->attackWait=std::max(e->attackWait,1.5f);
                 }
                 if(onscreen)e->seen=true;
             }
             if (!target.isActive() || separation>SCREEN_W+160) continue;
+            if(auto* robot=dynamic_cast<FactoryRobot*>(e)) robot->trackAltitude(target.getY());
             if(enemyNet){
                 e->neuralControl=true;
                 if((e->decisionWait-=dt)<=0){
@@ -301,8 +328,23 @@ void EntityManager::update(float dt, const Level* level)
             }
         }
         e->update(dt);
-        if(!e->outgoing.empty())++shotSerial;
-        for(const auto& shot:e->outgoing)++(shot.hostile?battle.enemyShots:battle.playerShots);
+        for (const auto& shot:e->outgoing) {
+            ++(shot.hostile ? battle.enemyShots : battle.playerShots);
+            if (std::abs(shot.x-target.getX()) > SCREEN_W) continue;
+            if (e->getType()!=61 && (shot.kind==AttackKind::Bullet || shot.kind==AttackKind::Rocket))
+                flash(shot.x,shot.y,-1,e->isFacingRight(),std::atan2(shot.vy,shot.vx));
+            if (shot.hostile) cue(SoundCue::EnemyGun);
+            else switch (shot.kind) {
+            case AttackKind::Bullet:
+                cue(e->getType()==61 ? SoundCue::FlyerGun :
+                    e->isVehicle() || (e==player && player->weaponKind()==1) ? SoundCue::MachineGun : SoundCue::Pistol);
+                break;
+            case AttackKind::Flame: cue(SoundCue::Flame); break;
+            case AttackKind::Beam: cue(SoundCue::Laser); break;
+            case AttackKind::Knife: cue(SoundCue::Blade); break;
+            default: cue(SoundCue::Rocket); break;
+            }
+        }
         shots.insert(shots.end(), e->outgoing.begin(), e->outgoing.end());
         e->outgoing.clear();
         if (!target.isActive()) continue;
@@ -310,7 +352,8 @@ void EntityManager::update(float dt, const Level* level)
         if (e->isEnemy() && !occupied && !e->retreating) {
             if(e->getType()==28 || e->getType()==30)player->transform(e->getType());
             if(!e->contactHeld && player->immunity<=0 && !player->invincible) {
-                player->getHealth()=0;player->setActive(false);
+                player->getHealth()=0;player->setActive(false);cue(SoundCue::PlayerDown);
+                flash(player->getX()+player->getW()*.5f,float(player->getY()+player->getH()),100);
             }
             e->contactHeld=true;
             continue;
@@ -320,10 +363,15 @@ void EntityManager::update(float dt, const Level* level)
             if (e->contactWait == 0) { if (!occupied) player->takeDamage(5); e->contactWait = 1.1f; }
         } else if (!occupied && (e->getType() == 40 || e->getType() == 41)) {
             player->saturation += e->getType() == 40 ? 3 : 2; e->setActive(false);
-        } else if (!occupied && e->getType() == 299 && player->wantsSupplies && !e->getIsFree()) {
+        } else if (e->getType() == 299 && player->wantsSupplies && !e->getIsFree()) {
             e->getIsFree() = true;
             drops.push_back(new Supply(e->getX(), e->getY(), int(random() % 500)));
-        } else if (!occupied && e->getType() == 300 && player->wantsSupplies) {
+        } else if (e->getType() == 300 && player->wantsSupplies) {
+            if (occupied && occupied->getType()!=60) {
+                const int slot=occupied->getType()==61 ? 0 : occupied->missileMode;
+                const int capacity=occupied->getType()==61 ? 4 : 3;
+                occupied->missiles[slot]=std::min(capacity,occupied->missiles[slot]+2);
+            }
             const bool incendiary=random()%2==0;
             player->supply((incendiary?1:3)+int(random()%3), !player->keepWeapon, e->getFireArm(),incendiary);
             e->setActive(false);
@@ -352,12 +400,15 @@ bool EntityManager::hitEnemy(Entity& e, const Attack& a, std::vector<Entity*>& d
     const int floor=e.isBoss() && !e.fused ? 15 : 0;
     battle.damageDealt+=std::clamp(damage,0,std::max(0,e.getHealth()-floor));
     e.getHealth() -= damage;
+    if (damage > 0 && e.getHealth()>0) cue(SoundCue::EnemyHurt);
     if (e.isBoss() && !e.fused && e.getHealth() <= 15) {
         e.getHealth()=15; e.retreating=true; return false;
     }
     if (e.getHealth() > 0) return false;
     if (type == 29 && !e.phaseTwo) { e.phaseTwo = true; e.getHealth() = 3; return false; }
     e.setActive(false);
+    cue(SoundCue::EnemyDown);
+    flash(e.getX()+e.getW()*.5f, float(e.getY()+e.getH()), type, e.isFacingRight());
     if (type >= 0 && type < int(kills.size())) ++kills[type];
     if (e.landedPara) ++kills[32];
     switch (type) {
@@ -390,6 +441,7 @@ void EntityManager::resolveAttacks(float dt, Entity& target, PlayerSoldier& sold
                 else soldier.immunity = 1;
             }
         } else soldier.takeDamage(std::max(1, int(damage)));
+        cue(!soldier.isActive() && !target.isActive() ? SoundCue::PlayerDown : SoundCue::PlayerHurt);
     };
     auto within = [](const Attack& a, Entity& e) {
         const auto b = e.getBounds();
@@ -429,7 +481,11 @@ void EntityManager::resolveAttacks(float dt, Entity& target, PlayerSoldier& sold
             a.x += a.vx*t/steps; a.y += a.vy*t/steps;
             if (terrain) {
                 const char tile = terrain->getCurrentLvl()->getBlock(int(std::floor(a.x/BLOCK_SIZE)), int(std::floor(a.y/BLOCK_SIZE)));
-                if (tile == BLOCK_SOLID || tile == BLOCK_INDESTRUCTIBLE) { impact = true; break; }
+                if (tile == BLOCK_SOLID || tile == BLOCK_INDESTRUCTIBLE) {
+                    impact = true;
+                    if (a.radius <= 0) { flash(a.x,a.y,0); cue(SoundCue::Impact); }
+                    break;
+                }
             }
             const int reach = a.kind == AttackKind::Knife ? 20 : 2;
             const EntityRect hit{int(a.x)-reach,int(a.y)-reach,2*reach+1,2*reach+1};
@@ -439,7 +495,7 @@ void EntityManager::resolveAttacks(float dt, Entity& target, PlayerSoldier& sold
                 }
                 if (!impact && target.isActive() && hit.overlaps(target.getBounds())) { if (a.radius <= 0) harmPlayer(a.damage); impact = true; }
             } else for (Entity* e : entities) {
-                if (!e->isActive() || !e->isEnemy() || e->dormant > 0 || !hit.overlaps(e->getBounds())) continue;
+                if (!e->isActive() || !e->isEnemy() || (e->dormant > 0 && a.radius <= 0 && a.kind != AttackKind::Flame) || !hit.overlaps(e->getBounds())) continue;
                 if(a.kind==AttackKind::Beam && std::find(pierced.begin(),pierced.end(),e->entityId)!=pierced.end())continue;
                 if (a.radius <= 0) hitEnemy(*e,a,drops);
                 if(a.kind==AttackKind::Beam){pierced.push_back(e->entityId);continue;}
@@ -449,8 +505,8 @@ void EntityManager::resolveAttacks(float dt, Entity& target, PlayerSoldier& sold
         if (impact || a.life <= 0) {
             if (a.radius > 0) {
                 splash(a);
-                ++blastSerial;
-                effects.push_back({AttackKind::Burst,a.x,a.y,0,0,0,a.radius,.25f});
+                cue(SoundCue::Explosion);
+                effects.push_back({AttackKind::Burst,a.x,a.y,0,0,0,a.radius,.44f});
                 if (terrain) terrain->destroyBlocks(int(std::floor(a.x/BLOCK_SIZE)),int(std::floor(a.y/BLOCK_SIZE)),std::max(1,int(a.radius/BLOCK_SIZE)));
                 if (a.kind == AttackKind::FireBomb) effects.push_back({AttackKind::FirePool,a.x,a.y,0,0,1,3.f*BLOCK_SIZE,10,a.hostile});
             }
@@ -465,8 +521,36 @@ void EntityManager::resolveAttacks(float dt, Entity& target, PlayerSoldier& sold
 
 void EntityManager::renderShots(int cx, int cy) const
 {
+    if (!Renderer::window) return;
+    for (const auto& fx : flashes) {
+        const float x = fx.x-cx, y = fx.y-cy;
+        if (x < -80 || x > SCREEN_W+80) continue;
+        if (fx.kind==-1) {
+            if (fx.age>=.065f) continue;
+            const float length=16.f*(1.f-fx.age/.065f);
+            sf::Vector2f tip(std::cos(fx.direction),std::sin(fx.direction));
+            sf::Vector2f base(x,y), side(-tip.y*4.f,tip.x*4.f);
+            sf::Vertex flare[]={{base,sf::Color::White},{base+tip*3.f+side,sf::Color(255,183,65)},
+                {base+tip*length,sf::Color(255,237,167)},{base+tip*3.f-side,sf::Color(255,183,65)}};
+            Renderer::window->draw(flare,4,sf::TriangleFan);
+            continue;
+        }
+        if (fx.kind == 33 || fx.kind == 34)
+            FactoryRobot::drawFrame(fx.kind,12,std::min(2,int(fx.age*9)),x,y,fx.right);
+        const int count = fx.kind ? 8 : 4;
+        sf::VertexArray sparks(sf::Lines);
+        for (int i=0; i<count; ++i) {
+            float angle = (i+.5f)*float(PI)/count;
+            sf::Vector2f v(std::cos(angle)*105.f,-std::sin(angle)*120.f);
+            sf::Vector2f tail(x, y-(fx.kind ? 18.f : 0.f)+fx.age*fx.age*150.f);
+            auto head = tail + v*fx.age;
+            sf::Uint8 opacity=sf::Uint8(240*(1-fx.age/.33f));
+            sparks.append({head-v*.035f,sf::Color(244,123,57,opacity)});
+            sparks.append({head,sf::Color(255,230,161,opacity)});
+        }
+        Renderer::window->draw(sparks);
+    }
     for (const auto& a : shots) {
-        if(!Renderer::window)return;
         if(a.kind==AttackKind::BeamTrail) {
             const sf::Color c=a.hostile?sf::Color(255,90,127):sf::Color(119,245,255);
             auto from=sf::Vector2f(a.x-cx,a.y-cy),to=sf::Vector2f(a.vx-cx,a.vy-cy);
@@ -474,7 +558,15 @@ void EntityManager::renderShots(int cx, int cy) const
             Renderer::window->draw(beam,4,sf::TriangleStrip);continue;
         }
         if(a.kind==AttackKind::Burst){
-            float phase=std::clamp(1.f-a.life/.25f,0.f,1.f);float radius=std::max(3.f,a.radius*(.25f+.75f*phase));
+            float age=.44f-a.life, phase=std::clamp(age/.25f,0.f,1.f);
+            for(int i=0;i<5;++i) {
+                float r=(.11f+age*.52f)*a.radius, dir=i*2.4f;
+                sf::CircleShape smoke(r,9); smoke.setOrigin(r,r);
+                smoke.setPosition(a.x-cx+std::cos(dir)*age*a.radius*1.5f,a.y-cy+std::sin(dir)*age*a.radius-age*44.f);
+                smoke.setFillColor({76,71,65,sf::Uint8(std::max(0.f,a.life)*240.f)});
+                Renderer::window->draw(smoke);
+            }
+            float radius=std::max(3.f,a.radius*(.25f+.75f*phase));
             sf::CircleShape ring(radius,24);ring.setOrigin(radius,radius);ring.setPosition(a.x-cx,a.y-cy);
             ring.setFillColor({253,151,58,sf::Uint8(112*(1-phase))});ring.setOutlineColor({255,218,130,sf::Uint8(220*(1-phase))});ring.setOutlineThickness(3*(1-phase));Renderer::window->draw(ring);continue;
         }

@@ -5,6 +5,7 @@
 #include <random>
 #include <optional>
 #include "Neat.h"
+#include "MissionAudio.h"
 class LevelManager;
 
 class Level;
@@ -175,6 +176,12 @@ public:
 
 struct BattleStats { float damageDealt=0, damageTaken=0; int playerShots=0, enemyShots=0; };
 
+struct ImpactFlash {
+    float x, y, age, direction;
+    int kind;
+    bool right;
+};
+
 class EntityManager
 {
     friend class MissionArchive;
@@ -183,9 +190,10 @@ class EntityManager
 		std::vector<Entity*> entities;
 		int score = 0;
         int nextId = 1;
-        float counterattack=0;
+        float counterattack=0, reserveArrival=0;
         std::vector<Attack> shots;
-        unsigned shotSerial=0, blastSerial=0;
+        std::vector<ImpactFlash> flashes;
+        void flash(float x, float y, int kind, bool right = true, float direction = 0);
         std::minstd_rand random{42};
         std::array<int, 128> kills{};
         std::optional<neat::Network> enemyNet;
@@ -195,15 +203,17 @@ class EntityManager
 
 public:
 	EntityManager() = default;
+    bool reserveReturned = false;
+    void delayReserve(float seconds) { reserveArrival = std::max(reserveArrival,seconds); }
     BattleStats battle;
+    SoundEvents soundEvents;
+    void cue(SoundCue c) { soundEvents.set(size_t(c)); }
     void useOpponent(const neat::Genome& g){enemyNet.emplace(g);}
     void useTerrain(LevelManager* value) { terrain = value; }
     const auto& actors() const {return entities;}
     const auto& projectiles() const { return shots; }
     int killCount(int kind) const { return kills.at(kind); }
-    unsigned shotEvents() const {return shotSerial;}
-    unsigned blastEvents() const{return blastSerial;}
-    void clearShots() { shots.clear(); }
+    void clearShots() { shots.clear(); flashes.clear(); }
     void renderShots(int camX, int camY) const;
 	EntityManager(const EntityManager&) = delete;
 	EntityManager& operator=(const EntityManager&) = delete;
@@ -237,7 +247,7 @@ public:
 	void render(int camX, int camY) {
 
 		for (int i = 0; i < getCount(); i++) {
-			if (!entities[i]->isPlayer() && entities[i]->isActive() && !entities[i]->reserved && entities[i]->dormant <= 0) entities[i]->render(camX, camY);
+			if (!entities[i]->isPlayer() && entities[i]->isActive() && !entities[i]->reserved && (entities[i]->dormant <= 0 || entities[i]->getType()==30)) entities[i]->render(camX, camY);
 		}
 
 		for(auto* entity:entities)if(entity->isActive() && entity->isPlayer())entity->render(camX,camY);

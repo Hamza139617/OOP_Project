@@ -17,6 +17,7 @@ neat::Genome founder(bool enemy, const std::filesystem::path &path)
     // Columns D and E are a behavioral prior and its confidence. Each mapped
     // observable drives a hidden unit through D, then its actuator through E.
     std::ifstream input(path);
+    if (!input) throw std::runtime_error("Cannot open NEAT founder profile: " + path.string());
     std::map<std::string, std::pair<float, float>> parameters;
     std::string line;
     std::getline(input, line);

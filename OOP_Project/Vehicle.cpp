@@ -127,7 +127,7 @@ void Vehicle::startShot()
             shot.x = muzzle.x; shot.y = muzzle.y;
             shot.vx = direction.x * 600.f; shot.vy = direction.y * 600.f;
         }
-        if (type == 60 && std::cos(occupier->aim * float(PI/180.)) < 0)
+        if (type != 61 && std::cos(occupier->aim * float(PI/180.)) < 0)
             outgoing.back().x = float(x + (facingRight ? 0 : width));
         gunTimer = (occupier->getType()==1 ? .10f : .125f);
         return;
@@ -271,13 +271,13 @@ void Vehicle::setAppearance(const char* path, sf::IntRect frame)
 Mariner::Mariner() : AerialVehicle(62,{120,72},"Sprites/4x upscaled/subMaring.png","Sprites/metalSlugBullet.png",{{0,0,371,184}}) {}
 void Mariner::update(float dt)
 {
-    const bool wet = getCollisionLevel() && getCollisionLevel()->getBlock((x+width/2)/BLOCK_SIZE,(y+height/2)/BLOCK_SIZE)==BLOCK_WATER;
+    const bool wet = getCollisionLevel() && getCollisionLevel()->getBlock(int(std::floor((x+width*.5f)/BLOCK_SIZE)),(y+height/2)/BLOCK_SIZE)==BLOCK_WATER;
     if (wet && getOccupier()) velocityX *= 1.35f;
     moveVehicle(dt,!wet || !getOccupier(),true);
 }
 void Amphibious::update(float dt)
 {
-    const bool wet = getCollisionLevel() && getCollisionLevel()->getBlock((x+width/2)/BLOCK_SIZE,(y+height/2)/BLOCK_SIZE)==BLOCK_WATER;
+    const bool wet = getCollisionLevel() && getCollisionLevel()->getBlock(int(std::floor((x+width*.5f)/BLOCK_SIZE)),(y+height/2)/BLOCK_SIZE)==BLOCK_WATER;
     const int form = wet ? 2 : isOnGround() && velocityY>=0 ? 0 : 1;
     if (form != lastForm) {
         if (wet) setAppearance("Sprites/4x upscaled/subMaring.png",{0,0,371,184});

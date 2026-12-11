@@ -188,6 +188,12 @@
     <ClInclude Include="LevelManager.h" />
     <ClInclude Include="Soldier.h" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="evolution-parameters.xlsx" />
+    <None Include="evolution-profile.csv" />
+    <None Include="Sprites\RobotFactory\factory.png" />
+    <None Include="Sprites\RobotFactory\CREDITS.txt" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

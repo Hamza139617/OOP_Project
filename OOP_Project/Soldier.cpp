@@ -47,6 +47,7 @@ PlayerSoldier::PlayerSoldier(int character, int bodyHeight, int initialHealth, c
 {
 	type = character;
 	grenades = character == 2 ? 20 : character == 1 ? 10 : 8;
+	standingHeight = bodyHeight;
 	setSize(32, bodyHeight);
 	setHealth(initialHealth);
 	bulletSprite.setTexture(bulletTexture);
@@ -119,8 +120,19 @@ void PlayerSoldier::finishVehicleExit()
 	setActive(true);
 }
 
+void PlayerSoldier::setCrouched(bool down)
+{
+    if (down && !isOnGround()) return;
+    const int desired = down ? standingHeight * 3 / 5 : standingHeight;
+    if (desired == height || !getCollisionLevel()) return;
+    const int old = height;
+    height = desired;
+    if (!tryPlace(*getCollisionLevel(), x, y + old - desired)) height = old;
+}
+
 void PlayerSoldier::handleInput()
 {
+    setCrouched(sf::Keyboard::isKeyPressed(sf::Keyboard::Down));
 	const bool right = sf::Keyboard::isKeyPressed(sf::Keyboard::Right);
 	const bool left = sf::Keyboard::isKeyPressed(sf::Keyboard::Left);
 	applyControls(int(right) - int(left), pressed(sf::Keyboard::Up, jumpWasDown),
@@ -191,9 +203,9 @@ void PlayerSoldier::extraControls(bool grenade, bool powerKey, bool cycle, bool 
 
 void PlayerSoldier::applyControls(int movement, bool jump, bool shoot, bool melee, bool enter)
 {
-    velocityX = std::clamp(movement, -1, 1) * MoveSpeed * (type == 1 ? .8f : 1.f) * (form == 28 ? .5f : 1.f);
+    velocityX = std::clamp(movement, -1, 1) * MoveSpeed * (height < standingHeight ? .38f : 1.f) * (type == 1 ? .8f : 1.f) * (form == 28 ? .5f : 1.f);
     if (velocityX != 0) facingRight = velocityX > 0;
-    if (jump && (isOnGround() || (getCollisionLevel() && getCollisionLevel()->getBlock((x+width/2)/BLOCK_SIZE,(y+height/2)/BLOCK_SIZE)==BLOCK_WATER))) velocityY = JUMP_FORCE;
+    if (jump && height==standingHeight && (isOnGround() || (getCollisionLevel() && getCollisionLevel()->getBlock(int(std::floor((x+width*.5f)/BLOCK_SIZE)),(y+height/2)/BLOCK_SIZE)==BLOCK_WATER))) velocityY = JUMP_FORCE;
     enterRequested = enter;
     if (melee && knifeCooldown <= 0 && (type != 2 || form == 30)) {
         knifeTime = 0; knifeCooldown = 0.5f;
@@ -236,7 +248,7 @@ void PlayerSoldier::update(float dt)
 void PlayerSoldier::updateAnimation(float dt)
 {
 	const float torsoHeight = height * 0.64f;
-	const float legsHeight = height * 0.46f;
+	const float legsHeight = height * (height < standingHeight ? .39f : .46f);
 	fireTime = std::max(0.f, fireTime - dt);
 
 	if (isOnGround() && velocityX != 0)

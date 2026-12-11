@@ -69,7 +69,8 @@ class CommandHistory
 		int i = 0;
 		while (i < n-1 && src[i] != '\0')
 		{
-			dest[i++] = src[i++];
+			dest[i] = src[i];
+            ++i;
 		}
 		dest[i] = '\0';
 	}
@@ -341,7 +342,7 @@ public:
 			return false;
 		}
 		const long long result = static_cast<long long>(*fieldPtrs[indx]) + x;
-        if (result > std::numeric_limits<int>::max() || result < std::numeric_limits<int>::min()) {
+        if (result > (std::numeric_limits<int>::max)() || result < (std::numeric_limits<int>::min)()) {
             clearOutput(); appendStr(output, MAX_OUTPUT, "Integer outside supported range"); return false;
         }
         *fieldPtrs[indx] = static_cast<int>(result);
@@ -359,7 +360,7 @@ public:
 			return false;
 		}
 		const long long result = static_cast<long long>(*fieldPtrs[indx]) - x;
-        if (result > std::numeric_limits<int>::max() || result < std::numeric_limits<int>::min()) {
+        if (result > (std::numeric_limits<int>::max)() || result < (std::numeric_limits<int>::min)()) {
             clearOutput(); appendStr(output, MAX_OUTPUT, "Integer outside supported range"); return false;
         }
         *fieldPtrs[indx] = static_cast<int>(result);
@@ -588,7 +589,7 @@ public:
 		target[0] = '\0';
 	}
 	virtual ~Instruction() {}
-	virtual void execute(GameRunTime* runtime) = 0;
+	virtual bool execute(GameRunTime* runtime) = 0;
 };
 
 
@@ -599,9 +600,9 @@ public:
 	{
 		opcode = ADD;
 	}
-	void execute(GameRunTime* runtime)
+	bool execute(GameRunTime* runtime)
 	{
-		if (runtime)runtime->modifyField(target, operand);
+		return runtime && runtime->modifyField(target, operand);
 	}
 };
 
@@ -612,9 +613,9 @@ public:
 	{
 		opcode = SUBTRACT;
 	}
-	void execute(GameRunTime* runtime)
+	bool execute(GameRunTime* runtime)
 	{
-		if (runtime)runtime->subtractField(target, operand);
+		return runtime && runtime->subtractField(target, operand);
 	}
 };
 
@@ -625,9 +626,9 @@ public:
 	{
 		opcode = SET;
 	}
-	void execute(GameRunTime* runtime)
+	bool execute(GameRunTime* runtime)
 	{
-		if (runtime)runtime->setField(target, operand);
+		return runtime && runtime->setField(target, operand);
 	}
 };
 
@@ -638,9 +639,9 @@ public:
 	{
 		opcode = PRINT;
 	}
-	void execute(GameRunTime* runtime)
+	bool execute(GameRunTime* runtime)
 	{
-		if (runtime)runtime->printField(target);
+		return runtime && runtime->printField(target);
 	}
 };
 
@@ -899,8 +900,12 @@ public:
 			return false;
 		}
 
-		ins->execute(runtime);
-		return true;
+        if (!ins->execute(runtime)) {
+            error=true;
+            copyStr(lastError,runtime ? runtime->output : "Runtime unavailable",128);
+            return false;
+        }
+        return true;
 	}
 	
 	bool hasError()const { return error; }
@@ -913,122 +918,6 @@ public:
 
 };
 
-class PollingInput
-{
-public:
-	static const int TRACKED = 46;
-	sf::Keyboard::Key keys[TRACKED];
-	bool wasDown[TRACKED];
-	bool isDown[TRACKED];
-	int count;
-	PollingInput() :count(0)
-	{
-		for (int i = 0; i < TRACKED; i++)
-		{
-			keys[i] = sf::Keyboard::Unknown;
-			wasDown[i] = false;
-			isDown[i] = false;
-		}
-		register_(sf::Keyboard::D);
-		register_(sf::Keyboard::BackSpace);
-		register_(sf::Keyboard::Return);
-		register_(sf::Keyboard::Up);
-		register_(sf::Keyboard::Down);
-		register_(sf::Keyboard::Escape);
-
-		register_(sf::Keyboard::A);
-		register_(sf::Keyboard::B);
-		register_(sf::Keyboard::C);
-		register_(sf::Keyboard::E);
-		register_(sf::Keyboard::F);
-		register_(sf::Keyboard::G);
-		register_(sf::Keyboard::H);
-		register_(sf::Keyboard::I);
-		register_(sf::Keyboard::J);
-		register_(sf::Keyboard::K);
-		register_(sf::Keyboard::L);
-		register_(sf::Keyboard::M);
-		register_(sf::Keyboard::N);
-		register_(sf::Keyboard::O);
-		register_(sf::Keyboard::P);
-		register_(sf::Keyboard::Q);
-		register_(sf::Keyboard::R);
-		register_(sf::Keyboard::S);
-		register_(sf::Keyboard::T);
-		register_(sf::Keyboard::U);
-		register_(sf::Keyboard::V);
-		register_(sf::Keyboard::W);
-		register_(sf::Keyboard::X);
-		register_(sf::Keyboard::Y);
-		register_(sf::Keyboard::Z);
-
-		register_(sf::Keyboard::Num0);
-		register_(sf::Keyboard::Num1);
-		register_(sf::Keyboard::Num2);
-		register_(sf::Keyboard::Num3);
-		register_(sf::Keyboard::Num4);
-		register_(sf::Keyboard::Num5);
-		register_(sf::Keyboard::Num6);
-		register_(sf::Keyboard::Num7);
-		register_(sf::Keyboard::Num8);
-		register_(sf::Keyboard::Num9);
-
-		register_(sf::Keyboard::Comma);
-		register_(sf::Keyboard::Space);
-        register_(sf::Keyboard::Hyphen);
-
-	}
-
-	void register_(sf::Keyboard::Key k)
-	{
-		if (count >= TRACKED)return;
-		keys[count++] = k;
-	}
-	void poll()
-	{
-		for (int i = 0; i < count; i++)
-		{
-			wasDown[i] = isDown[i];
-			isDown[i] = sf::Keyboard::isKeyPressed(keys[i]);
-		}
-	}
-
-	bool justPressed(sf::Keyboard::Key k)const
-	{
-		for (int i = 0; i < count; i++)
-		{
-			if (keys[i] == k)
-			{
-				return isDown[i] && !wasDown[i];
-			}
-		}
-		return false;
-	}
-
-	bool held(sf::Keyboard::Key k)const
-	{
-		return sf::Keyboard::isKeyPressed(k);
-	}
-
-	char toChar(sf::Keyboard::Key k, bool shift = false)const
-	{
-		if (k >= sf::Keyboard::A && k <= sf::Keyboard::Z)
-		{
-			return (char)('A' + (k - sf::Keyboard::A));
-		}
-
-		if (k >= sf::Keyboard::Num0 && k <= sf::Keyboard::Num9)
-		{
-			return (char)('0' + (k - sf::Keyboard::Num0));
-		}
-
-		if (k == sf::Keyboard::Comma)return',';
-		if (k == sf::Keyboard::Space)return' ';
-		if (k == sf::Keyboard::Hyphen)return '-';
-		return '\0';
-	}
-
-};
 class UrduTerminal
 {
 	char inputBuf[INPUT_MAX];
@@ -1040,17 +929,10 @@ class UrduTerminal
 	int nextOutput;
 	int outputCount;
 
-	sf::Texture sharedPixelTex;
-	bool texLoaded = false;
-
-	sf::Sprite panelSp;;
-	sf::Sprite inputBoxSp;
-
+    sf::RectangleShape panel, commandLine, rule;
 	sf::Text outputText[OUTPUT_LINES];
 	sf::Text inputText;
-	sf::Text cursorText;
 	sf::Text headerText;
-	sf::Font* font;
 
 	float panelY;
 	float panelH;
@@ -1147,7 +1029,7 @@ public:
 	Interpreter interpreter;
 	CommandHistory history;
 	KeyComboDetector comboDetector;
-	UrduTerminal() :isActive(false), inputLen(0), nextOutput(0), outputCount(0), font(nullptr),panelY(0.f),panelH(0.f),inputLineY(0.f),inputBoxY(0.f), cursorBlinkTimer(0.0f), cursorVisible(true), winW(800), winH(600)
+	UrduTerminal() :isActive(false), inputLen(0), nextOutput(0), outputCount(0), panelY(0.f),panelH(0.f),inputLineY(0.f),inputBoxY(0.f), cursorBlinkTimer(0.0f), cursorVisible(true), winW(800), winH(600)
 	{
 		inputBuf[0] = '\0';
 		for (int i = 0; i < OUTPUT_LINES; i++)
@@ -1169,7 +1051,7 @@ public:
 		
 		
 		
-		font = &f;
+
 		winW = windowW;
 		winH = windowH;
 
@@ -1180,36 +1062,19 @@ public:
 
 		interpreter.setRuntime(runtime);
 
-		if (sharedPixelTex.loadFromFile("Sprites/white1x1.png"))
-		{
-			texLoaded = true;
-
-			panelSp.setTexture(sharedPixelTex);
-			panelSp.setColor(sf::Color(10, 10, 20, 220));
-			panelSp.setPosition(0.f, panelY);
-			panelSp.setScale((float)winW, panelH);
-
-			inputBoxSp.setTexture(sharedPixelTex);
-			inputBoxSp.setColor(sf::Color(30, 30, 30, 200));
-			inputBoxSp.setPosition(2.f, inputBoxY);
-			inputBoxSp.setScale((float)winW - 4.f, 26.f);
-		}
-
-		//panelSp.setTexture(sharedPixelTex);
-		//panelSp.setColor(sf::Color(10, 10, 20, 220));
-		//panelSp.setPosition(0.f, panelY);
-		//panelSp.setScale((float)winH, panelH);
-
-		//inputBoxSp.setTexture(sharedPixelTex);
-		//inputBoxSp.setColor(sf::Color(0, 0, 0, 200));
-		//inputBoxSp.setPosition(2.f, inputBoxY);
-		//inputBoxSp.setScale((float)winH-4.f, 24.f);
-
+        panel.setSize({float(winW),panelH});
+        panel.setFillColor({12,23,31,245});
+        commandLine.setPosition(0,inputBoxY);
+        commandLine.setSize({float(winW),28.f});
+        commandLine.setFillColor({28,47,54});
+        rule.setPosition(0,panelH-2);
+        rule.setSize({float(winW),2.f});
+        rule.setFillColor({238,183,85});
 		headerText.setFont(f);
 		headerText.setCharacterSize(14);
-		headerText.setFillColor(sf::Color(0, 255, 100));
-		headerText.setPosition(8, panelY + 4);
-		headerText.setString("[ URDU ASSEMBLY TERMINAL ]  (ESC to close)");
+		headerText.setFillColor(sf::Color(247,192,94));
+		headerText.setPosition(18, panelY + 6);
+		headerText.setString("URDU ASSEMBLY     UP/DOWN  HISTORY     ESC  RESUME");
 
 		const float LINE_H = 18.f;
 		const float startY = panelY + 24.f;
@@ -1219,24 +1084,18 @@ public:
 			outputText[i].setFont(f);
 			outputText[i].setCharacterSize(14);
 			outputText[i].setFillColor(sf::Color(200, 220, 200));
-			outputText[i].setPosition(8.f, startY + i * LINE_H);
+			outputText[i].setPosition(18.f, startY + i * LINE_H);
 
 		}
 
 		inputText.setFont(f);
 		inputText.setCharacterSize(14);
 		inputText.setFillColor(sf::Color(255, 255, 255));
-		inputText.setPosition(8.f, inputLineY);
-
-		cursorText.setFont(f);
-		cursorText.setCharacterSize(14);
-		cursorText.setFillColor(sf::Color(0, 255, 0100));
-		cursorText.setString("|");
-		cursorText.setPosition(8.f + PROMPT_LEN * CHAR_W, inputLineY);
+		inputText.setPosition(18.f, inputLineY);
 
 		appendToDisplay("JAMA / NIKALO / RAKH   field, value     DIKHA   field");
         appendToDisplay("LIVES   AMMO   GRENADES   HEALTH   SCORE");
-		return texLoaded;
+		return true;
 	}
 
     void handleEvent(const sf::Event& event, long currentMs)
@@ -1285,22 +1144,21 @@ public:
 		char display[INPUT_MAX + 8];
 		display[0] = '\0';
 		appendStr(display, sizeof(display), PROMPT);
-		appendStr(display, sizeof(display), inputBuf);
+        const int visible = std::max(1, int(winW/14)-6);
+        appendStr(display, sizeof(display), inputBuf+std::max(0,inputLen-visible));
 		if (cursorVisible)
 		{
 			appendStr(display, sizeof(display), "|");
 		}
 		inputText.setString(display);
 
-		//float cursorX = 8.f + (float)(PROMPT_LEN + inputLen) * CHAR_W;
-		//cursorText.setPosition(cursorX, inputLineY);
-		//cursorText.setFillColor(cursorVisible ? sf::Color(0, 255, 100) : sf::Color(0, 0, 0, 0));
-		//	
-
 		for (int i = 0; i < OUTPUT_LINES; i++)
 		{
 			int indx = (nextOutput - outputCount + i + OUTPUT_LINES * 2) % OUTPUT_LINES;
-			outputText[i].setString(i < outputCount ? outputLines[indx] : "");
+			const char* line=i < outputCount ? outputLines[indx] : "";
+            outputText[i].setString(line);
+            outputText[i].setFillColor(line[0]=='>' ? sf::Color(154,191,190) :
+                std::strncmp(line,"ERROR",5)==0 ? sf::Color(255,155,128) : sf::Color(224,230,212));
 		}
 	}
 
@@ -1308,11 +1166,9 @@ public:
 	{
 		if (!isActive)return;
 
-		if (texLoaded)
-		{
-			window.draw(panelSp);
-			window.draw(inputBoxSp);
-		}
+        window.draw(panel);
+        window.draw(commandLine);
+        window.draw(rule);
 		window.draw(headerText);
 		for (int i = 0; i < OUTPUT_LINES; i++)
 		{
@@ -1320,14 +1176,13 @@ public:
 
 		}
 		window.draw(inputText);
-		//window.draw(cursorText);
 	}
 
 	void toggle() 
 	
 	{ 
 		isActive = !isActive;
-		if (isActive)clearInput();
+		if (isActive) { clearInput(); cursorBlinkTimer=0; cursorVisible=true; }
 	}
 
 	void close()

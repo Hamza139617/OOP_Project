@@ -1,6 +1,7 @@
 #pragma once
 #include"Constants.h"
 #include <array>
+#include <vector>
 #include <map>
 #include <random>
 class LevelManager;
@@ -77,6 +78,7 @@ public:
     std::map<std::pair<int,int>,char> edits;
     mutable std::array<int, LEVEL_W> cachedCols{};
     int groundRow(int col) const;
+    int reinforcementX(int plannedX, int playerX) const;
 	int width, height;
 	int aerialEnd;
 	int plainsEnd;
@@ -114,12 +116,11 @@ class LevelManager
 
 	int scrollX, scrollY, screenX, screenY;
 
-	Crater craters[MAX_CRATERS]{};
-	int craterCount;
+	std::vector<Crater> craters;
 
 	void triggerRain();
 	void stopRain();
-	void fillCrater(int idx, float t);
+	void fillCrater(Crater& crater, float t);
 	void handleRain(float t);
 	void recordCrater(int x, int y, int w, int d);
 	void fillColumn(Level* lvl, int col, int groundY, int seaY);
@@ -127,7 +128,6 @@ class LevelManager
 	int groundYGen(int col);
 
 	std::minstd_rand weather{42};
-	int rainInterval;
 	bool raining;
 	float rainTimer;
 	float rainDur;
@@ -140,7 +140,7 @@ class LevelManager
 public:
 	LevelManager();
 	~LevelManager();
-	void init(int gameMode, int seed);
+	void init(int gameMode, int seed, unsigned weatherSeed = 0);
 	bool loadLvl(int idx);
 	void unloadLvl();
 	void update(float);

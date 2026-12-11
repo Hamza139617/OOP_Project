@@ -28,6 +28,10 @@ Entity *SpawnManager::makeEntity(int kind, int px)
     case 91:
         e = new Wingman(kind == 91);
         break;
+    case 33:
+    case 34:
+        e = new FactoryRobot(kind == 33);
+        break;
     case 25:
         e = new rebelSoldier();
         break;
@@ -93,7 +97,7 @@ Entity *SpawnManager::makeEntity(int kind, int px)
 
 Entity *SpawnManager::spawn(int kind, int px, bool para, bool isMinion)
 {
-    if (planning && ((kind >= 25 && kind <= 32) || (kind >= 70 && kind <= 72)))
+    if (planning && ((kind >= 25 && kind <= 34) || (kind >= 70 && kind <= 72)))
     {
         arrivals.push_back({kind, px, para});
         return nullptr;
@@ -102,7 +106,7 @@ Entity *SpawnManager::spawn(int kind, int px, bool para, bool isMinion)
     if (!e)
         return nullptr;
     e->placeOnTerrain(*lvl, px);
-    if (para || kind == 29 || kind == 71 || kind == 81 || kind == 61)
+    if (para || kind == 33 || kind == 29 || kind == 71 || kind == 81 || kind == 61)
         e->tryPlace(*lvl, px, 64);
     e->parachute = e->landedPara = para;
     e->minion = isMinion;
@@ -126,11 +130,12 @@ void SpawnManager::populate(int index)
         return;
     arrivals.clear();
     nextArrival = 0;
-    arrivalClock = 1;
+    arrivalClock = 6;
+    patrolArrivals = minionsPending = campaignWave = 0;
     vehicleClock = 18;
     nextVehicle = 0;
     bossTime = 0;
-    spawnClock = 1;
+    spawnClock = 8;
     phase = lvl->isBossLvl ? 1 : 0;
     wave = 0;
     waveAlive = false;
@@ -194,6 +199,10 @@ void SpawnManager::populate(int index)
             batch(299, 1, bounds[biome], bounds[biome + 1], i, count);
         batch(300, 1, bounds[biome], bounds[biome + 1], 0, 1);
     }
+    if (index > 0) {
+        spawn(33, (ae-4)*BLOCK_SIZE);
+        spawn(34, (pe-7)*BLOCK_SIZE);
+    }
     planning = false;
     std::stable_sort(arrivals.begin(), arrivals.end(), [](const auto &a, const auto &b) { return a.x < b.x; });
 }
@@ -243,46 +252,54 @@ void SpawnManager::update(float dt, int x)
         updateBoss(dt, x);
         return;
     }
-    if (!lvl->generator && wavesRemaining() && (arrivalClock -= dt) <= 0)
-    {
-        const int end = std::min(int(arrivals.size()), int(nextArrival) + 3 + roll(3));
-        if (lowerReward)
-        {
-            auto first = arrivals.begin() + nextArrival;
-            auto low = std::find_if(first, arrivals.end(), [](const Arrival &a) { return a.kind == 25; });
-            if (low != arrivals.end())
-                std::iter_swap(first, low);
-        }
-        while (int(nextArrival) < end)
-        {
-            const auto a = arrivals[nextArrival++];
-            spawn(a.kind, a.x, a.parachute);
-        }
-        arrivalClock = predicted == 4 ? 2.f : 3.f;
-    }
-    if (!lvl->generator || (spawnClock -= dt) > 0)
-        return;
-    spawnClock = predicted == 3 ? 7.f : predicted == 4 || deathPressure ? 2.2f : 3.5f;
-    int local = 0;
-    for (int i = 0; i < em->getCount(); ++i)
-    {
-        auto *e = em->getEntity(i);
-        const int distance = std::abs(e->getX() - x);
-        if (!e->isActive())
-            continue;
-        if (e->isEnemy() && distance < 1100)
-            ++local;
-        // Unseen distant patrols rejoin the reserve when the player travels on indefinitely.
-        if (e->isEnemy() && distance > SCREEN_W * 2 && !e->reserved)
-        {
-            e->reserved = true;
-            e->reservedTime = 8;
-        }
-        if (!e->isPlayer() && !e->isEnemy() && !e->isVehicle() && distance > SCREEN_W * 5)
+    if (em->reserveReturned) arrivalClock=std::max(arrivalClock,4.5f);
+    arrivalClock -= dt;
+    if (arrivalClock > 0 || (!lvl->generator && !wavesRemaining())) return;
+
+    int active=0;
+    for (auto* e : em->actors()) {
+        if (!e->isActive()) continue;
+        const int distance=std::abs(e->getX()-x);
+        if (e->isEnemy()) {
+            ++active;
+            if (lvl->generator && distance>SCREEN_W*2 && !e->reserved) {
+                e->reserved=true;
+                e->reservedTime=8;
+            }
+        } else if (lvl->generator && !e->isPlayer() && !e->isVehicle() && distance>SCREEN_W*5)
             e->setActive(false);
     }
-    if (local >= 12)
+    // Hold the next opponent in the queue while the player is occupied.
+    if (active >= (patrolArrivals < 4 ? 2 : 3)) {
+        arrivalClock=1.f;
         return;
+    }
+    if (lvl->generator && !wavesRemaining()) planCampaignPatrol(x);
+    if (!wavesRemaining()) return;
+    if (lowerReward && !lvl->generator) {
+        auto first=arrivals.begin()+nextArrival;
+        auto low=std::find_if(first,arrivals.end(),[](const Arrival& a){return a.kind==25;});
+        if (low!=arrivals.end()) std::iter_swap(first,low);
+    }
+    Arrival a=arrivals[nextArrival++];
+    if (lvl->generator && a.kind==30 &&
+        std::any_of(em->actors().begin(),em->actors().end(),[](Entity* e){return e->isActive() && e->getType()==30;})) {
+        // An uncleared mummy already occupies this patrol. Put supplies nearby before the next one.
+        spawn(300,x+180);
+        a.kind=25;
+    }
+    if (auto* enemy=spawn(a.kind,lvl->reinforcementX(a.x,x),a.parachute))
+        enemy->attackWait=std::max(enemy->attackWait,disruption || deathPressure ? 1.5f : 2.f);
+    em->delayReserve(4.5f);
+    ++patrolArrivals;
+    arrivalClock = predicted==3 ? 6.f : predicted==4 ? 4.f : 4.5f;
+    if (patrolArrivals%4==0) arrivalClock+=1.5f;
+}
+
+void SpawnManager::planCampaignPatrol(int x)
+{
+    arrivals.clear();
+    nextArrival=0;
     const int types[] = {25, 26, 27, 31, 28, 30, 29, 25, 70, 71, 72};
     int index = campaignWave++ % 11, px = x + (roll(2) ? 1 : -1) * (360 + roll(380));
     if (index == 10 && lvl->getBiomeAt(px / BLOCK_SIZE) != BIOME_AQUATIC)
@@ -303,10 +320,9 @@ void SpawnManager::update(float dt, int x)
         int kind = lowerReward && index < 7 && roll(3) == 0 ? 25 : types[index];
         if (deathPressure && rememberedType >= 25 && rememberedType <= 31 && roll(4) == 0)
             kind = rememberedType;
-        auto *enemy = spawn(kind, px + n * 28, index == 7);
-        if (disruption || deathPressure)
-            enemy->attackWait = .25f;
+        arrivals.push_back({kind,px+n*28,index==7});
     }
+    if (index==3) arrivals.push_back({(campaignWave/11)%2 ? 34 : 33,px+100,false});
     if (campaignWave % 5 == 0)
         spawn(299, x + 450);
 }
@@ -327,11 +343,11 @@ void SpawnManager::updateBoss(float dt, int x)
         if (e->minion)
             ++minions;
     }
-    if (waveAlive && minions == 0)
+    if (waveAlive && !minionsPending && minions == 0)
     {
         spawn(300, x);
         waveAlive = false;
-        spawnClock = 3.f;
+        spawnClock = 8.f;
     }
     if (boss && !boss->retreating && observedState >= 0)
     {
@@ -418,14 +434,33 @@ void SpawnManager::updateBoss(float dt, int x)
         int kind = k == 80 ? ground[roll(4)] : k == 81 ? (roll(2) ? 29 : 71) : (roll(2) ? 28 : 72);
         if (avoidedState == 3)
             kind = 26; // Shields encourage grenades or a weapon change.
-        for (int n = 0, count = 2 + roll(3); n < count; ++n)
-            spawn(kind, boss->getX() + n * 25, false, true);
+        minionKind=kind;
+        minionsPending=2+roll(3);
+        arrivalClock=0;
         waveAlive = true;
         ++wave;
     }
+    if (minionsPending && minions==0 && (arrivalClock-=dt)<=0) {
+        spawn(minionKind,lvl->reinforcementX(boss->getX(),x),false,true);
+        --minionsPending;
+        arrivalClock=4.5f;
+    }
 }
 
-std::string SpawnManager::objective() const
+int SpawnManager::patrolDirection(int playerX, int cameraX) const
+{
+    if (!lvl || lvl->generator || phase) return 0;
+    int nearest=lvl->width*BLOCK_SIZE, direction=0;
+    for(auto* enemy:em->actors()) {
+        if (!enemy->isEnemy() || !enemy->isActive() || enemy->reserved || enemy->retreating) continue;
+        if (enemy->getX()+enemy->getW()>=cameraX && enemy->getX()<cameraX+SCREEN_W) return 0;
+        const int dx=enemy->getX()+enemy->getW()/2-playerX;
+        if (std::abs(dx)<nearest) { nearest=std::abs(dx); direction=dx<0 ? -1 : 1; }
+    }
+    return direction;
+}
+
+std::string SpawnManager::objective(int direction) const
 {
     if (phase)
         return phase == 5   ? "BOSSES DEFEATED"
@@ -443,7 +478,9 @@ std::string SpawnManager::objective() const
     int remaining = int(arrivals.size() - nextArrival);
     for (int i = 0; i < em->getCount(); ++i)
         remaining += em->getEntity(i)->isActive() && em->getEntity(i)->isEnemy();
-    return "ENEMIES " + std::to_string(remaining) + "   REACH THE EXIT";
+    const char* instruction = !remaining ? "REACH THE EXIT" : direction<0 ? "PATROL WEST" :
+        direction>0 ? "PATROL EAST" : "CLEAR THE AREA";
+    return "ENEMIES " + std::to_string(remaining) + "   " + instruction;
 }
 
 void SpawnManager::renderMerge(int cx, int cy) const

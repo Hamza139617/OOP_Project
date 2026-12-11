@@ -241,28 +241,71 @@ bool VoiceStart::detected()
 
 void MissionSounds::init()
 {
-    unsigned noise = 803;
-    for (int kind = 0; kind < 2; ++kind)
-    {
-        const size_t count = kind ? 12288 : 2048;
-        std::vector<sf::Int16> samples(count);
-        for (size_t i = 0; i < count; ++i)
-        {
-            noise = 1664525u * noise + 1013904223u;
-            float t = float(i) / 44100, frac = float(i) / count;
-            float wave = .6f * std::sin(t * (kind ? 350.f : 1350.f) * (1 - .5f * frac)) +
-                         float(int(noise >> 16) - 32768) / 65536.f;
-            samples[i] = sf::Int16(15500.f * wave * std::exp(-frac * (kind ? 5.f : 8.f)));
+    // Pitch sweep, noise mix, length and decay for each arcade voice.
+    struct Tone { float start, end, noise, seconds, decay; };
+    static constexpr Tone tones[] = {
+        {530,80,.55f,.13f,6}, {320,95,.76f,.08f,5}, {120,45,.65f,.32f,3},
+        {210,55,.94f,.23f,2}, {1750,220,.03f,.31f,3}, {860,90,.75f,.09f,4},
+        {690,135,.36f,.12f,5}, {260,75,.68f,.14f,6}, {1350,430,.78f,.09f,5},
+        {105,32,.87f,.52f,4}, {380,120,.32f,.13f,4}, {290,42,.48f,.35f,3},
+        {510,160,.27f,.19f,3}, {370,48,.28f,.56f,2}, {155,540,.08f,.16f,3},
+        {160,50,.73f,.16f,5}, {175,65,.8f,.075f,5}, {620,170,.65f,.065f,6},
+        {460,95,.94f,.15f,4}, {42,42,.995f,1.f,0}, {75,75,.09f,1.f,0}
+    };
+    static_assert(std::size(tones) == CueCount);
+    constexpr unsigned rate = 22050;
+    unsigned random = 803;
+    for (size_t i=0; i<CueCount; ++i) {
+        const auto t = tones[i];
+        std::vector<sf::Int16> samples(size_t(t.seconds*rate));
+        double phase=0;
+        float noise=0;
+        for (size_t j=0; j<samples.size(); ++j) {
+            const float f=float(j)/samples.size();
+            random = 1664525u*random+1013904223u;
+            noise = .35f*noise+.65f*(float(random>>16)/32768.f-1.f);
+            phase += 2*std::numbers::pi*(t.start+(t.end-t.start)*f)/rate;
+            const float wave=float(std::sin(phase)+.22*std::sin(phase*3))/1.22f;
+            const float edge = std::min({1.f,float(j)/24,float(samples.size()-1-j)/48});
+            samples[j]=sf::Int16(22500*edge*std::exp(-t.decay*f)*(wave*(1-t.noise)+noise*t.noise));
         }
-        buffers[kind * 2].loadFromSamples(samples.data(), samples.size(), 1, 44100);
-        missionAudio::lowPass(samples.data(), samples.size(), 1, 44100);
-        buffers[kind * 2 + 1].loadFromSamples(samples.data(), samples.size(), 1, 44100);
+        buffers[2*i].loadFromSamples(samples.data(),samples.size(),1,rate);
+        missionAudio::lowPass(samples.data(),samples.size(),1,rate);
+        buffers[2*i+1].loadFromSamples(samples.data(),samples.size(),1,rate);
     }
 }
-void MissionSounds::play(bool blast, bool underwater)
+void MissionSounds::ambient(unsigned index, SoundCue cue, bool active, bool wet)
 {
-    auto &voice = voices[next++ % voices.size()];
-    voice.setBuffer(buffers[int(blast) * 2 + int(underwater)]);
-    voice.setVolume(blast ? 28.f : 16.f);
-    voice.play();
+    auto& voice=loops[index];
+    if (!active) { if (voice.getStatus()!=sf::Sound::Stopped) voice.stop(); return; }
+    auto& buffer=buffers[2*size_t(cue)+wet];
+    if (voice.getBuffer()!=&buffer) { voice.setBuffer(buffer); voice.setLoop(true); }
+    voice.setVolume(volume*(cue==SoundCue::Rain ? .19f : .12f));
+    if (voice.getStatus()!=sf::Sound::Playing) voice.play();
+}
+void MissionSounds::pause()
+{
+    for(auto& sound:loops) if(sound.getStatus()==sf::Sound::Playing) sound.pause();
+}
+int MissionSounds::cycleVolume()
+{
+    volume=(volume+25)%125;
+    if (!volume) for(auto& voice:voices) voice.stop();
+    return volume;
+}
+void MissionSounds::update(float dt, const SoundEvents& events, bool wet, bool rain, bool flying)
+{
+    ambient(0,SoundCue::Rain,rain && volume,wet);
+    ambient(1,SoundCue::Engine,flying && volume,wet);
+    for(size_t i=0; i<size_t(SoundCue::Rain); ++i) {
+        cooldown[i]=std::max(0.f,cooldown[i]-dt);
+        if (!events[i] || cooldown[i]>0 || !volume) continue;
+        const auto cue=SoundCue(i);
+        const bool loud=cue==SoundCue::Explosion || cue==SoundCue::PlayerDown;
+        cooldown[i]=cue==SoundCue::Impact || cue==SoundCue::EnemyHurt ? .12f : .055f;
+        auto& voice=voices[next++%voices.size()];
+        voice.stop(); voice.setBuffer(buffers[i*2+wet]);
+        voice.setVolume(volume*(loud ? .5f : .32f));
+        voice.play();
+    }
 }

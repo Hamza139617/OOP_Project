@@ -35,7 +35,8 @@ class SpawnManager
     {
         return phase == 5;
     }
-    std::string objective() const;
+    int patrolDirection(int playerX, int cameraX) const;
+    std::string objective(int direction = 0) const;
     void renderMerge(int cameraX, int cameraY) const;
     bool wavesRemaining() const
     {
@@ -61,7 +62,9 @@ class SpawnManager
     std::vector<Arrival> arrivals;
     size_t nextArrival = 0;
     bool planning = false;
-    float vehicleClock = 18, arrivalClock = 1;
+    float vehicleClock = 18, arrivalClock = 6;
+    int patrolArrivals = 0, minionsPending = 0, minionKind = 25;
+    void planCampaignPatrol(int playerX);
     int nextVehicle = 0;
     int mergeX = 0, mergeY = 0, rememberedType = -1;
     int predicted = 0, observedState = -1, avoidedState = -1;

@@ -55,6 +55,7 @@ public:
     void grantArsenal();
     sf::Color actorTint=sf::Color::White;
     void presentAt(Entity& actor,float dt,sf::Color tint);
+    void setCrouched(bool down);
     int reserveAmmo = 0;
     int& ammoField();
     bool takeDamage(int damage) override;
@@ -72,6 +73,7 @@ public:
 	int getBulletY() const override { return static_cast<int>(bulletY); }
 
 private:
+	int standingHeight = 86;
 	void updateAnimation(float dt);
 
 	const sf::Texture &idleTexture, &legsTexture, &runTexture, &fireTexture, &knifeTexture, &machineGunTexture, &bulletTexture;

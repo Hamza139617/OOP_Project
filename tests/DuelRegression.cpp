@@ -34,9 +34,18 @@ struct DuelIntegrationChecks
             SelfPlayState duel(manager, board, record, 19);
             for (int epoch = 1; epoch <= 2; ++epoch)
             {
+                std::array<int,2> wins{};
                 for (int tick = 0;
-                     duel.population.generation() == epoch && tick < 2 * neat::Population::Size * 43202; ++tick)
+                     duel.population.generation() == epoch && tick < 2 * neat::Population::Size * (30 * 60 * 60 + 2); ++tick)
+                {
+                    const int course=duel.course, previousWins=duel.victories;
                     duel.update(1.f / 60.f);
+                    if (duel.course!=course) {
+                        const int total=duel.population.generation()==epoch ? duel.victories : duel.history.back().victories;
+                        wins[course]+=total-previousWins;
+                    }
+                }
+                std::cout<<"Victories by mode: Survival "<<wins[0]<<", Campaign "<<wins[1]<<std::endl;
                 check(duel.population.generation() == epoch + 1 && duel.opponents.generation() == epoch + 1,
                       "full two-course generation rollover");
                 const auto &result = duel.history.back();
@@ -125,8 +134,8 @@ int main(int argc, char **argv)
                 neat::Network n(player.candidate());
                 neat::Outputs actions{};
                 bool used = false;
-                // Short real encounters make repeated selection and deterministic resume inexpensive to test.
-                for (int i = 0; i < 600 && !world.simulationEnded(); ++i)
+                // Include the opening grace period and several full patrols before evaluating combat.
+                for (int i = 0; i < 90 * 60 && !world.simulationEnded(); ++i)
                 {
                     if (i % 6 == 0)
                         actions = n.activate(world.observe());

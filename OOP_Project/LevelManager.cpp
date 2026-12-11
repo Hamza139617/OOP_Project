@@ -127,6 +127,21 @@ int Level::getBiomeAt(int col)const
 	return BIOME_AQUATIC;
 }
 
+int Level::reinforcementX(int planned, int player) const
+{
+    constexpr int clearance=320;
+    const int limit=std::max(0,width*BLOCK_SIZE-180);
+    if (!generator) planned=std::clamp(planned,0,limit);
+    if (std::abs(planned-player)>=clearance) return planned;
+    const int side=planned < player ? -1 : 1;
+    int candidate=player+side*clearance;
+    if (!generator) {
+        if (candidate<0 || candidate>limit) candidate=player-side*clearance;
+        candidate=std::clamp(candidate,0,limit);
+    }
+    return candidate;
+}
+
 void Level::setBlock(int col, int row, char val)
 {
 	if (row == height-1) return;
@@ -321,8 +336,7 @@ static float survivalGroundY(int col, int aerialEnd, int plainsEnd, int seaLvl)
 }
 
 LevelManager::LevelManager(): currentLvl(nullptr), currentLvlIdx(-1), gameMode(SURVIVAL),
-cameraX(0), cameraY(0), noise(nullptr), profile(nullptr), raining(false), rainTimer(60), rainDur(0), rainInterval(60),
-craterCount(0), scrollX(0), scrollY(0), screenX(0), screenY(0)
+cameraX(0), cameraY(0), noise(nullptr), profile(nullptr), raining(false), rainTimer(60), rainDur(0), scrollX(0), scrollY(0), screenX(0), screenY(0)
 {
 
 	for (int i = 0; i < MAX_LEVELS; i++)
@@ -341,9 +355,11 @@ LevelManager::~LevelManager()
 	delete profile;
 }
 
-void LevelManager::init(int mode, int seed)
+void LevelManager::init(int mode, int seed, unsigned weatherSeed)
 {
-	gameMode = mode; weather.seed(seed);rainTimer=float(30+weather()%91);
+	gameMode = mode;
+    weather.seed(weatherSeed ? weatherSeed : static_cast<unsigned>(seed));
+    rainTimer=float(30+weather()%91);
 	delete noise;
 	noise = new PerlinNoise(seed);
 	delete profile;
@@ -363,7 +379,7 @@ bool LevelManager::loadLvl(int indx)
     lvl.generator = gameMode == CAMPAIGN && !lvl.isBossLvl ? this : nullptr;
     lvl.edits.clear();
     lvl.cachedCols.fill(INT_MIN);
-    craterCount = 0;
+    craters.clear();
     for (int col=0; col<lvl.width; ++col) {
         const int biome=lvl.getBiomeAt(col);
         const float variation = (fractalHeight(float(col+indx*67)) - 34.f);
@@ -554,9 +570,18 @@ void LevelManager::render()
                 int biome=currentLvl->getBiomeAt(col);
                 sf::Color edge=biome==BIOME_AQUATIC?sf::Color(132,145,117):biome==BIOME_PLAINS?sf::Color(143,155,92):sf::Color(153,151,133);
                 strip(sx,sy,BLOCK_SIZE,2,edge);strip(sx,sy+2,BLOCK_SIZE,3,sf::Color(63,59,43,170));
+                if (biome==BIOME_PLAINS && grain<4 && currentLvl->getBlock(col,row-1)==BLOCK_AIR) {
+                    int stem=sx+int(grain)*3;
+                    strip(stem,sy-3,2,3,sf::Color(104,128,75));
+                    strip(stem+3,sy-2,2,2,sf::Color(161,166,95));
+                }
             }else if(block==BLOCK_WATER && currentLvl->getBlock(col,row-1)==BLOCK_AIR){
                 int wave=int(std::sin(col*.6f+sceneTime*2)*1.5f);
-                strip(sx,sy+wave,BLOCK_SIZE,2,sf::Color(151,213,223,178));
+                strip(sx,sy+wave,BLOCK_SIZE,2,sf::Color(167,226,231,210));
+                strip(sx+int(grain),sy+5,5,1,sf::Color(131,199,209,126));
+            }else if(block==BLOCK_SOLID && depth>1 && grain==0 && (row+col)%5==0) {
+                strip(sx+4,sy+7,7,1,sf::Color(195,171,133,98));
+                strip(sx+10,sy+6,3,1,sf::Color(210,190,143,85));
             }
 		}
 	}
@@ -617,7 +642,9 @@ void LevelManager::destroyBlocks(int col, int row, int radius)
     if (!currentLvl || radius <= 0) return;
     int left=col+radius+1, right=col-radius-1, top=currentLvl->height,bottom=-1;
     for (int y=row-radius;y<=row+radius;++y) for (int x=col-radius;x<=col+radius;++x) {
-        if ((x-col)*(x-col)+(y-row)*(y-row)>radius*radius || currentLvl->getBlock(x,y)!=BLOCK_SOLID) continue;
+        if ((x-col)*(x-col)+(y-row)*(y-row)>radius*radius) continue;
+        const char tile=currentLvl->getBlock(x,y);
+        if (tile!=BLOCK_SOLID && tile!=BLOCK_WATER) continue;
         currentLvl->setBlock(x,y,BLOCK_AIR);
         left=std::min(left,x); right=std::max(right,x); top=std::min(top,y); bottom=std::max(bottom,y);
     }
@@ -655,15 +682,14 @@ void LevelManager::stopRain()
 void LevelManager::handleRain(float t)
 {
     rainTimer += t;
-	for (int i = 0; i < craterCount; i++)
-		fillCrater(i, t);
+    for (auto& c : craters) fillCrater(c,t);
+    std::erase_if(craters, [](const Crater& c){ return c.filled; });
 }
 
 void LevelManager::recordCrater(int x, int y, int w, int d)
 {
     int right = x + w, bottom = y + d;
-    for (int i = 0; i < craterCount; ++i) {
-        auto& old = craters[i];
+    for (auto& old : craters) {
         if (old.filled || old.x > right || old.x + old.width < x ||
             old.y >= bottom || old.y + old.depth <= y) continue;
         right = std::max(right, old.x + old.width);
@@ -671,20 +697,22 @@ void LevelManager::recordCrater(int x, int y, int w, int d)
         x = std::min(x, old.x); y = std::min(y, old.y);
         old.filled = true;
     }
-    craterCount = int(std::remove_if(craters, craters + craterCount,
-        [](const Crater& c){return c.filled;}) - craters);
-    if (right - x <= 3 && bottom > y && craterCount < MAX_CRATERS)
-        craters[craterCount++] = {x,y,right-x,bottom-y,0.f,false};
+    std::erase_if(craters, [](const Crater& c){return c.filled;});
+    if (right - x <= 3 && bottom > y)
+        craters.push_back({x,y,right-x,bottom-y,0.f,false});
 }
 
-void LevelManager::fillCrater(int index, float dt)
+void LevelManager::fillCrater(Crater& c, float dt)
 {
-    auto& c = craters[index];
     if (c.filled) return;
     auto solid = [](char tile){return tile == BLOCK_SOLID || tile == BLOCK_INDESTRUCTIBLE;};
-    for (int col = c.x; col < c.x + c.width; ++col)
-        for (int row = 0; row < c.y; ++row)
-            if (solid(currentLvl->getBlock(col,row))) return;
+    bool exposed = false;
+    for (int col = c.x; col < c.x+c.width && !exposed; ++col) {
+        int row=0;
+        while(row<c.y && !solid(currentLvl->getBlock(col,row))) ++row;
+        exposed = row==c.y && !solid(currentLvl->getBlock(col,c.y));
+    }
+    if (!exposed) return;
     c.exposedTimer += dt;
     if (c.exposedTimer < 5.f) return;
     const int layers = std::min(c.depth, 1 + int((c.exposedTimer - 5.f) / .65f));

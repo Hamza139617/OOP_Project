@@ -21,6 +21,7 @@ protected:
 	void moveBody(float dt);
 	void animateWalk(float dt);
 	void setBodyFrame(const sf::Texture& texture, sf::IntRect frame);
+	float firePose = 0;
 	int targetX = 0;
 
 private:
@@ -73,3 +74,21 @@ class shieldedSoldier : public Shooter { public: shieldedSoldier(); };
 class bazookaSoldier : public Shooter { public: bazookaSoldier(); };
 class Grenadier : public bazookaSoldier { public: Grenadier() { type = 31; } };
 class Martian : public Shooter { public: Martian(); };
+
+class FactoryRobot : public DamagableEntity
+{
+    friend class MissionArchive;
+    bool flying() const { return type == 33; }
+    float animation = 0, firing = 0, hurt = 0;
+    int targetX = 0, targetY = 0, lastHP = 0;
+public:
+    explicit FactoryRobot(bool drone);
+    void trackAltitude(int targetTop) { targetY = targetTop; }
+    bool isEnemy() const override { return true; }
+    int& getHealth() override { return health; }
+    void moveTowardPlayer(int tx) override { targetX = tx; }
+    void attackAt(Entity& target, float dt) override;
+    void update(float dt) override;
+    void render(int camX, int camY) override;
+    static void drawFrame(int kind, int row, int frame, float cx, float bottom, bool right);
+};

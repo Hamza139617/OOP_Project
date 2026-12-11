@@ -23,7 +23,7 @@ int main()
         neat::Inputs senses{};
         int kills = 0, idle = 0;
         bool useDown = false;
-        for (int tick = 0; tick < 12 * 60 * 60 && !world.simulationEnded() && world.stage() == 0; ++tick)
+        for (int tick = 0; tick < 30 * 60 * 60 && !world.simulationEnded(); ++tick)
         {
             if (tick % 6 == 0)
             {
@@ -33,10 +33,11 @@ int main()
             bool use = actions[neat::UseVehicle] > .25f;
             world.drive(actions, use && !useDown);
             useDown = use;
+            const int stageBefore=world.stage(), scoreBefore=world.score;
             world.update(1.f / 60.f);
-            idle = world.enemyKills() != kills ? 0 : idle + 1;
+            idle = world.enemyKills()!=kills || world.stage()!=stageBefore || world.score>scoreBefore ? 0 : idle+1;
             kills = world.enemyKills();
-            if (idle >= 30 * 60 || tick % 1800 == 0)
+            if (idle >= 60 * 60 || tick % 1800 == 0)
             {
                 auto &actor = world.controlledActor();
                 std::cout << "mode " << mode << " tick " << tick << " kills " << kills << " "
@@ -48,12 +49,12 @@ int main()
                           << world.getPlayerSoldier()->grenades << " lives " << world.livesRemaining()
                           << std::endl;
             }
-            if (idle >= 30 * 60)
+            if (idle >= 60 * 60)
                 break;
         }
         std::cout << "mode " << mode << " level index " << world.stage() << " kills " << world.enemyKills()
                   << " quota " << world.campaignProgress() << std::endl;
-        passed &= world.stage() > 0 && world.enemyKills() > 0;
+        passed &= world.simulationEnded() && world.stage()==MAX_LEVELS && world.enemyKills()>0;
     }
     return passed ? 0 : 1;
 }

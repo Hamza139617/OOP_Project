@@ -42,7 +42,6 @@ const float CRATER_FILL_TIME = 5;
 const int LEVEL_W = 200;
 const int LEVEL_H = 48;
 const int MAX_LEVELS = 4;
-const int MAX_CRATERS = 64;
 const int PART_X = 64;
 const int CHUNK_W = 64;
 
