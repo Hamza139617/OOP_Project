@@ -12,21 +12,16 @@ Turkey::Turkey(int xC, int yC, bool fruit) {
 	width = 30;
 
 	collectibleTexture.loadFromFile(fruit ? "Sprites/4x upscaled/fruit.png" : "Sprites/4x upscaled/turkeyImage.png");
-	imageWidth = 104;
-	imageHeight = 132;
+	// Fruit and turkey use different source sizes. Keep the visible food aligned with its pickup box.
+	const auto size = collectibleTexture.getSize();
+	imageWidth = size.x ? float(size.x) : 1.f;
+	imageHeight = size.y ? float(size.y) : 1.f;
 
 	x = xC;
 	y = yC;
 
 
 	collectibleSprite.setTexture(collectibleTexture);
-	collectibleSprite.setTextureRect(IntRect(0, 0, (int)imageWidth, (int)imageHeight));
-
-	float scaleX = 58.0f / imageWidth;
-	float scaleY = 58.0f / imageHeight;
-
-	collectibleSprite.setScale(scaleX, scaleY);
-	collectibleSprite.setPosition((float)x, (float)y);
 
 }
 

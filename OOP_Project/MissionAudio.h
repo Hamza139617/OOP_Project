@@ -12,6 +12,15 @@ void lowPass(sf::Int16 *samples, size_t count, unsigned channels, unsigned sampl
 using VoiceFrame = std::array<float, 24>;
 std::vector<VoiceFrame> fingerprint(const std::vector<sf::Int16> &samples, unsigned rate);
 float similarity(const std::vector<VoiceFrame> &reference, const std::vector<VoiceFrame> &input);
+// Accepts the 16 kHz mono PCM blocks delivered by the Windows capture device.
+class VoiceInput {
+    std::vector<sf::Int16> phrase;
+    size_t quietSamples = 0;
+    float level = 0;
+public:
+    float inputLevel() const { return level; }
+    bool accept(const sf::Int16* samples, size_t count, const std::vector<VoiceFrame>& reference);
+};
 } // namespace missionAudio
 
 class MissionMusic : public sf::SoundStream
@@ -37,7 +46,7 @@ class MissionMusic : public sf::SoundStream
 enum class SoundCue {
     Pistol, MachineGun, Rocket, Flame, Laser, Blade, FlyerGun, EnemyGun, Impact, Explosion,
     EnemyHurt, EnemyDown, PlayerHurt, PlayerDown, Jump, Land, SoilStep, RockStep, WaterStep,
-    Rain, Engine, Count
+    Rain, Engine, GrenadeThrow, Pickup, Rescue, Count
 };
 constexpr size_t CueCount = static_cast<size_t>(SoundCue::Count);
 using SoundEvents = std::bitset<CueCount>;
@@ -62,11 +71,15 @@ class VoiceStart
 {
     struct Device;
     std::unique_ptr<Device> device;
+    bool loadedReference = false;
 
   public:
     VoiceStart();
     ~VoiceStart();
     bool listen(const std::string &reference);
     bool detected();
+    bool listening() const { return bool(device); }
+    bool referenceReady() const { return loadedReference; }
+    float inputLevel() const;
     void stop();
 };

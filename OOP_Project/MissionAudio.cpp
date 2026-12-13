@@ -151,9 +151,8 @@ struct VoiceStart::Device
     HWAVEIN mic = nullptr;
     std::array<std::array<short, 2048>, 4> blocks{};
     std::array<WAVEHDR, 4> headers{};
-    std::vector<sf::Int16> recording;
+    missionAudio::VoiceInput input;
     std::vector<missionAudio::VoiceFrame> reference;
-    int quiet = 0;
     unsigned next = 0;
     ~Device()
     {
@@ -175,6 +174,7 @@ void VoiceStart::stop()
 bool VoiceStart::listen(const std::string &path)
 {
     stop();
+    loadedReference = false;
     sf::SoundBuffer audio;
     if (!audio.loadFromFile(path) || !audio.getChannelCount())
         return false;
@@ -185,6 +185,7 @@ bool VoiceStart::listen(const std::string &path)
     d->reference = missionAudio::fingerprint(mono, audio.getSampleRate());
     if (d->reference.empty())
         return false;
+    loadedReference = true;
     WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, 16000, 32000, 2, 16, 0};
     if (waveInOpen(&d->mic, WAVE_MAPPER, &format, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR)
         return false;
@@ -202,6 +203,30 @@ bool VoiceStart::listen(const std::string &path)
     device = std::move(d);
     return true;
 }
+float VoiceStart::inputLevel() const
+{
+    return device ? device->input.inputLevel() : 0.f;
+}
+
+bool missionAudio::VoiceInput::accept(const sf::Int16* samples, size_t count, const std::vector<VoiceFrame>& reference)
+{
+    if (!count) return false;
+    double energy = 0;
+    for (size_t i = 0; i < count; ++i)
+        energy += double(samples[i]) * samples[i];
+    const float rms = float(std::sqrt(energy / count));
+    level = std::min(1.f, rms / 4000.f);
+    const bool voiced = rms > 212.f;
+    if (!voiced && phrase.empty()) return false;
+    phrase.insert(phrase.end(), samples, samples + count);
+    quietSamples = voiced ? 0 : quietSamples + count;
+    if (quietSamples < 4096 && phrase.size() < 64000) return false;
+    const float score = similarity(reference, fingerprint(phrase, 16000));
+    phrase.clear();
+    quietSamples = 0;
+    return score >= .40f;
+}
+
 bool VoiceStart::detected()
 {
     if (!device)
@@ -215,26 +240,15 @@ bool VoiceStart::detected()
         device->next = (i + 1) % 4;
         size_t count = h.dwBytesRecorded / sizeof(short);
         auto &samples = device->blocks[i];
-        double energy = 0;
-        for (size_t k = 0; k < count; ++k)
-            energy += double(samples[k]) * samples[k];
-        bool voiced = count && energy / count > 45000;
-        if (voiced || !device->recording.empty())
-            device->recording.insert(device->recording.end(), samples.begin(), samples.begin() + count);
-        device->quiet = voiced ? 0 : device->quiet + 1;
-        if (!device->recording.empty() && (device->quiet >= 2 || device->recording.size() >= 64000))
-        {
-            const float match = missionAudio::similarity(device->reference,
-                                                         missionAudio::fingerprint(device->recording, 16000));
-            device->recording.clear();
-            if (match >= .40f)
-            {
-                stop();
-                return true;
-            }
+        if (device->input.accept(samples.data(), count, device->reference)) {
+            stop();
+            return true;
         }
         h.dwBytesRecorded = 0;
-        waveInAddBuffer(device->mic, &h, sizeof h);
+        if (waveInAddBuffer(device->mic, &h, sizeof h) != MMSYSERR_NOERROR) {
+            stop();
+            return false;
+        }
     }
     return false;
 }
@@ -250,7 +264,8 @@ void MissionSounds::init()
         {105,32,.87f,.52f,4}, {380,120,.32f,.13f,4}, {290,42,.48f,.35f,3},
         {510,160,.27f,.19f,3}, {370,48,.28f,.56f,2}, {155,540,.08f,.16f,3},
         {160,50,.73f,.16f,5}, {175,65,.8f,.075f,5}, {620,170,.65f,.065f,6},
-        {460,95,.94f,.15f,4}, {42,42,.995f,1.f,0}, {75,75,.09f,1.f,0}
+        {460,95,.94f,.15f,4}, {42,42,.995f,1.f,0}, {75,75,.09f,1.f,0}, {840,180,.77f,.13f,5},
+        {560,1120,.02f,.15f,3}, {440,1320,.01f,.38f,2}
     };
     static_assert(std::size(tones) == CueCount);
     constexpr unsigned rate = 22050;
@@ -297,7 +312,8 @@ void MissionSounds::update(float dt, const SoundEvents& events, bool wet, bool r
 {
     ambient(0,SoundCue::Rain,rain && volume,wet);
     ambient(1,SoundCue::Engine,flying && volume,wet);
-    for(size_t i=0; i<size_t(SoundCue::Rain); ++i) {
+    for(size_t i=0; i<CueCount; ++i) {
+        if (i==size_t(SoundCue::Rain) || i==size_t(SoundCue::Engine)) continue;
         cooldown[i]=std::max(0.f,cooldown[i]-dt);
         if (!events[i] || cooldown[i]>0 || !volume) continue;
         const auto cue=SoundCue(i);

@@ -53,7 +53,7 @@ private:
 	GameStateManager* manager;
     Music music;
     VoiceStart voice;
-    bool voiceAvailable=false;
+    bool retryWasDown=false;
     float voiceNotice=-1, menuTime=0;
 
 	static const int MENU_COUNT = 5;
@@ -156,7 +156,7 @@ private:
     void summon(bool ghost);
     void updateAllies(float dt);
     void message(std::string text) { notice=std::move(text); noticeTime=2.5f; }
-    bool rewindWasDown=false, branchWasDown=false;
+    bool rewindWasDown=false, branchWasDown=false, grenadeRequested=false, fireRequested=false;
     float transitionTime=0;
     int clearedStage=0;
     bool finishedCard=false;

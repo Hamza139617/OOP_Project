@@ -36,6 +36,10 @@ bool Vehicle::tryEnter(PlayerSoldier& player)
 	if (player.getType()==1 && health==maxHealth) { health=120; maxHealth=120; }
 	independentAim = false;
 	occupier = &player;
+    if (hasAirTurret()) {
+        const auto direction = gunDirection();
+        aimFlyer(direction.x, direction.y);
+    }
 	enterWasDown = true;
 	player.setActive(false);
 	return true;
@@ -55,14 +59,17 @@ void Vehicle::exitVehicle()
 		occupier->setPos(exitX, exitY);
 
 	occupier->setVel(0, 0);
-	occupier->aim=std::clamp(occupier->aim,0.f,90.f);
+	// A rotating vehicle gun can point behind or below the pilot. Start on foot facing
+	// the vehicle's direction instead of clamping a rearward angle to straight up.
+	occupier->aim=0;
+	occupier->setFacing(facingRight);
 	occupier->finishVehicleExit();
 	if (maxHealth == 120) { health = std::max(1, health * 100 / 120); maxHealth = 100; }
 	occupier = nullptr;
 	setVel(0, 0);
 }
 
-void Vehicle::handlePilotInput(bool flying)
+void Vehicle::handlePilotInput(bool flying, float dt)
 {
 	const bool enter = sf::Keyboard::isKeyPressed(sf::Keyboard::E);
 	const bool shot = sf::Keyboard::isKeyPressed(sf::Keyboard::X);
@@ -70,18 +77,17 @@ void Vehicle::handlePilotInput(bool flying)
 		- int(sf::Keyboard::isKeyPressed(sf::Keyboard::Left));
 	const int vertical = (flying ? int(sf::Keyboard::isKeyPressed(sf::Keyboard::Down)):0)
 		- int(sf::Keyboard::isKeyPressed(sf::Keyboard::Up));
-	if(occupier) {
-        const float turn=1.5f*(int(sf::Keyboard::isKeyPressed(sf::Keyboard::W))-int(sf::Keyboard::isKeyPressed(sf::Keyboard::S)));
-        if(type==60)occupier->aim=std::fmod(occupier->aim+turn+360.f,360.f);else occupier->aim=std::clamp(occupier->aim+turn,-90.f,90.f);
+    const int turn = int(sf::Keyboard::isKeyPressed(sf::Keyboard::W)) - int(sf::Keyboard::isKeyPressed(sf::Keyboard::S));
+    const bool mouseFire = hasAirTurret() && sf::Mouse::isButtonPressed(sf::Mouse::Left);
+    if (!mouseFire) {
+        rotateAim(float(turn) * 90.f * dt);
+        if (hasAirTurret()) {
+            const int dx = int(sf::Keyboard::isKeyPressed(sf::Keyboard::L)) - int(sf::Keyboard::isKeyPressed(sf::Keyboard::J));
+            const int dy = int(sf::Keyboard::isKeyPressed(sf::Keyboard::K)) - int(sf::Keyboard::isKeyPressed(sf::Keyboard::I));
+            if (dx || dy) aimFlyer(float(dx), float(dy));
+        }
     }
-    if (type == 61) {
-        const int dx = int(sf::Keyboard::isKeyPressed(sf::Keyboard::L)) - int(sf::Keyboard::isKeyPressed(sf::Keyboard::J));
-        const int dy = int(sf::Keyboard::isKeyPressed(sf::Keyboard::K)) - int(sf::Keyboard::isKeyPressed(sf::Keyboard::I));
-        if (dx || dy) aimFlyer(float(dx), float(dy));
-        else if (sf::Keyboard::isKeyPressed(sf::Keyboard::W) || sf::Keyboard::isKeyPressed(sf::Keyboard::S))
-            independentAim = false;
-    }
-    applyPilotControls(movement, vertical, shot || (type == 61 && sf::Mouse::isButtonPressed(sf::Mouse::Left)), enter && !enterWasDown);
+    applyPilotControls(movement, vertical, shot || mouseFire, enter && !enterWasDown);
 	enterWasDown = enter;
 	shotWasDown = shot;
 }
@@ -97,16 +103,30 @@ void Vehicle::applyPilotControls(int movement, int vertical, bool shoot, bool ex
 	if (shoot) startShot();
 }
 
+void Vehicle::rotateAim(float degrees)
+{
+    if (!occupier || degrees == 0) return;
+    if (hasAirTurret()) {
+        const auto dir = gunDirection();
+        bearing = std::remainder(std::atan2(dir.y, dir.x) - degrees * float(PI / 180.), float(2 * PI));
+        independentAim = true;
+    } else if (type == 60) {
+        occupier->aim = std::fmod(occupier->aim + degrees + 360.f, 360.f);
+    } else {
+        occupier->aim = std::clamp(occupier->aim + degrees, -90.f, 90.f);
+    }
+}
+
 void Vehicle::aimFlyer(float dx, float dy)
 {
-    if (type != 61 || !occupier || (dx == 0 && dy == 0)) return;
+    if (!hasAirTurret() || !occupier || (dx == 0 && dy == 0)) return;
     bearing = std::atan2(dy, dx);
     independentAim = true;
 }
 
 sf::Vector2f Vehicle::gunDirection() const
 {
-    if (independentAim) return {std::cos(bearing), std::sin(bearing)};
+    if (hasAirTurret() && independentAim) return {std::cos(bearing), std::sin(bearing)};
     float angle = occupier ? occupier->aim * float(PI / 180.) : 0.f;
     return {(facingRight ? 1.f : -1.f) * std::cos(angle), -std::sin(angle)};
 }
@@ -120,15 +140,17 @@ void Vehicle::startShot()
 {
 	if (gunTimer > 0) return;
     if (occupier) {
-        emit(AttackKind::Bullet, occupier->aim, type == 61 ? 600.f : 1200.f, 3,0,2.f);
-        if (type == 61) {
+        const bool airTurret = hasAirTurret();
+        const float speed = airTurret ? 600.f : 1200.f;
+        emit(AttackKind::Bullet, occupier->aim, speed, 3, 0, 2.f);
+        auto& shot = outgoing.back();
+        if (airTurret) {
             const auto muzzle = gunMuzzle(), direction = gunDirection();
-            auto& shot = outgoing.back();
             shot.x = muzzle.x; shot.y = muzzle.y;
-            shot.vx = direction.x * 600.f; shot.vy = direction.y * 600.f;
+            shot.vx = direction.x * speed; shot.vy = direction.y * speed;
+        } else if (std::cos(occupier->aim * float(PI/180.)) < 0) {
+            shot.x = float(x + (facingRight ? 0 : width));
         }
-        if (type != 61 && std::cos(occupier->aim * float(PI/180.)) < 0)
-            outgoing.back().x = float(x + (facingRight ? 0 : width));
         gunTimer = (occupier->getType()==1 ? .10f : .125f);
         return;
     }
@@ -177,7 +199,7 @@ void Vehicle::render(int camX, int camY)
 	if (vehicleSprite.getGlobalBounds().intersects({0, 0, SCREEN_W, SCREEN_H}))
 		Renderer::window->draw(vehicleSprite);
 
-    if (type == 61 && occupier) {
+    if (hasAirTurret() && occupier) {
         const auto dir = gunDirection();
         const auto muzzle = gunMuzzle() - sf::Vector2f(float(camX), float(camY));
         const float angle = std::atan2(dir.y, dir.x) * float(180./PI);
@@ -241,20 +263,15 @@ void Vehicle::launchMissile()
 {
     if (!occupier || ordnanceTimer > 0) return;
     if (type == 60) {
-        int& stock = occupier->fireBombSelected ? occupier->fireBombs : occupier->grenades;
-        if (stock <= 0) return;
-        --stock;
-        ordnanceTimer = .8f;
-        emit(occupier->fireBombSelected ? AttackKind::FireBomb : AttackKind::Grenade,
-             45.f, 350.f, 5, 48, 3.f);
+        if (occupier->launchGrenadeFrom(*this)) ordnanceTimer = .8f;
         return;
     }
-    int slot = type == 61 ? 0 : missileMode;
+    int slot = missileSlot();
     if (missiles[slot] <= 0) return;
     --missiles[slot];
     ordnanceTimer=.5f;
-    emit(AttackKind::Rocket,slot == 1 ? 90.f : slot == 2 ? -24.f : type==61?occupier->aim:0.f,460,5,48,3);
-    if (type == 61) {
+    emit(AttackKind::Rocket,slot == 1 ? 90.f : slot == 2 ? -24.f : 0.f,460,5,48,3);
+    if (hasAirTurret()) {
         auto& shot = outgoing.back();
         const auto muzzle = gunMuzzle(), dir = gunDirection();
         shot.x = muzzle.x; shot.y = muzzle.y; shot.vx = 460.f * dir.x; shot.vy = 460.f * dir.y;
@@ -275,12 +292,16 @@ void Mariner::update(float dt)
     if (wet && getOccupier()) velocityX *= 1.35f;
     moveVehicle(dt,!wet || !getOccupier(),true);
 }
-void Amphibious::update(float dt)
+int Amphibious::currentForm() const
 {
     const bool wet = getCollisionLevel() && getCollisionLevel()->getBlock(int(std::floor((x+width*.5f)/BLOCK_SIZE)),(y+height/2)/BLOCK_SIZE)==BLOCK_WATER;
-    const int form = wet ? 2 : isOnGround() && velocityY>=0 ? 0 : 1;
+    return wet ? 2 : isOnGround() && velocityY >= 0 ? 0 : 1;
+}
+void Amphibious::update(float dt)
+{
+    const int form = currentForm();
     if (form != lastForm) {
-        if (wet) setAppearance("Sprites/4x upscaled/subMaring.png",{0,0,371,184});
+        if (form == 2) setAppearance("Sprites/4x upscaled/subMaring.png",{0,0,371,184});
         else if (form == 0) setAppearance("Sprites/metal_slug_forward.png",{0,0,58,55});
         else setAppearance("Sprites/slug_flyer_idle.png",{0,0,79,47});
         lastForm = form;

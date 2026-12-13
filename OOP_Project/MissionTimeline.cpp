@@ -174,7 +174,7 @@ void MissionArchive::transfer(PlayState &world, Stream &ar)
         ar(s.reserveAmmo, s.lives, s.grenades, s.fireBombs, s.fireBombSelected, s.saturation, s.invincible, s.immunity,
            s.power, s.form, s.transformTime, s.aim, s.cooldown, s.knifeCooldown, s.grenadeCooldown, s.knifeTime,
            s.runTime, s.runFrame, s.fireTime, s.heavyGun, s.enterRequested, s.triggerHeld, s.jumpWasDown,
-           s.enterWasDown, s.shotWasDown, s.knifeWasDown, s.wantsSupplies, s.keepWeapon, s.currentWeapon);
+           s.enterWasDown, s.flameCharged, s.knifeWasDown, s.wantsSupplies, s.keepWeapon, s.currentWeapon);
         int count = s.weaponCount;
         ar(count);
         if (ar.reading && (count < 0 || count > int(s.weapons.size())))
@@ -317,6 +317,30 @@ void MissionArchive::transfer(PlayState &world, Stream &ar)
         }
         if (present)
             entityState(*reserve);
+    }
+    // Older branch snapshots end after the roster. Their shields start a fresh guard cycle.
+    const bool legacyGuards = ar.reading && ar.pos == ar.buffer.size();
+    for (auto* actor : em.entities) {
+        if (auto* guard = dynamic_cast<shieldedSoldier*>(actor)) {
+            if (legacyGuards) {
+                guard->guardTime = 0;
+                guard->exposedFacingRight = false;
+            } else {
+                ar(guard->guardTime, guard->exposedFacingRight);
+            }
+        }
+    }
+    // Keep the two-field shield records above readable from existing branch files.
+    const bool hasDurations = !ar.reading || ar.pos < ar.buffer.size();
+    for (auto* actor : em.entities) {
+        if (auto* guard = dynamic_cast<shieldedSoldier*>(actor)) {
+            if (hasDurations) ar(guard->guardDuration, guard->reloadDuration);
+            else {
+                guard->guardDuration = legacyGuards ? 0.f : 3.2f;
+                guard->reloadDuration = 1.4f;
+            }
+            if (ar.reading) guard->showShieldPose();
+        }
     }
     if (ar.reading)
     {

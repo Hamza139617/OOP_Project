@@ -14,6 +14,7 @@ class Level;
 class Firearm;
 
 class PlayerSoldier;
+class Vehicle;
 
 struct EntityRect
 {
@@ -25,7 +26,8 @@ struct EntityRect
 };
 
 
-enum class AttackKind { Bullet, Rocket, Flame, Beam, Grenade, FireBomb, FirePool, Knife, BeamTrail, Burst };
+enum class AttackKind { Bullet, Rocket, Flame, Beam, Grenade, FireBomb, FirePool, Knife, BeamTrail, Burst,
+                        FlameStream, FlameTrail };
 struct Attack {
     AttackKind kind;
     float x, y, vx, vy, damage, radius, life;
@@ -175,6 +177,9 @@ public:
 
 
 struct BattleStats { float damageDealt=0, damageTaken=0; int playerShots=0, enemyShots=0; };
+struct PickupReport {
+    int food=0, rescued=0, crates=0, grenades=0, fireBombs=0;
+};
 
 struct ImpactFlash {
     float x, y, age, direction;
@@ -194,11 +199,12 @@ class EntityManager
         std::vector<Attack> shots;
         std::vector<ImpactFlash> flashes;
         void flash(float x, float y, int kind, bool right = true, float direction = 0);
+        void collectPickups(PlayerSoldier& player, Vehicle* occupied, std::vector<Entity*>& drops);
         std::minstd_rand random{42};
         std::array<int, 128> kills{};
         std::optional<neat::Network> enemyNet;
         LevelManager* terrain = nullptr;
-        void resolveAttacks(float dt, Entity& target, PlayerSoldier& soldier, std::vector<Entity*>& drops);
+        void resolveAttacks(float dt, const Level& level, Entity& target, PlayerSoldier& soldier, std::vector<Entity*>& drops);
         bool hitEnemy(Entity& enemy, const Attack& hit, std::vector<Entity*>& drops);
 
 public:
@@ -206,6 +212,7 @@ public:
     bool reserveReturned = false;
     void delayReserve(float seconds) { reserveArrival = std::max(reserveArrival,seconds); }
     BattleStats battle;
+    PickupReport pickups;
     SoundEvents soundEvents;
     void cue(SoundCue c) { soundEvents.set(size_t(c)); }
     void useOpponent(const neat::Genome& g){enemyNet.emplace(g);}

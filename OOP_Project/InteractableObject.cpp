@@ -37,6 +37,30 @@ Pow::Pow()
 	runTexture.loadFromFile("Sprites/4x upscaled/freePrisoner.png");
 }
 
+void Pow::release()
+{
+	freed = true;
+	animationTime = 0;
+	frameIndex = 0;
+	facingRight = false; // The running sheet faces left.
+}
+
+void Pow::render(int camX, int camY)
+{
+	// Reconstruct the pose from the saved state, including when rewinding a rescue.
+	objectSprite.setTexture(freed ? runTexture : objectTexture);
+	objectSprite.setTextureRect(freed ? PrisonerRunFrames[frameIndex] : sf::IntRect(0,0,119,110));
+	InteractableObject::render(camX,camY);
+	if (freed && animationTime < 1.4f) {
+		sf::Text thanks("THANKS!",Renderer::font,11);
+		thanks.setPosition(float(x-camX-20),float(y-camY-20));
+		thanks.setFillColor({255,221,128});
+		thanks.setOutlineThickness(2);
+		thanks.setOutlineColor({17,25,31});
+		Renderer::window->draw(thanks);
+	}
+}
+
 void Pow::update(float dt)
 {
 	applyGravity(dt);
@@ -45,24 +69,15 @@ void Pow::update(float dt)
 	moveWithTerrain(dt, freed);
 
 	if (!freed) return;
-	if (x >= 2000)
+	// Use elapsed escape time so prisoners also run away on long or signed maps.
+	animationTime += dt;
+	if (animationTime >= 2.f)
 	{
 		setActive(false);
 		return;
 	}
 	if (velocityX != 0 && isOnGround())
-	{
-		constexpr float frameDuration = 0.09f;
-		animationTime += dt;
-		if (animationTime >= frameDuration)
-		{
-			animationTime -= frameDuration;
-			frameIndex = (frameIndex + 1) % PrisonerRunFrames.size();
-		}
-	}
-	objectSprite.setTexture(runTexture);
-	objectSprite.setTextureRect(PrisonerRunFrames[frameIndex]);
-	facingRight = false; // The running sheet faces left.
+		frameIndex = std::size_t(animationTime / .09f) % PrisonerRunFrames.size();
 }
 
 Supply::Supply(int spawnX, int spawnY) : Supply(spawnX, spawnY, std::rand() % 500) {}

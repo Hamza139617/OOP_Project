@@ -78,17 +78,18 @@ neat::Inputs PlayState::observe() const
     };
     inputs[neat::TerrainLeft] = terrain(-body.width / 2 - BLOCK_SIZE);
     inputs[neat::TerrainRight] = terrain(body.width / 2 + BLOCK_SIZE);
-    inputs[neat::Mounted] = actor.isVehicle() ? (actor.getType() == 61 ? 1.f : 0.5f) : 0.f;
+    auto* mount = dynamic_cast<Vehicle*>(&actor);
+    const bool airTurret = mount && mount->hasAirTurret();
+    inputs[neat::Mounted] = mount ? (airTurret ? 1.f : 0.5f) : 0.f;
 
     inputs[neat::Ammo]=playableCharacter->getAmmo()<0 ? 1.f:normalized(float(playableCharacter->getAmmo()),100);
     inputs[neat::Grenades]=normalized(float(playableCharacter->grenades),20);
     inputs[neat::Lives]=normalized(float(livesRemaining()),8);
     inputs[neat::Injury]=normalized(float(playableCharacter->getDamageState()),2);
     inputs[neat::Underwater]=level.getBlock(int(std::floor(float(x)/BLOCK_SIZE)),y/BLOCK_SIZE)==BLOCK_WATER;
-    auto* mount = dynamic_cast<Vehicle*>(&actor);
     const bool hasGrenade = playableCharacter->grenades>0 || playableCharacter->fireBombs>0;
     const bool hasExplosives = mount && mount->getType()!=60 ?
-        mount->missiles[mount->getType()==61 ? 0 : mount->missileMode]>0 :
+        mount->missiles[mount->missileSlot()]>0 :
         hasGrenade || (!mount && (playableCharacter->weaponKind()==2 || playableCharacter->weaponKind()==3));
     Entity* target = nullptr;
     Entity* refill = nullptr;
@@ -108,7 +109,7 @@ neat::Inputs PlayState::observe() const
         const float itemDistance = std::hypot(float(e->getX()+e->getW()/2-x),float(e->getY()+e->getH()/2-y));
         if ((supply || vehicle) && itemDistance < refillDistance) { refill=e; refillDistance=itemDistance; }
         if (!mount && vehicle && body.overlaps(e->getBounds())) inputs[neat::VehicleNearby] = 1.f;
-        if((e->getType()==299 || e->getType()==300) && body.overlaps(e->getBounds()))inputs[neat::SupplyNearby]=1;
+        if(supply && body.overlaps(e->getBounds()))inputs[neat::SupplyNearby]=1;
         if (!e->isEnemy() || e->retreating) continue;
         if (e->getType()==30 && !hasExplosives) { needsExplosive=true; continue; }
         auto sense = [&](int targetX, int targetY, float& nearest, neat::Sensor present,
@@ -134,7 +135,7 @@ neat::Inputs PlayState::observe() const
         (spawner.wavesRemaining() || std::any_of(entityManager->actors().begin(),entityManager->actors().end(),
             [](const Entity* e){return e->isEnemy() && e->activeNow();}));
     inputs[neat::ObjectiveX] = level.generator ? 0.f : patrol ? float(searchDirection) : 1.f;
-    if (patrol && !target) {
+    if ((patrol || level.generator) && !target) {
         const int direction=spawner.patrolDirection(x,levelManager->getCamX());
         if (direction) inputs[neat::ObjectiveX]=float(direction);
     }
@@ -143,8 +144,8 @@ neat::Inputs PlayState::observe() const
         const float dx = enemy.x + enemy.width*.5f - x;
         const float sign = dx>=0 ? 1.f : -1.f;
         const float distance = std::abs(dx);
-        const float muzzleX = actor.getType()==61 ? float(x) : x + sign*body.width*.5f;
-        const float muzzleY = actor.getType()==61 ? float(y) : body.y + body.height*.4f;
+        const float muzzleX = airTurret ? float(x) : x + sign*body.width*.5f;
+        const float muzzleY = airTurret ? float(y) : body.y + body.height*.4f;
         const float forward = std::max(1.f, sign*(enemy.x+enemy.width*.5f-muzzleX));
         const float vertical = muzzleY - (enemy.y+enemy.height*.5f);
         const float angle = std::atan2(vertical,forward)*float(180./PI);
@@ -154,7 +155,7 @@ neat::Inputs PlayState::observe() const
         inputs[neat::OpponentVX]=std::clamp(target->getSpeedX()/400.f,-1.f,1.f);
         inputs[neat::OpponentVY]=std::clamp(target->getSpeedY()/600.f,-1.f,1.f);
         inputs[neat::AirborneTarget]=std::clamp(-vertical/160.f,-1.f,1.f);
-        const bool armored=target->getType()==30 || target->getType()==26;
+        const bool armored=target->getType()==30 || (target->getType()==26 && target->isFacingRight()==(dx<0));
         const float range = armored ? (actor.isVehicle() ? 245.f : 165.f) : 210.f;
         inputs[neat::ObjectiveX] = sign*std::clamp((distance - range)/120.f, -1.f, 1.f);
         bool belowFootArc=!actor.isVehicle() && vertical < -enemy.height*.42f;
@@ -200,7 +201,7 @@ neat::Inputs PlayState::observe() const
     }
     // A blast may leave a ledge taller than the walking step, including between encounters.
     const float travel = inputs[neat::ObjectiveX];
-    const float clearance = actor.getType()==61 ? .20f : -.18f;
+    const float clearance = airTurret ? .20f : -.18f;
     if ((travel > .05f && inputs[neat::TerrainRight]<clearance) ||
         (travel < -.05f && inputs[neat::TerrainLeft]<clearance))
         inputs[neat::Obstructed]=1.f;
@@ -227,7 +228,7 @@ void PlayState::drive(const neat::Outputs& actions, bool interact)
         playableCharacter->fireBombSelected=true;
     playableCharacter->extraControls(!mounted && actions[neat::Throw]>.22f,pressed(neat::Special),!mounted && pressed(neat::Cycle),actions[neat::Collect]>.1f,false);
     if (auto* vehicle = dynamic_cast<Vehicle*>(&controlledActor())) {
-        if (vehicle->getType()==61) {
+        if (vehicle->hasAirTurret()) {
             const float angle=playableCharacter->aim*float(PI/180.);
             vehicle->aimFlyer((controlledActor().isFacingRight()?1.f:-1.f)*std::cos(angle), -std::sin(angle));
         }

@@ -20,17 +20,20 @@ public:
 	PlayerSoldier* getOccupier() const { return occupier; }
 	bool tryEnter(PlayerSoldier& player);
 	void exitVehicle();
-	void aimFlyer(float dx, float dy);
+    virtual bool hasAirTurret() const { return type == 61; }
+    int missileSlot() const { return hasAirTurret() ? 0 : missileMode; }
+    void aimFlyer(float dx, float dy);
+    void rotateAim(float degrees);
     sf::Vector2f gunDirection() const;
     sf::Vector2f gunMuzzle() const;
     void applyPilotControls(int movement, int vertical, bool shoot, bool exit);
-	virtual void handleInput() {}
+	virtual void handleInput(float dt = 1.f / 60.f) {}
 
 protected:
 	Vehicle(int kind, sf::Vector2i size, const char* body, const char* bullet,
 		std::initializer_list<sf::IntRect> frames);
 
-	void handlePilotInput(bool flying);
+	void handlePilotInput(bool flying, float dt);
 	void moveVehicle(float dt, bool gravity, bool step);
 	void startShot();
 	bool independentAim = false;
@@ -62,7 +65,7 @@ class GroundVehicle : public Vehicle
 {
 public:
 	bool isGrounded() const { return isOnGround(); }
-	void handleInput() override { handlePilotInput(false); }
+	void handleInput(float dt = 1.f / 60.f) override { handlePilotInput(false, dt); }
 	void update(float dt) override { moveVehicle(dt, true, true); }
 
 protected:
@@ -72,7 +75,7 @@ protected:
 class AerialVehicle : public Vehicle
 {
 public:
-	void handleInput() override { handlePilotInput(true); }
+	void handleInput(float dt = 1.f / 60.f) override { handlePilotInput(true, dt); }
 	void update(float dt) override { moveVehicle(dt, getOccupier() == nullptr, false); }
 
 protected:
@@ -104,7 +107,13 @@ class Bradley : public EnemyVehicle { public: Bradley(); };
 class Iron : public EnemyVehicle { public: Iron(); bool isBoss() const override { return true; } };
 class Mariner : public AerialVehicle { public: Mariner(); void update(float dt) override; };
 class Amphibious : public Mariner {
-    friend class MissionArchive; int lastForm = -1; public: Amphibious() { type = 63; } void update(float dt) override; };
+    int lastForm = -1;
+    int currentForm() const;
+public:
+    Amphibious() { type = 63; }
+    bool hasAirTurret() const override { return currentForm() == 1; }
+    void update(float dt) override;
+};
 class FlyingTara : public EnemyVehicle { public: FlyingTara(); };
 class EnemySub : public EnemyVehicle { public: EnemySub(); };
 class Hairbuster : public FlyingTara { public: Hairbuster(){type=81; setHealth(30); setSize(175,85);} bool isBoss() const override{return true;} };

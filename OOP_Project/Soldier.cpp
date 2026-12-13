@@ -101,7 +101,9 @@ void PlayerSoldier::addWeapon(Firearm* weapon)
 
 void PlayerSoldier::nextWeapon()
 {
-	currentWeapon = currentWeapon + 1 < weaponCount ? currentWeapon + 1 : -1;
+    do {
+        currentWeapon = currentWeapon + 1 < weaponCount ? currentWeapon + 1 : -1;
+    } while (currentWeapon >= 0 && getAmmo() <= 0);
     heavyGun = weaponKind() == 1;
 }
 
@@ -117,6 +119,7 @@ void PlayerSoldier::finishVehicleExit()
 {
 	enterWasDown = true;
 	enterRequested = false;
+	triggerHeld = false;
 	setActive(true);
 }
 
@@ -132,11 +135,16 @@ void PlayerSoldier::setCrouched(bool down)
 
 void PlayerSoldier::handleInput()
 {
+    handleInput(sf::Keyboard::isKeyPressed(sf::Keyboard::X));
+}
+
+void PlayerSoldier::handleInput(bool shoot)
+{
     setCrouched(sf::Keyboard::isKeyPressed(sf::Keyboard::Down));
 	const bool right = sf::Keyboard::isKeyPressed(sf::Keyboard::Right);
 	const bool left = sf::Keyboard::isKeyPressed(sf::Keyboard::Left);
 	applyControls(int(right) - int(left), pressed(sf::Keyboard::Up, jumpWasDown),
-		sf::Keyboard::isKeyPressed(sf::Keyboard::X), pressed(sf::Keyboard::K, knifeWasDown),
+		shoot, pressed(sf::Keyboard::K, knifeWasDown),
 		pressed(sf::Keyboard::E, enterWasDown));
     aimStep(1.5f * (int(sf::Keyboard::isKeyPressed(sf::Keyboard::W)) - int(sf::Keyboard::isKeyPressed(sf::Keyboard::S))));
 }
@@ -167,16 +175,24 @@ void PlayerSoldier::aimStep(float delta) { aim = std::clamp(aim + delta, 0.f, 90
 
 void PlayerSoldier::throwGrenade()
 {
-    int& stock=type!=2 && fireBombSelected ? fireBombs:grenades;
-    if (stock <= 0 || form == 30 || grenadeCooldown > 0) return;
+    if (form == 30 || grenadeCooldown > 0 || !launchGrenadeFrom(*this)) return;
+    knifeTime = -1;
+    grenadeCooldown = .45f;
+}
+
+bool PlayerSoldier::launchGrenadeFrom(Entity& source)
+{
+    int& stock = type != 2 && fireBombSelected ? fireBombs : grenades;
+    if (stock <= 0) return false;
     --stock;
-    grenadeCooldown = 0.45f;
-    const auto kind = type == 2 || fireBombSelected ? AttackKind::FireBomb : AttackKind::Grenade;
-    emit(kind, 45.f, 350.f, 5, type == 2 ? 72.f : 48.f, 3.f);
+    const auto kind = usesFireBomb() ? AttackKind::FireBomb : AttackKind::Grenade;
+    const float radius = (type == 2 ? 4.5f : 3.f) * BLOCK_SIZE;
+    source.emit(kind, 45.f, 350.f, 5, radius, 3.f);
     if (type == 2 && power > 0) {
-        // Equal elevation range is v^2/g at 45 degrees.
-        emit(kind, 45.f, std::sqrt(350.f * 350.f + 2 * BLOCK_SIZE * GRAVITY), 5, 72.f, 3.f);
+        const float longerThrow = std::sqrt(350.f * 350.f + 2 * BLOCK_SIZE * GRAVITY);
+        source.emit(kind, 45.f, longerThrow, 5, radius, 3.f);
     }
+    return true;
 }
 
 void PlayerSoldier::supply(int amount, bool replace, Firearm* gun, bool asFireBomb)
@@ -188,7 +204,13 @@ void PlayerSoldier::supply(int amount, bool replace, Firearm* gun, bool asFireBo
         weapons[--weaponCount]=nullptr;currentWeapon=-1;
     }
     if (replace || !gun) { addWeapon(gun); return; }
-    if (currentWeapon >= 0) weapons[currentWeapon]->ammoField() += gun->getAmmo() * (type == 3 ? 3 : 2) / 2;
+    if (currentWeapon < 0) {
+        // The pistol has infinite ammo. Keep it selected and store the crate weapon for C.
+        addWeapon(gun);
+        equipKind(0);
+        return;
+    }
+    weapons[currentWeapon]->ammoField() += gun->getAmmo() * (type == 3 ? 3 : 2) / 2;
     delete gun;
 }
 
@@ -212,29 +234,53 @@ void PlayerSoldier::applyControls(int movement, bool jump, bool shoot, bool mele
         emit(AttackKind::Knife, 0, 0, type == 3 ? 1.5f : 2.f, 0, .02f);
         outgoing.back().piercing = type == 0;
     }
-    const bool triggerEdge=shoot && !triggerHeld; triggerHeld=shoot;
-    if (!shoot || form == 30 || cooldown > 0) return;
-    if(weaponKind()==2 && !triggerEdge)return;
-    if (currentWeapon >= 0 && getAmmo() <= 0) { currentWeapon = -1; heavyGun = false; }
-    const int gun = weaponKind();
-    const float rates[] = {4, 8, .5f, 4, 1};
-    const float mod = type == 0 ? 1.25f : type == 2 ? .8f : type == 3 ? 1.1f : 1.f;
-    cooldown = 1.f / (rates[gun] * mod * (type == 3 && power > 0 ? 2.f : 1.f));
-    if (currentWeapon >= 0) --weapons[currentWeapon]->ammoField();
+    // A rocket consumes a trigger press only when it actually launches. A press made
+    // during reload or while using a different gun must not lock the next shot.
+    if (!shoot || weaponKind()!=2 || form==30) triggerHeld=false;
+    if (!shoot || form == 30) return;
+    const bool continuing = cooldown > 0;
+    if (continuing && !(flameCharged && weaponKind() == 3)) return;
+    if (!continuing) {
+        if (currentWeapon >= 0 && getAmmo() <= 0) { currentWeapon = -1; heavyGun = false; }
+        if (weaponKind()==2 && triggerHeld) return;
+        triggerHeld = weaponKind()==2;
+        const float rates[] = {4, 8, .5f, 4, 1};
+        const float mod = type == 0 ? 1.25f : type == 2 ? .8f : type == 3 ? 1.1f : 1.f;
+        cooldown = 1.f / (rates[weaponKind()] * mod * (type == 3 && power > 0 ? 2.f : 1.f));
+        if (currentWeapon >= 0) --weapons[currentWeapon]->ammoField();
+        flameCharged = weaponKind() == 3;
+    }
     fireTime = FireDuration;
-    const AttackKind kinds[] = {AttackKind::Bullet, AttackKind::Bullet, AttackKind::Rocket, AttackKind::Flame, AttackKind::Beam};
-    auto fire = [&] { emit(kinds[gun], aim, gun == 3 ? 480.f : gun == 2 ? 560.f : 1200.f,
-        gun == 3 ? .5f : gun == 2 ? 5.f : 3.f, gun == 2 ? 48.f : 0.f, gun == 3 ? 80.f/480.f : 1.2f); };
+    auto fire = [&] {
+        if (flameCharged) {
+            // One ammo charge supplies a continuous stream while the trigger is held.
+            emit(AttackKind::FlameStream, aim, float(FlameShot::LENGTH * BLOCK_SIZE),
+                 float(FlameShot::DAMAGE_RATE), 0, 0);
+            outgoing.back().pulse = continuing ? cooldown : 0.f;
+        } else if (weaponKind() == 2) {
+            emit(AttackKind::Rocket, aim, 560.f, 5, 48.f, 1.2f);
+        } else {
+            emit(weaponKind() == 4 ? AttackKind::Beam : AttackKind::Bullet, aim, 1200.f, 3, 0, 1.2f);
+        }
+    };
     fire();
     if (type == 0 && power > 0) { facingRight = !facingRight; fire(); facingRight = !facingRight; }
+}
+
+void PlayerSoldier::advanceCombatTimers(float dt)
+{
+    cooldown = std::max(0.f, cooldown-dt);
+    grenadeCooldown = std::max(0.f, grenadeCooldown-dt);
+    knifeCooldown = std::max(0.f, knifeCooldown-dt);
+    transformTime = std::max(0.f, transformTime-dt);
+    if (transformTime == 0) form = 0;
 }
 
 void PlayerSoldier::update(float dt)
 {
 	updateDamageState(dt);
-    cooldown -= dt; grenadeCooldown -= dt; knifeCooldown -= dt;
+    advanceCombatTimers(dt);
     power = std::max(0.f, power - dt);
-    if ((transformTime -= dt) <= 0) form = 0;
 	immunity = std::max(0.f, immunity - dt);
 	applyGravity(dt);
 	velocityY = std::min(velocityY, MAX_FALL);
@@ -290,6 +336,13 @@ void PlayerSoldier::updateAnimation(float dt)
 		}
 		knifeTime = -1;
 	}
+
+    if (grenadeCooldown > 0 && form != 30) {
+        const int frame = std::clamp(int((.45f - grenadeCooldown) * 6.f / .45f), 0, 5);
+        setPose(bodySprite, gameTexture("Sprites/grenade-throw.png"), {frame * 40, type * 34, 40, 34},
+                torsoHeight, facingRight, .5f, 0.f);
+        return;
+    }
 
 	if (fireTime > 0)
 		setPose(bodySprite, fireTexture, fullFrame(fireTexture), torsoHeight, facingRight, 0.29f, 0.f);

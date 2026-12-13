@@ -17,6 +17,8 @@ class Pow : public InteractableObject
     friend class MissionArchive;
 public:
 	Pow();
+	void release();
+	void render(int camX, int camY) override;
 	bool& getIsFree() override { return freed; }
 	void update(float dt) override;
 

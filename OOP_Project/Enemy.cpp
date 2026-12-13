@@ -74,10 +74,10 @@ void Enemy::render(int camX, int camY)
         Renderer::window->draw(silk);Renderer::window->draw(cords);
     }
     if (dormant>0 && type==30) {
-        auto rubble=bodySprite;
-        const float rise=std::clamp((.35f-dormant)/.35f,0.f,1.f);
-        rubble.scale(1.3f-.3f*rise,.22f+.78f*rise);
-        rubble.setColor({175,157,121}); Renderer::window->draw(rubble);
+        const float fall = std::clamp((3.f - dormant) / .45f, 0.f, 1.f);
+        const float rise = std::clamp(dormant / .55f, 0.f, 1.f);
+        Mummy::drawRemains(bodySprite.getPosition().x, bodySprite.getPosition().y,
+                           facingRight, false, std::min(fall, rise));
     } else Renderer::window->draw(bodySprite);
     if(type==29 && !phaseTwo){
         sf::CircleShape pod(21,18);pod.setScale(1.5f,.34f);pod.setPosition(x-camX-14.f,y+height*.62f-camY);
@@ -120,7 +120,7 @@ void Enemy::attackAt(Entity& target, float dt)
              std::sqrt(GRAVITY * dx),5,48,4);
         if(type==27)outgoing.back().pulse=GRAVITY;
     } else emit(AttackKind::Bullet,aim,450.f,3);
-    firePose = .16f;
+    firePose = type == 31 ? .32f : .16f;
     attackWait = grudge ? 0.85f : 1.8f;
 }
 
@@ -163,6 +163,17 @@ Mummy::Mummy()
 {
 }
 
+void Mummy::drawRemains(float centerX, float feet, bool right, bool destroyed, float progress)
+{
+    const int count = destroyed ? 12 : 11;
+    const int frame = std::min(count - 1, int(std::clamp(progress, 0.f, 1.f) * count));
+    sf::Sprite remains(gameTexture("Sprites/mummy-collapse.png"), {frame * 100, destroyed ? 80 : 0, 100, 80});
+    remains.setOrigin(50, 80);
+    remains.setPosition(centerX, feet);
+    remains.setScale(right ? -1.8f : 1.8f, 1.8f);
+    Renderer::window->draw(remains);
+}
+
 Zombie::Zombie()
 	: Undead(28, 5, 90.f, 0.08f, "Sprites/4x upscaled/zombieWalking.png",
 		{{12, 127}, {148, 263}, {280, 399}, {416, 535}, {552, 671}, {684, 807},
@@ -187,12 +198,56 @@ shieldedSoldier::shieldedSoldier()
 {
 }
 
+bool shieldedSoldier::reloadShield(const Entity& target, float dt, std::minstd_rand& random)
+{
+    if (parachute && !isOnGround()) return false;
+    const float previous = guardTime;
+    guardTime += dt;
+    if (guardDuration == 0 || guardTime >= guardDuration + reloadDuration) {
+        guardTime = 0;
+        guardDuration = std::uniform_real_distribution<float>(1.65f, 3.f)(random);
+        reloadDuration = std::uniform_real_distribution<float>(1.55f, 1.95f)(random);
+    }
+    if (guardTime < guardDuration) return false;
+    if (previous < guardDuration) {
+        const auto player = target.getBounds();
+        exposedFacingRight = x + width / 2 > player.x + player.width / 2;
+    }
+    facingRight = exposedFacingRight;
+    velocityX = 0;
+    firePose = 0;
+    return true;
+}
+
+void shieldedSoldier::showShieldPose()
+{
+    if (!guardDuration || guardTime < guardDuration) return;
+    const float edge = std::min(guardTime - guardDuration, guardDuration + reloadDuration - guardTime);
+    const int frame = std::clamp(int(edge / .08f), 0, 2);
+    setBodyFrame(gameTexture("Sprites/shield-lower.png"), {48 * frame, 0, 48, 42});
+}
+
+void shieldedSoldier::update(float dt)
+{
+    Shooter::update(dt);
+    showShieldPose();
+}
+
 bazookaSoldier::bazookaSoldier()
 	: Shooter(27, 2, "Sprites/4x upscaled/bazookaSoldier.png",
 		{{15, 178}, {191, 354}, {367, 526}, {539, 702}, {715, 874}, {887, 1050},
 			{1063, 1226}, {1239, 1390}, {1403, 1550}, {1563, 1706}, {1719, 1866}},
 		"Sprites/4x upscaled/bazookaFire.png", "Sprites/4x upscaled/specialBullet.png")
 {
+}
+
+void Grenadier::update(float dt)
+{
+    Shooter::update(dt);
+    if (firePose > 0) {
+        const int frame = std::clamp(int((.32f - firePose) / .08f), 0, 3);
+        setBodyFrame(gameTexture("Sprites/grenadier-throw.png"), {frame*48, 0, 48, 48});
+    }
 }
 
 Martian::Martian()

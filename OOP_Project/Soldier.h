@@ -25,10 +25,12 @@ protected:
 public:
 	~PlayerSoldier() override;
 	void handleInput() override;
+	void handleInput(bool shoot);
 	void update(float dt) override;
 	void render(int camX, int camY) override;
 
 	void finishVehicleExit();
+    void advanceCombatTimers(float dt);
 	void applyControls(int movement, bool jump, bool shoot, bool melee, bool enter);
 	void addWeapon(Firearm* newWeapon) override;
 	void nextWeapon();
@@ -47,6 +49,9 @@ public:
     bool triggerHeld=false;
     void usePower();
     void throwGrenade();
+    bool launchGrenadeFrom(Entity& source);
+    bool usesFireBomb() const { return type == 2 || fireBombSelected; }
+    int selectedGrenades() const { return type != 2 && fireBombSelected ? fireBombs : grenades; }
     void supply(int amount, bool replace, Firearm* weapon, bool fireBomb=false);
     void transform(int enemyKind);
     void aimStep(float delta);
@@ -87,7 +92,7 @@ private:
 	bool enterRequested = false;
 	bool jumpWasDown = false;
 	bool enterWasDown = false;
-	bool shotWasDown = false;
+	bool flameCharged = false;
 	bool knifeWasDown = false;
 	bool bulletShow = false;
 	bool bulletDirection = true;

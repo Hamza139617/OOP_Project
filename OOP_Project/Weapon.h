@@ -512,9 +512,11 @@ public:
 
 class FlameShot :public Firearm
 {
+public:
 	static const int LENGTH;
 	static const int DAMAGE_RATE; // per second
 
+private:
 	int damageRate;
 	int length;
 	bool isFiring;

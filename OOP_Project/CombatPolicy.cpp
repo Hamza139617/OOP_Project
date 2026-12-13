@@ -101,7 +101,8 @@ neat::Inputs enemyView(Entity &e, Entity &hero, const Level &level, const std::v
     float nearest = 320.f * 320;
     for (const auto &shot : shots)
     {
-        if (shot.hostile || shot.kind == AttackKind::Burst || shot.kind == AttackKind::BeamTrail)
+        if (shot.hostile || shot.kind == AttackKind::Burst || shot.kind == AttackKind::BeamTrail ||
+            shot.kind == AttackKind::FlameTrail)
             continue;
         float sx = shot.x - x, sy = shot.y - y, d = sx * sx + sy * sy;
         if (d < nearest)

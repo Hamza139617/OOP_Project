@@ -21,19 +21,28 @@ void label(sf::RenderTarget &t, const std::string &s, float x, float y, unsigned
     t.draw(text);
 }
 void hud(sf::RenderTarget &t, const std::string &name, int lives, int hp, int maximum, int score,
-         const std::string &gun, int ammo, int grenades, const std::string &objective, int stage,
-         bool developer)
+         const std::string &gun, int ammo, int grenades, bool fireBomb, const std::string &objective, int stage,
+         bool developer, int saturation)
 {
     panel(t, 18, 16, 326, 77, ink);
     panel(t, 18, 16, 4, 77, amber);
     label(t, name, 33, 22, 20, light);
-    label(t, "LIVES " + std::to_string(lives), 188, 28, 12, amber);
+    label(t, "LIVES " + std::to_string(lives), 145, 28, 12, amber);
+    label(t, "FOOD " + std::to_string(saturation), 242, 28, 11, sf::Color(129,212,167));
     panel(t, 34, 52, 284, 5, sf::Color(58, 74, 72));
     panel(t, 34, 52, 284.f * std::clamp(float(hp) / std::max(1, maximum), 0.f, 1.f), 5,
           sf::Color(129, 212, 167));
     const bool missiles = gun=="FLYER" || gun=="MARINER" || gun=="AMPHIBIAN";
-    label(t, gun + " " + (ammo < 0 ? "INF" : std::to_string(ammo)) + (missiles ? "  MSL " : "   G ") + std::to_string(grenades), 34, 66,
-          12, muted);
+    label(t, gun + " " + (ammo < 0 ? "INF" : std::to_string(ammo)), 34, 66, 12, muted);
+    if (!missiles) {
+        sf::Sprite icon(gameTexture("Sprites/grenade-effects.png"), {fireBomb ? 56 : 0, 96, 56, 48});
+        icon.setOrigin(28, 24);
+        icon.setScale(.7f, .7f);
+        icon.setPosition(190, 73);
+        t.draw(icon);
+    }
+    const char* ordnance = missiles ? "MSL " : fireBomb ? "FIRE " : "G ";
+    label(t, ordnance + std::to_string(grenades), 208, 66, 12, grenades ? amber : muted);
     panel(t, 802, 16, 460, 77, ink);
     panel(t, 802, 16, 460, 2, amber);
     label(t, "MISSION " + std::to_string(stage) + "    SCORE " + std::to_string(score), 817, 26, 14, amber);

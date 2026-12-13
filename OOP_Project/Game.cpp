@@ -17,6 +17,9 @@
 #include "InteractableObject.h"
 #include "SpawnManager.h"
 
+namespace {
+constexpr const char* gunNames[] = {"PISTOL","HMG","ROCKET","FLAME","LASER"};
+}
 
 void Menu::moveButton() {
 	float newY = MENU_START_Y + selection * OBJECT_SPACING;
@@ -41,7 +44,7 @@ void Menu::updateColors() {
 
 Menu::Menu(GameStateManager* mgr,Leaderboard&board): selection(0), showEnter(true), manager(mgr),board(board) {
 	menuObjects = new sf::Text[MENU_COUNT];
-	voiceAvailable=voice.listen("Sprites/ValarMorghulis.wav");
+	voice.listen("Sprites/ValarMorghulis.wav");
 
 	font.loadFromFile("Sprites/ARCADE_N.TTF");
 	titleText.setFont(font);
@@ -109,7 +112,7 @@ Menu::~Menu() {
 
 void Menu::update(float dt) {
     menuTime+=dt;
-    if (voiceAvailable && voice.detected()) { voiceAvailable=false;voiceNotice=1.3f; }
+    if (voice.detected()) voiceNotice=1.3f;
     if (voiceNotice>=0 && (voiceNotice-=dt)<0) {manager->setState(new PlayState(SURVIVAL,false,manager,&board));return;}
 
 	if (blinkClock.getElapsedTime().asSeconds() > 0.55) {
@@ -123,7 +126,21 @@ void Menu::update(float dt) {
 
 void Menu::render(sf::RenderWindow& window) {
 	missionScreen::menuArt(window,menuTime);
-    if(voiceNotice>=0){sf::Text detected("Command Detected Successfully",font,22);detected.setPosition(550,300);window.draw(detected);}
+    const auto micText = voiceNotice >= 0 ? "Command Detected Successfully" :
+        voice.listening() ? "MIC LISTENING  /  Say Valar Morghulis" :
+        voice.referenceReady() ? "MIC UNAVAILABLE  /  F2 to retry" : "VOICE CLIP MISSING  /  F2 to retry";
+    sf::Text mic(micText, font, 12);
+    mic.setPosition(752, 618);
+    window.draw(mic);
+    if (voice.listening()) {
+        sf::RectangleShape meter({240, 5});
+        meter.setPosition(752, 645);
+        meter.setFillColor({65, 76, 78});
+        window.draw(meter);
+        meter.setSize({240 * voice.inputLevel(), 5});
+        meter.setFillColor({117, 225, 171});
+        window.draw(meter);
+    }
     window.draw(titleUnderline);
 	window.draw(titleText);
 	window.draw(strickeForceText);
@@ -136,6 +153,9 @@ void Menu::render(sf::RenderWindow& window) {
 }
 
 void Menu::handleInput(sf::RenderWindow& window, float dt) {
+    const bool retry = sf::Keyboard::isKeyPressed(sf::Keyboard::F2);
+    if (retry && !retryWasDown && voiceNotice < 0) voice.listen("Sprites/ValarMorghulis.wav");
+    retryWasDown = retry;
 	if (selection == 1 && inputClock.getElapsedTime().asSeconds() >= COOLDOWN && (sf::Keyboard::isKeyPressed(sf::Keyboard::Left) || sf::Keyboard::isKeyPressed(sf::Keyboard::Right))) {
 		campaignProfile = (campaignProfile + (sf::Keyboard::isKeyPressed(sf::Keyboard::Left) ? 2 : 1)) % 3;
 		inputClock.restart();
@@ -305,6 +325,8 @@ bool PlayState::switchSoldier()
         if (soldier->lives <= 0) continue;
         playableCharacter = soldier.release();
         playableCharacter->invincible = developer;
+        playableCharacter->triggerHeld = false;
+        playableCharacter->setFacing(previous->isFacingRight());
         const Level& level = *levelManager->getCurrentLvl();
         if (playableCharacter->tryPlace(level, previous->getX(), previous->getY() + previous->getH() - playableCharacter->getH()))
             playableCharacter->setVel(previous->getSpeedX(), previous->getSpeedY());
@@ -334,6 +356,27 @@ void PlayState::endRun(bool won)
 
 void PlayState::handleEvent(const sf::Event& event)
 {
+    if (event.type == sf::Event::LostFocus) {
+        grenadeRequested = false;
+        fireRequested = false;
+        keys[sf::Keyboard::X] = false;
+        keys[sf::Keyboard::G] = false;
+    }
+    if (event.type == sf::Event::KeyReleased && event.key.code == sf::Keyboard::X)
+        keys[sf::Keyboard::X] = false;
+    if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::X) {
+        // Even a tap that ends between two simulation ticks must reach the soldier.
+        if (!keys[sf::Keyboard::X] && !help && !terminal.isOpen() && !timeline.reversing() && transitionTime<=0 && !ended)
+            fireRequested = true;
+        keys[sf::Keyboard::X] = true;
+    }
+    if (event.type == sf::Event::KeyReleased && event.key.code == sf::Keyboard::G)
+        keys[sf::Keyboard::G] = false;
+    if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::G) {
+        if (!keys[sf::Keyboard::G] && !help && !terminal.isOpen() && !timeline.reversing() && transitionTime<=0 && !ended)
+            grenadeRequested = true;
+        keys[sf::Keyboard::G] = true;
+    }
     if (timeline.reversing() || transitionTime > 0 || ended) return;
     const bool wasOpen = terminal.isOpen();
     if (!wasOpen && !developer && event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::D) {
@@ -355,6 +398,10 @@ void PlayState::handleEvent(const sf::Event& event)
 
 void PlayState::handleInput(sf::RenderWindow& window, float dt)
 {
+    const bool grenade = grenadeRequested;
+    grenadeRequested = false;
+    const bool fire = fireRequested || sf::Keyboard::isKeyPressed(sf::Keyboard::X);
+    fireRequested = false;
     const bool rewind=sf::Keyboard::isKeyPressed(sf::Keyboard::R);
     const bool branch=sf::Keyboard::isKeyPressed(sf::Keyboard::F7);
     if (!terminal.isOpen()) {
@@ -400,11 +447,18 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt)
     if(edge(sf::Keyboard::F))summon(false);
     if(edge(sf::Keyboard::H) && playableCharacter->getType()!=2) {playableCharacter->fireBombSelected=!playableCharacter->fireBombSelected;message(playableCharacter->fireBombSelected?"Fire bombs selected":"Hand grenades selected");}
     if(help)return;
-    const bool grenade=edge(sf::Keyboard::G), power=edge(sf::Keyboard::V), cycle=edge(sf::Keyboard::C);
-    const bool accept=edge(sf::Keyboard::E), keep=edge(sf::Keyboard::Q);
+    const bool power=edge(sf::Keyboard::V), cycle=edge(sf::Keyboard::C);
+    const bool accept=edge(sf::Keyboard::E), keep=sf::Keyboard::isKeyPressed(sf::Keyboard::Q);
+    if (grenade && (playableCharacter->isActive() || controlledActor().getType()==60)) {
+        if (playableCharacter->isActive() && playableCharacter->form == 30)
+            message("Mummy form: knife only");
+        else if (playableCharacter->selectedGrenades() == 0)
+            message(playableCharacter->getType()!=2 && (playableCharacter->grenades || playableCharacter->fireBombs)
+                    ? "Empty - press H to switch grenades" : "Out of grenades - collect a supply crate");
+    }
     playableCharacter->extraControls(grenade && playableCharacter->isActive(),power,cycle && playableCharacter->isActive(),accept,keep);
     if (auto* mount=dynamic_cast<Vehicle*>(&controlledActor())) {
-        if (mount->getType() == 61 && sf::Mouse::isButtonPressed(sf::Mouse::Left)) {
+        if (mount->hasAirTurret() && sf::Mouse::isButtonPressed(sf::Mouse::Left)) {
             const auto pointer = window.mapPixelToCoords(sf::Mouse::getPosition(window));
             mount->aimFlyer(pointer.x + levelManager->getCamX() - mount->getX() - mount->getW()*.5f,
                             pointer.y + levelManager->getCamY() - mount->getY() - mount->getH()*.5f);
@@ -414,7 +468,7 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt)
     const auto sensors=observe();
     lastInput={};
     lastInput.movement=float(int(sf::Keyboard::isKeyPressed(sf::Keyboard::Right))-int(sf::Keyboard::isKeyPressed(sf::Keyboard::Left)));
-    lastInput.jump=sf::Keyboard::isKeyPressed(sf::Keyboard::Up);lastInput.shoot=sf::Keyboard::isKeyPressed(sf::Keyboard::X);
+    lastInput.jump=sf::Keyboard::isKeyPressed(sf::Keyboard::Up);lastInput.shoot=fire;
     lastInput.knife=sf::Keyboard::isKeyPressed(sf::Keyboard::K);lastInput.grenade=grenade;lastInput.swap=cycle;
     lastInput.aim=playableCharacter->aim;lastInput.weapon=playableCharacter->weaponKind();lastInput.mounted=controlledActor().isVehicle();
     lastInput.health=sensors[neat::Health];lastInput.threat=sensors[neat::ShotPresent]!=0;
@@ -432,7 +486,7 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt)
         int distance=std::abs(e->getX()-controlledActor().getX());
         if(e->isEnemy() && distance<SCREEN_W/2){++lastInput.nearby;
             if(distance<nearest){nearest=distance;lastInput.enemyType=e->getType();lastInput.boss=e->isBoss();}}
-        if(distance<85){lastInput.prisoner|=e->getType()==299;lastInput.supply|=e->getType()==300;}
+        if(distance<85){lastInput.prisoner|=e->getType()==299 && !e->getIsFree();lastInput.supply|=e->getType()==300;}
     }
     if(autoTime>0){
         autoTime-=dt;decisionTime-=dt;
@@ -440,9 +494,9 @@ void PlayState::handleInput(sf::RenderWindow& window, float dt)
         if(auto* mount=dynamic_cast<Vehicle*>(&controlledActor()))mount->applyPilotControls(int(autoInput.movement),-int(autoInput.jump),autoInput.shoot,false);
         else {playableCharacter->equipKind(autoInput.weapon); playableCharacter->aim=autoInput.aim;playableCharacter->applyControls(int(autoInput.movement),autoInput.jump,autoInput.shoot,autoInput.knife,false);if(autoInput.grenade)playableCharacter->throwGrenade();}
     } else {
-        if(auto* vehicle=dynamic_cast<Vehicle*>(&controlledActor()))vehicle->handleInput();
-        else playableCharacter->handleInput();
-        if (auto* flyer=dynamic_cast<Vehicle*>(&controlledActor()); flyer && flyer->getType()==61) {
+        if(auto* vehicle=dynamic_cast<Vehicle*>(&controlledActor()))vehicle->handleInput(dt);
+        else playableCharacter->handleInput(fire);
+        if (auto* flyer=dynamic_cast<Vehicle*>(&controlledActor()); flyer && flyer->hasAirTurret()) {
             lastInput.shoot |= sf::Mouse::isButtonPressed(sf::Mouse::Left);
             auto direction=flyer->gunDirection();
             lastInput.aim=std::atan2(-direction.y,std::abs(direction.x))*float(180./PI);
@@ -486,6 +540,8 @@ void PlayState::update(float dt)
     if (terminal.isOpen()) { terminal.update(dt); if(sounds) sounds->pause(); return; }
     if (ended || help) { if(sounds) sounds->pause(); return; }
     checkpointAge+=dt;
+    for (auto& reserve : reserves)
+        if (reserve) reserve->advanceCombatTimers(dt);
     fusionCooldown=std::max(0.f,fusionCooldown-dt);noticeTime-=dt;
     updateAllies(dt);
     if (!training) {
@@ -500,6 +556,23 @@ void PlayState::update(float dt)
     if(!playableCharacter->isActive() && controlledActor().isVehicle()) {playableCharacter->immunity=std::max(0.f,playableCharacter->immunity-dt);playableCharacter->power=std::max(0.f,playableCharacter->power-dt);}
     levelManager->update(dt);
 	entityManager->update(dt, levelManager->getCurrentLvl());
+    const auto& pickup = entityManager->pickups;
+    if (pickup.crates) bindStats();
+    if (!training && (pickup.food || pickup.crates || pickup.rescued)) {
+        std::string text;
+        if (pickup.rescued) text += "POW rescued   ";
+        if (pickup.food) text += "Food +" + std::to_string(pickup.food) + "   ";
+        if (pickup.crates) {
+            if (playableCharacter->weaponKind()==0) text += "Weapon stored [C]   ";
+            else {
+                text += gunNames[playableCharacter->weaponKind()];
+                text += " " + std::to_string(playableCharacter->getAmmo()) + " rounds   ";
+            }
+            if (pickup.grenades) text += "Grenades +" + std::to_string(pickup.grenades) + "   ";
+            if (pickup.fireBombs) text += "Fire bombs +" + std::to_string(pickup.fireBombs);
+        }
+        message(std::move(text));
+    }
 	spawner.update(dt, controlledActor().getX());
 	entityManager->cleanup(playableCharacter);
 
@@ -568,7 +641,8 @@ void PlayState::update(float dt)
                 }
             } else footTravel=0;
         }
-        sounds->update(dt,entityManager->soundEvents,submerged,levelManager->isRaining(),actor.getType()==61);
+        const auto* mount = dynamic_cast<const Vehicle*>(&actor);
+        sounds->update(dt,entityManager->soundEvents,submerged,levelManager->isRaining(),mount && mount->hasAirTurret());
     }
     if(training && !levelManager->getCurrentLvl()->generator){
         const auto body=controlledActor().getBounds();
@@ -657,16 +731,26 @@ void PlayState::render(sf::RenderWindow& window) {
     const auto* hurt=dynamic_cast<const DamagableEntity*>(&controlledActor());
     if(hurt)Renderer::drawDamageOverlay(hurt->getDamageState());
     static const char* names[]={"MARCO","TARMA","ERI","FIO"};
-    static const char* guns[]={"PISTOL","HMG","ROCKET","FLAME","LASER"};
     auto* occupied = dynamic_cast<Vehicle*>(&controlledActor());
     const char* mountName = occupied ? (occupied->getType()==61 ? "FLYER" : occupied->getType()==60 ? "TANK" :
         occupied->getType()==62 ? "MARINER" : "AMPHIBIAN") : "";
     missionScreen::hud(window,names[playableCharacter->getType()],playableCharacter->lives,hurt?hurt->getHealth():playableCharacter->getHealth(),
-        hurt?hurt->getMaxHealth():playableCharacter->getMaxHealth(),score,occupied ? mountName : guns[playableCharacter->weaponKind()],
+        hurt?hurt->getMaxHealth():playableCharacter->getMaxHealth(),score,occupied ? mountName : gunNames[playableCharacter->weaponKind()],
         occupied ? -1 : playableCharacter->getAmmo(), occupied && occupied->getType()!=60 ?
-        occupied->missiles[occupied->getType()==61 ? 0 : occupied->missileMode] :
-        playableCharacter->fireBombSelected?playableCharacter->fireBombs:playableCharacter->grenades,
-        objective(),std::min(currentLevel+1,MAX_LEVELS),developer);
+        occupied->missiles[occupied->missileSlot()] :
+        playableCharacter->selectedGrenades(), playableCharacter->usesFireBomb(),
+        objective(),std::min(currentLevel+1,MAX_LEVELS),developer,playableCharacter->saturation);
+    if (!occupied) {
+        std::string hint;
+        if (playableCharacter->form==30)
+            hint="MUMMY   KNIFE ONLY [K]   "+std::to_string(int(std::ceil(playableCharacter->transformTime)))+"s";
+        else if (playableCharacter->weaponKind()==2)
+            hint=playableCharacter->cooldown>0 ? "ROCKET RELOADING" : "TAP X FOR EACH ROCKET";
+        if (!hint.empty()) {
+            missionScreen::panel(window,354,16,20.f+11.f*hint.size(),32,{11,21,29,225});
+            missionScreen::label(window,hint,364,26,11,{248,187,81});
+        }
+    }
     sf::Text status("",Renderer::font,13);
     if(noticeTime>0 || timeline.reversing() || autoTime>0) {
         status.setPosition(22,107);status.setFillColor(sf::Color(255,220,145));
@@ -675,7 +759,7 @@ void PlayState::render(sf::RenderWindow& window) {
     if(help){
         Renderer::drawRect(140,126,1000,465,sf::Color(11,20,29,244));
         status.setPosition(172,160);status.setCharacterSize(13);
-        status.setString("FIELD MANUAL\n\nArrows  move / jump / crouch or fly     W / S  aim     X  fire\nFlyer: I J K L aim independently, or point and hold left mouse to fire\nK  knife     G  grenade / missile   H  grenade type   V  special power\nE  enter / exit vehicle, free POW, take supply     Q  refill\nZ  switch soldier     C  change weapon / missile\n1-4  select fusion members     F  summon\nF6  reflex autopilot     F8  export profile     F9  import ghost\nR  rewind 10 seconds     F7  alternate timeline   Shift+F7  older fork\nD  developer mode     D three times  Urdu terminal\nF3  effects volume     F1  close manual     Esc  main menu");window.draw(status);
+        status.setString("FIELD MANUAL\n\nArrows  move / jump / crouch or fly     W / S  aim     X  fire\nFlyer: W/S rotate 360, I/J/K/L aim, or point and hold left mouse\nK  knife     G  grenade / missile   H  grenade type   V  special power\nTouch food, crates and POWs to collect or rescue\nHold Q for ammo instead of swapping guns   E  enter / exit vehicle\nZ  switch soldier     C  change weapon / missile\n1-4  select fusion members     F  summon\nF6  reflex autopilot     F8  export profile     F9  import ghost\nR  rewind 10 seconds     F7  alternate timeline   Shift+F7  older fork\nD  developer mode     D three times  Urdu terminal\nMummies rise in 3s. Finish them with fire or an explosion.\nShields block frontal bullets. Fire when the soldier turns away.\nF3  effects volume     F1  close manual     Esc  main menu");window.draw(status);
     }
     terminal.render(window);
 

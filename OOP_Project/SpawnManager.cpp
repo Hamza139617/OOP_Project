@@ -1,3 +1,4 @@
+#include <limits>
 #include "SpawnManager.h"
 #include "Enemy.h"
 #include "Wingman.h"
@@ -449,8 +450,8 @@ void SpawnManager::updateBoss(float dt, int x)
 
 int SpawnManager::patrolDirection(int playerX, int cameraX) const
 {
-    if (!lvl || lvl->generator || phase) return 0;
-    int nearest=lvl->width*BLOCK_SIZE, direction=0;
+    if (!lvl || phase) return 0;
+    int nearest=std::numeric_limits<int>::max(), direction=0;
     for(auto* enemy:em->actors()) {
         if (!enemy->isEnemy() || !enemy->isActive() || enemy->reserved || enemy->retreating) continue;
         if (enemy->getX()+enemy->getW()>=cameraX && enemy->getX()<cameraX+SCREEN_W) return 0;

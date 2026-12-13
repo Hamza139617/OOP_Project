@@ -1,9 +1,12 @@
 // Link this scenario executable with the game's Debug x64 objects, excluding Source.obj.
 #include "Game.h"
+#include "Collectible.h"
+#include "InteractableObject.h"
 #include "Enemy.h"
 #include "Renderer.h"
 #include "Wingman.h"
 #include "MissionDisplay.h"
+#include "GameTextures.h"
 #include <cmath>
 #include <filesystem>
 #include <iostream>
@@ -31,6 +34,432 @@ void capture(sf::RenderWindow &window, const std::filesystem::path &file)
 
 struct MissionScenarios
 {
+    static void pickupsAndFire(sf::RenderWindow& window, const std::filesystem::path& results)
+    {
+        PlayState game(SURVIVAL,true,nullptr,nullptr,NORMAL,113);
+        auto& em = *game.entityManager;
+        auto& level = *game.levelManager->getCurrentLvl();
+        for (auto* e : em.actors()) if (!e->isPlayer()) e->setActive(false);
+        em.cleanup(game.playableCharacter);
+        for (int x=0; x<level.width; ++x)
+            for (int y=0; y<level.height-1; ++y)
+                level.setBlock(x,y,y>=25 ? BLOCK_SOLID : BLOCK_AIR);
+        auto advance = [&](int n) { while (n-- > 0) em.update(tick,&level); };
+        auto add = [&](Entity* e, int x) { e->placeOnTerrain(level,x); em.add(e); };
+        auto* target = new FactoryRobot(false);
+        target->attackWait=60;
+        target->setHealth(100);
+        add(target,420);
+        for (int i=0; i<4; ++i) {
+            auto* hero=game.playableCharacter;
+            hero->placeOnTerrain(level,240);
+            hero->setFacing(true);
+            const int before = target->getHealth();
+            sf::Event event{};
+            event.key.code=sf::Keyboard::X;
+            event.type=sf::Event::KeyPressed; game.handleEvent(event);
+            event.type=sf::Event::KeyReleased; game.handleEvent(event);
+            game.handleInput(window,tick);
+            advance(10);
+            require(hero->getType()==i && target->getHealth()==before-3,
+                    "a quick X tap after switching soldiers hits the target for three HP");
+            for (int frame=0; frame<60; ++frame) {
+                hero->applyControls(0,false,true,false,false);
+                advance(1);
+            }
+            require(target->getHealth()<=before-12,"held pistol fire continues for the selected soldier");
+            em.clearShots();
+            add(new Supply(0,0,0),hero->getX());
+            advance(1);
+            require(hero->weaponKind()==1 && hero->getAmmo()==(i==3 ? 150 : 100) &&
+                    em.soundEvents[size_t(SoundCue::Pickup)],"walking over a crate equips the HMG with character-specific ammo");
+            const int stock = hero->getAmmo();
+            for (int frame=0; frame<30; ++frame) {
+                hero->applyControls(0,false,true,false,false);
+                advance(1);
+            }
+            require(hero->getAmmo()<stock,"each soldier can fire a collected gun");
+            em.clearShots();
+            game.switchSoldier();
+        }
+        auto* hero = game.playableCharacter;
+        hero->placeOnTerrain(level,2200);
+        auto* prisoner = new Pow;
+        add(prisoner,2250);
+        add(new Turkey(0,0),2250);
+        add(new Turkey(0,0,true),2250);
+        advance(1);
+        require(!prisoner->getIsFree() && hero->saturation==0,"items outside contact range remain available");
+        hero->applyControls(1,false,false,false,false);
+        advance(7);
+        hero->applyControls(0,false,false,false,false);
+        advance(1);
+        require(hero->saturation==5 && prisoner->getIsFree() && prisoner->isActive() && prisoner->getX()>2250,
+                "touch collects turkey and fruit and frees a running prisoner beyond x=2000 without a key");
+        int rewards=0;
+        for (auto* e : em.actors()) if (e->getType()==300 && e->getX()>2000) {
+            ++rewards;
+            require(!e->isActive(),"the rescue crate is collected on contact");
+        }
+        require(rewards==1,"a prisoner only drops one crate");
+        advance(20);
+        window.clear({63,81,100}); em.render(1880,0); capture(window,results/"pow-rescue.png");
+        advance(110);
+        require(!prisoner->isActive() && hero->saturation==5,"the prisoner leaves and consumed food cannot be collected again");
+
+        hero->extraControls(false,false,false,false,true);
+        const int kind = hero->weaponKind(), ammo = hero->getAmmo();
+        add(new Supply(0,0,0),hero->getX());
+        advance(1);
+        require(hero->weaponKind()==kind && hero->getAmmo()==ammo+100,"holding Q refills the current gun without replacing it");
+        hero->extraControls(false,false,false,false,false);
+        hero->equipKind(0);
+        hero->applyControls(0,false,true,false,false);
+        add(new Supply(0,0,155),hero->getX());
+        advance(1);
+        for (int i=0;i<20;++i) {
+            hero->applyControls(0,false,true,false,false);
+            advance(1);
+        }
+        require(hero->weaponKind()==2 && hero->getAmmo()==4,"holding X during a launcher pickup fires the first rocket");
+        advance(130);
+        hero->applyControls(0,false,true,false,false);
+        require(hero->outgoing.empty(),"a launcher still requires another press for a second rocket");
+        hero->ammoField()=0;
+        hero->applyControls(0,false,true,false,false);
+        require(hero->weaponKind()==0 && hero->outgoing.size()==1 && hero->outgoing.front().kind==AttackKind::Bullet,
+                "an empty launcher falls back to pistol fire without a trigger lock");
+        advance(1);
+        auto* tank = new MetalSlug;
+        add(tank,hero->getX());
+        require(tank->tryEnter(*hero),"pilot boards a vehicle for contact collection");
+        add(new Turkey(0,0,true),tank->getX());
+        add(new Supply(0,0,455),tank->getX());
+        auto* second = new Pow;
+        add(second,tank->getX());
+        advance(1);
+        require(hero->saturation==7 && hero->weaponKind()==4 && second->getIsFree(),
+                "a vehicle collects food and supplies for its pilot and frees a prisoner");
+        advance(1); // Collect the second rescue reward before changing pilots.
+        tank->exitVehicle();
+        game.switchSoldier();
+        auto* tarma = dynamic_cast<Tarma*>(game.playableCharacter);
+        require(tarma && tarma->weaponKind()==1,"switching back to Tarma restores his own gun");
+        tarma->grantArsenal();
+        tarma->equipKind(2);
+        tarma->usePower();
+        tarma->cooldown=1.5f;
+        tank->setFacing(true);
+        require(tank->tryEnter(*tarma),"Tarma boards the tank while his handheld gun reloads");
+        tank->rotateAim(270);
+        tank->applyPilotControls(0,0,true,false);
+        require(tank->outgoing.size()==1 && tank->outgoing.front().vy>0,"Tarma fires the rotated tank gun");
+        advance(135);
+        tank->exitVehicle();
+        em.clearShots();
+        require(tarma->cooldown==0 && tarma->aim==0 && tarma->isFacingRight() && tarma->isActive(),
+                "Tarma exits with a ready gun aimed forward, independent of turret rotation");
+        for (int x=132; x<170; ++x) level.setBlock(x,25,BLOCK_INDESTRUCTIBLE);
+        auto* dummy = new FactoryRobot(false);
+        dummy->setHealth(100);
+        dummy->attackWait=60;
+        add(dummy,tarma->getX()+tarma->getW()+44);
+        auto shoot = [&](int gun) {
+            advance(135);
+            tarma->equipKind(gun);
+            tarma->applyControls(0,false,false,false,false);
+            tarma->applyControls(0,false,true,false,false);
+            advance(1);
+            if (gun==0) {
+                window.clear({63,81,100}); em.render(1900,0); capture(window,results/"tarma-firing.png");
+            }
+            advance(6);
+        };
+        tarma->equipKind(0);
+        tarma->applyControls(0,false,true,false,false);
+        advance(4);
+        require(dummy->getHealth()==97,"Tarma hits an enemy immediately after exiting the tank");
+        for (int i=0; i<4; ++i) game.switchSoldier();
+        require(game.playableCharacter==tarma,"Tarma can return to the field after a full roster cycle");
+        shoot(0); require(dummy->getHealth()==94,"Tarma fires the pistol after switching back");
+        shoot(1); require(dummy->getHealth()==91,"Tarma hits with the heavy machine gun");
+        shoot(2); require(dummy->getHealth()==86,"Tarma hits with the rocket launcher");
+        advance(135);
+        tarma->equipKind(3);
+        for (int i=0; i<60; ++i) {
+            tarma->applyControls(0,false,true,false,false);
+            advance(1);
+        }
+        require(dummy->getHealth()==84,"Tarma hits with the flame shot");
+        shoot(4); require(!dummy->isActive(),"Tarma finishes the target with the laser");
+    }
+
+    static void combatOpenings(sf::RenderWindow& window, const std::filesystem::path& results)
+    {
+        LevelManager ground;
+        ground.init(SURVIVAL, 42);
+        ground.loadLvl(0);
+        Level& level = *ground.getCurrentLvl();
+        auto resetGround = [&] {
+            for (int x=0; x<90; ++x)
+                for (int y=0; y<level.height-1; ++y)
+                    level.setBlock(x,y,y>=25 ? BLOCK_SOLID : BLOCK_AIR);
+        };
+        auto checkStream = [&](PlayerSoldier* hero, int hz, bool neural) {
+            resetGround();
+            EntityManager arena;
+            arena.useTerrain(&ground);
+            if (neural) {
+                // A constant jump command must not lift a fixed turret out of the stream.
+                neat::Genome jumper;
+                for (int i=0; i<=neat::SensorCount+neat::ActionCount; ++i) jumper.nodes.push_back(i);
+                jumper.genes.push_back({0,neat::SensorCount,neat::SensorCount+1+neat::Jump,2.f,true});
+                arena.useOpponent(jumper);
+            }
+            hero->placeOnTerrain(level,240);
+            hero->setFacing(true);
+            hero->grantArsenal();
+            hero->equipKind(3);
+            arena.add(hero);
+            const int muzzle = hero->getX()+hero->getW();
+            auto addTarget = [&](int gap) {
+                auto* robot = new FactoryRobot(false);
+                robot->placeOnTerrain(level,muzzle+gap);
+                robot->setHealth(100);
+                robot->attackWait = 60;
+                arena.add(robot);
+                return robot;
+            };
+            auto* front = addTarget(5);
+            auto* rear = addTarget(45);
+            auto* outside = addTarget(5*BLOCK_SIZE+1);
+            auto fireFor = [&](int frames, bool held) {
+                for (int i=0; i<frames; ++i) {
+                    hero->applyControls(0,false,held,false,false);
+                    arena.update(1.f/hz,&level);
+                    if (!front->isOnGround() || !rear->isOnGround())
+                        throw std::runtime_error("stationary turret jumped when wounded");
+                }
+            };
+            const int ammo = hero->getAmmo();
+            fireFor(5*hz,true);
+            if (neural) require(rear->intent[neat::Jump]>.25f,"fixed turret stays grounded under NEAT jump commands");
+            require(front->getHealth()==90 && rear->getHealth()==90 && outside->getHealth()==100 &&
+                    arena.battle.damageDealt==20, "five seconds of flame deals 10 HP to both targets within five blocks");
+            require(arena.battle.playerShots==ammo-hero->getAmmo() && hero->getAmmo()>0,
+                    "stream counts shots by ammo charge, not by frame");
+            if (hero->getType()==0) {
+                window.clear({64,80,95}); arena.render(0,0); capture(window,results/"flame-stream.png");
+            }
+            fireFor(hz,false);
+            require(front->getHealth()==90 && rear->getHealth()==90 && arena.projectiles().empty(),
+                    "releasing the trigger stops flame damage and clears the trail");
+            front->setSize(12,52);
+            for (int y=18; y<25; ++y) level.setBlock(muzzle/BLOCK_SIZE+2,y,BLOCK_SOLID);
+            fireFor(hz,true);
+            require(front->getHealth()==88 && rear->getHealth()==90,
+                    "flame burns the nearer target and stops at a solid wall");
+        };
+        checkStream(new Marco,60,false);
+        checkStream(new Tarma,30,true);
+        checkStream(new Eri,120,false);
+        checkStream(new Fiolina,60,true);
+
+        const auto& taraTexture = gameTexture("Sprites/4x upscaled/flyingTara.png");
+        const auto aircraftPixels = taraTexture.copyToImage();
+        unsigned transparent=0, airframe=0;
+        for (unsigned y=0;y<aircraftPixels.getSize().y;++y)
+            for (unsigned x=0;x<aircraftPixels.getSize().x;++x) {
+                auto pixel=aircraftPixels.getPixel(x,y);
+                if (pixel.a==0) ++transparent;
+                else { ++airframe; if (pixel==sf::Color(153,217,234)) throw std::runtime_error("opaque Tara matte"); }
+            }
+        require(transparent>18000 && airframe>25000,"shared aircraft sprite has a transparent sky and intact airframe");
+        FlyingTara tara; Hairbuster boss;
+        tara.setPos(240,200); boss.setPos(450,190);
+        window.clear({77,53,90}); tara.render(0,0);boss.render(0,0);
+        capture(window,results/"transparent-aircraft.png");
+
+        resetGround();
+        EntityManager blasts;
+        blasts.useTerrain(&ground);
+        auto* thrower=new Marco; thrower->placeOnTerrain(level,500); thrower->setFacing(true);
+        blasts.add(thrower);
+        std::array<FactoryRobot*,3> dummies{};
+        const int positions[]={692,725,802};
+        for(int i=0;i<3;++i) {
+            dummies[i]=new FactoryRobot(false);
+            dummies[i]->placeOnTerrain(level,positions[i]);
+            dummies[i]->attackWait=60;
+            blasts.add(dummies[i]);
+        }
+        int stock=thrower->selectedGrenades();
+        thrower->throwGrenade(); thrower->throwGrenade();
+        require(thrower->selectedGrenades()==stock-1 && thrower->outgoing.size()==1,
+                "one grenade leaves the inventory per throw, including repeated input during cooldown");
+        blasts.update(tick,&level);
+        require(blasts.soundEvents[size_t(SoundCue::GrenadeThrow)] &&
+                !blasts.soundEvents[size_t(SoundCue::Rocket)],"grenade release plays its own sound");
+        const float startY=blasts.projectiles().front().y;
+        for(int i=0;i<14;++i) blasts.update(tick,&level);
+        require(blasts.projectiles().front().y<startY,"hand grenade climbs before dropping");
+        window.clear({64,80,95}); blasts.render(0,0); capture(window,results/"grenade-flight.png");
+        bool exploded=false;
+        for(int i=0;i<100 && !exploded;++i) {
+            blasts.update(tick,&level);
+            exploded=blasts.soundEvents[size_t(SoundCue::Explosion)];
+        }
+        require(exploded && dummies[0]->getHealth()==1 && dummies[1]->getHealth()==1 && dummies[2]->getHealth()==6,
+                "impact deals five splash damage inside three tiles and spares the farther target");
+        for(int i=0;i<6;++i) blasts.update(tick,&level);
+        window.clear({64,80,95});blasts.render(0,0);capture(window,results/"grenade-blast.png");
+
+        resetGround();
+        EntityManager fires; fires.useTerrain(&ground);
+        auto* eri=new Eri; eri->placeOnTerrain(level,400);eri->setFacing(true);fires.add(eri);
+        eri->throwGrenade();
+        for(int i=0;i<120;++i) fires.update(tick,&level);
+        auto pool=std::find_if(fires.projectiles().begin(),fires.projectiles().end(),
+                                [](const Attack& a){return a.kind==AttackKind::FirePool;});
+        require(pool!=fires.projectiles().end() && pool->radius==3*BLOCK_SIZE && pool->y>=25*BLOCK_SIZE &&
+                (level.getBlock(int(pool->x)/BLOCK_SIZE,int(pool->y+1)/BLOCK_SIZE)==BLOCK_SOLID ||
+                 level.getBlock(int(pool->x)/BLOCK_SIZE,int(pool->y+1)/BLOCK_SIZE)==BLOCK_INDESTRUCTIBLE),
+                "incendiary pool settles onto the excavated floor");
+        window.clear({64,80,95});fires.render(0,0);capture(window,results/"grenade-fire.png");
+        auto* late=new FactoryRobot(false);
+        late->placeOnTerrain(level,int(pool->x)-late->getW()/2);fires.add(late);
+        for(int i=0;i<36;++i)fires.update(tick,&level);
+        require(late->getHealth()<6,"an enemy entering lingering flames takes damage");
+        for(int i=0;i<600;++i)fires.update(tick,&level);
+        require(std::none_of(fires.projectiles().begin(),fires.projectiles().end(),
+                            [](const Attack& a){return a.kind==AttackKind::FirePool;}),"fire expires after ten seconds");
+        MetalSlug tank; Eri driver; tank.tryEnter(driver);driver.usePower();
+        const int before=driver.selectedGrenades();tank.launchMissile();
+        require(driver.selectedGrenades()==before-1 && tank.outgoing.size()==2 &&
+                tank.outgoing[0].kind==AttackKind::FireBomb && tank.outgoing[0].radius==4.5f*BLOCK_SIZE &&
+                tank.outgoing[1].vx!=tank.outgoing[0].vx,"Eri's tank launches her powered double fire bomb for one charge");
+
+        EntityManager rebels; rebels.useTerrain(&ground);
+        auto* scout = new Marco; auto* grenadier = new Grenadier;
+        scout->placeOnTerrain(level,320); grenadier->placeOnTerrain(level,500);
+        grenadier->attackWait=0; rebels.add(scout); rebels.add(grenadier);
+        rebels.update(tick,&level);
+        require(rebels.projectiles().size()==1 && rebels.projectiles()[0].kind==AttackKind::Grenade &&
+                rebels.projectiles()[0].hostile && rebels.projectiles()[0].vy<0 &&
+                rebels.soundEvents[size_t(SoundCue::GrenadeThrow)],"rebel grenadier lobs a hostile grenade with a throw cue");
+
+        auto intervals = [&](unsigned seed){
+            std::minstd_rand random(seed); shieldedSoldier unit; Marco target;
+            unit.setPos(700,320); target.setPos(500,314);
+            std::vector<int> openings;
+            bool open=false;
+            for(int frame=0;frame<1300;++frame) {
+                const bool next=unit.reloadShield(target,tick,random);
+                if(next && !open) openings.push_back(frame);
+                open=next;
+            }
+            return openings;
+        };
+        const auto pattern=intervals(52);
+        require(pattern.size()>3 && pattern==intervals(52) && pattern!=intervals(1141) &&
+                pattern[1]-pattern[0]!=pattern[2]-pattern[1],"shield turns vary between encounters and replay with the same seed");
+        for (bool flame : {false,true}) {
+            resetGround();
+            EntityManager fight;
+            fight.useTerrain(&ground);
+            auto* hero = new Marco;
+            auto* mummy = new Mummy;
+            hero->placeOnTerrain(level, 500);
+            mummy->placeOnTerrain(level, 710);
+            hero->setFacing(true);
+            fight.add(hero); fight.add(mummy);
+            auto advance = [&](int ticks){while (ticks-- > 0) fight.update(tick,&level);};
+            hero->applyControls(0,false,true,false,false);
+            for (int i=0; i<20 && mummy->dormant<=0; ++i) advance(1);
+            require(mummy->dormant>2.99f && fight.killCount(30)==0, "pistol crumbles a mummy without kill credit");
+            advance(174);
+            require(mummy->dormant>0 && mummy->isActive(), "mummy stays down for the full recovery interval");
+            advance(10);
+            require(mummy->dormant<=0 && mummy->getHealth()==5, "ordinary gunfire permits resurrection after three seconds");
+            hero->applyControls(0,false,true,false,false);
+            for (int i=0; i<20 && mummy->dormant<=0; ++i) advance(1);
+            require(mummy->dormant>0, "revived mummy can be knocked down again");
+            advance(35);
+            if (!flame) {
+                window.clear(); mummy->render(0,0); capture(window,results/"mummy-crumbled.png");
+                hero->placeOnTerrain(level,mummy->getX()-hero->getW()-170);
+                hero->throwGrenade();
+            } else {
+                hero->placeOnTerrain(level,mummy->getX()-hero->getW()-38);
+                hero->grantArsenal(); hero->equipKind(3);
+                hero->applyControls(0,false,true,false,false);
+            }
+            for (int i=0; i<90 && mummy->isActive(); ++i) advance(1);
+            require(!mummy->isActive() && fight.killCount(30)==1 && fight.getScore()>=150,
+                    flame ? "flame permanently kills crumbled mummy" : "thrown hand grenade permanently kills crumbled mummy");
+            advance(15);
+            if (!flame) { window.clear(); fight.renderShots(0,0); capture(window,results/"mummy-destroyed.png"); }
+            advance(200);
+            require(!mummy->isActive() && fight.killCount(30)==1,"destroyed mummy stays dead and scores once");
+        }
+        for (bool neural : {false,true}) {
+            resetGround();
+            EntityManager fight;
+            fight.useTerrain(&ground);
+            auto* hero = new Marco;
+            auto* guard = new shieldedSoldier;
+            hero->placeOnTerrain(level,500); hero->immunity=20;
+            guard->placeOnTerrain(level,neural ? 345 : 655);
+            hero->setFacing(!neural);
+            fight.add(hero); fight.add(guard);
+            if (neural) {
+                neat::Genome defender;
+                for (int i=0;i<=neat::SensorCount+neat::ActionCount;++i) defender.nodes.push_back(i);
+                defender.genes.push_back({0,neat::SensorCount,neat::SensorCount+1+neat::Turn,2.f,true});
+                defender.genes.push_back({1,neat::SensorCount,neat::SensorCount+1+neat::Shoot,2.f,true});
+                fight.useOpponent(defender);
+            }
+            auto advance = [&](int ticks){while (ticks-- > 0) fight.update(tick,&level);};
+            hero->applyControls(0,false,true,false,false); advance(20);
+            require(guard->getHealth()==5 && guard->isFacingRight()==neural, "shield stops a frontal pistol shot");
+            int wait=0;
+            while (guard->isFacingRight()==neural && wait++<240) advance(1);
+            require(wait<240,"shield turns away from the actual player");
+            const int shots=fight.battle.enemyShots; advance(63);
+            require(guard->isFacingRight()!=neural && fight.battle.enemyShots==shots,
+                    "shield holds its exposed facing for over a second without shooting");
+            int openTicks=63;
+            while (guard->isFacingRight()!=neural && openTicks<125) {advance(1);++openTicks;}
+            require(openTicks>=92 && openTicks<=119,"reload duration stays between 1.55 and 1.95 seconds");
+            require(guard->isFacingRight()==neural,"shield resumes guarding after the opening");
+            int guardedTicks=0;
+            while (guard->isFacingRight()==neural && guardedTicks++<190) advance(1);
+            require(guardedTicks>=98 && guardedTicks<=182,
+                    "successive shield openings use fresh bounded random timings");
+            hero->applyControls(0,false,true,false,false); advance(20);
+            require(guard->getHealth()==2,"ordinary pistol hits the exposed back");
+            hero->applyControls(0,false,true,false,false); advance(20);
+            require(fight.killCount(26)==1,"two rear pistol shots defeat a shield soldier during one opening");
+        }
+        resetGround();
+        EntityManager range;
+        range.useTerrain(&ground);
+        auto* pilot = new Marco;
+        auto* aircraft = new slugFlyer;
+        auto* defender = new shieldedSoldier;
+        defender->placeOnTerrain(level,710);
+        aircraft->setPos(710+defender->getW()/2-aircraft->getW()/2,158);
+        aircraft->tryEnter(*pilot);
+        range.add(pilot); range.add(aircraft); range.add(defender);
+        aircraft->aimFlyer(0,1); aircraft->applyPilotControls(0,0,true,false);
+        for(int i=0;i<20;++i) range.update(tick,&level);
+        require(defender->getHealth()==2,"a downward aircraft bullet penetrates the shield from above");
+        aircraft->setPos(480,defender->getY());
+        aircraft->aimFlyer(1,0); aircraft->launchMissile();
+        for(int i=0;i<50;++i) range.update(tick,&level);
+        require(range.killCount(26)==1,"frontal missile explosion defeats a guarding soldier");
+    }
+
     static void fieldSystems(sf::RenderWindow& window, const std::filesystem::path& results)
     {
         PlayState game(SURVIVAL,true,nullptr,nullptr,NORMAL,113);
@@ -65,6 +494,13 @@ struct MissionScenarios
         window.clear(); game.terminal.render(window); capture(window,results/"urdu-terminal.png");
         key(sf::Event::KeyPressed,sf::Keyboard::Escape);
         require(!game.terminal.isOpen(),"Escape resumes the mission");
+        const int beforeTap=player.selectedGrenades();
+        key(sf::Event::KeyPressed,sf::Keyboard::G); key(sf::Event::KeyPressed,sf::Keyboard::G);
+        key(sf::Event::KeyReleased,sf::Keyboard::G);
+        game.handleInput(window,tick);
+        require(player.selectedGrenades()==beforeTap-1 && !player.outgoing.empty() &&
+                player.outgoing.back().kind==AttackKind::Grenade,"quick G press and release between fixed ticks throws once");
+
         KeyComboDetector slow; slow.targetKey=sf::Keyboard::D;
         require(!slow.onKeyPress(slow.targetKey,0)&&!slow.onKeyPress(slow.targetKey,1100)&&
                 !slow.onKeyPress(slow.targetKey,2100),"three presses outside two seconds do not activate");
@@ -114,6 +550,33 @@ struct MissionScenarios
         flyer.aimFlyer(-1,-1);flyer.launchMissile();
         require(flyer.outgoing.back().vx<0 && flyer.outgoing.back().vy<0 && flyer.missiles[0]==3,
                 "all eight moving cannon bearings and independent missile aim");
+        flyer.aimFlyer(1,0);
+        for (auto expected : {sf::Vector2f(0,-1), {-1,0}, {0,1}, {1,0}}) {
+            for(int frame=0; frame<60; ++frame) flyer.rotateAim(90.f * tick);
+            flyer.applyPilotControls(-1,0,false,false);
+            const auto actual = flyer.gunDirection();
+            if(std::hypot(actual.x-expected.x,actual.y-expected.y)>.002f)
+                throw std::runtime_error("W/S rotation stopped or followed the hull");
+        }
+        flyer.rotateAim(-90);
+        require(flyer.gunDirection().y>.999f,"both W/S rotation directions pass through a full circle independently of flight");
+        Amphibious amphib;
+        Marco secondPilot;
+        amphib.setCollisionLevel(&level); amphib.setPos(360,100);
+        amphib.tryEnter(secondPilot); amphib.update(tick);
+        amphib.missileMode=2;
+        amphib.aimFlyer(-1,-1); amphib.applyPilotControls(1,0,true,false); amphib.launchMissile();
+        require(amphib.hasAirTurret() && amphib.outgoing.size()==2 &&
+                amphib.outgoing[0].vx<0 && amphib.outgoing[0].vy<0 && amphib.outgoing[1].vx<0 &&
+                amphib.outgoing[1].vy<0 && amphib.outgoing[1].pulse==0 && amphib.missiles[0]==2,
+                "airborne amphibious slug fires its cannon and missile backward while flying forward");
+        amphib.setPos(360,100);
+        level.setBlock((amphib.getX()+amphib.getW()/2)/BLOCK_SIZE,(amphib.getY()+amphib.getH()/2)/BLOCK_SIZE,BLOCK_WATER);
+        amphib.applyPilotControls(0,0,false,false);
+        amphib.update(.55f); amphib.launchMissile();
+        require(!amphib.hasAirTurret() && amphib.outgoing.back().pulse<0 && amphib.missiles[2]==2,
+                "submerged amphibious slug restores its selected mariner missile");
+        level.setBlock((360+amphib.getW()/2)/BLOCK_SIZE,(100+amphib.getH()/2)/BLOCK_SIZE,BLOCK_AIR);
         flyer.exitVehicle();
         pilot.placeOnTerrain(level,900); const int feet=pilot.getY()+pilot.getH(), height=pilot.getH();
         pilot.setCrouched(true);require(pilot.getH()<height && pilot.getY()+pilot.getH()==feet,"crouching lowers collision height at fixed feet");
@@ -200,7 +663,7 @@ struct MissionScenarios
         mixer.update(tick,pulses,false,true,true);
         const auto voices=mixer.next;mixer.update(tick,pulses,false,true,true);
         require(voices==2 && mixer.next==voices && mixer.loops[0].getLoop() && mixer.loops[1].getLoop(),
-                "21 distinct filtered cues, simultaneous shots and explosions, looped rain and engine, one-shot debounce");
+                "distinct filtered cues, simultaneous shots and explosions, looped rain and engine, one-shot debounce");
         mixer.update(tick,{},false,false,false);
         require(mixer.loops[0].getStatus()==sf::Sound::Stopped && mixer.loops[1].getStatus()==sf::Sound::Stopped,
                 "rain and engine audio stop when their events end");
@@ -459,6 +922,25 @@ struct MissionScenarios
         auto sig = missionAudio::fingerprint(samples, ref.getSampleRate());
         require(missionAudio::similarity(sig, sig) > .9f && missionAudio::similarity(sig, {}) == 0,
                 "voice matcher accepts reference and rejects silence");
+        missionAudio::VoiceInput mic;
+        std::array<sf::Int16,2048> block{};
+        require(!mic.accept(block.data(),block.size(),sig) && mic.inputLevel()==0,
+                "quiet microphone block leaves the meter at zero");
+        bool detected=false;
+        float peak=0;
+        const size_t monoSamples=ref.getSampleCount()/ref.getChannelCount();
+        const size_t length=monoSamples*16000/ref.getSampleRate();
+        for(size_t pos=0;pos<length;pos+=block.size()) {
+            size_t n=std::min(block.size(),length-pos);
+            for(size_t j=0;j<n;++j)
+                block[j]=samples[((pos+j)*ref.getSampleRate()/16000)*ref.getChannelCount()];
+            detected |= mic.accept(block.data(),n,sig);
+            peak=std::max(peak,mic.inputLevel());
+        }
+        block.fill(0);
+        for(int i=0;i<3;++i) detected |= mic.accept(block.data(),block.size(),sig);
+        require(detected && peak>0 && mic.inputLevel()==0,
+                "Windows capture block path meters the bundled phrase and recognizes it after a pause");
         double before = 0, after = 0;
         for (size_t i = 0; i < samples.size(); ++i)
         {
@@ -480,6 +962,8 @@ int main(int argc, char **argv)
         sf::RenderWindow window(sf::VideoMode(SCREEN_W, SCREEN_H), "Mission scenario checks", sf::Style::None);
         window.setVisible(false);
         require(Renderer::init(&window, "Sprites/", "Sprites/ARCADE_N.TTF"), "assets and font load");
+        MissionScenarios::pickupsAndFire(window,argv[1]);
+        MissionScenarios::combatOpenings(window, argv[1]);
         MissionScenarios::pacing();
         MissionScenarios::fieldSystems(window, argv[1]);
         MissionScenarios::run(window, argv[1]);

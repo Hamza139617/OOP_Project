@@ -1,0 +1,12 @@
+Combat animation sources
+
+The grenade throw frames use the project's Marco Rossi, Tarma Roving,
+Eri Kasamoto, and Fiolina Germi character sheets.
+
+The airborne ordnance uses the Enemy - Flying Tara sheet. The fire animation
+uses Items.png. Explosion smoke uses the Rebel Tank sheet ripped by Gussprint.
+The lowered shield animation uses the Rebel Soldier (Shield) sheet ripped
+by Gussprint. Grenadier poses use his Rebel Soldier sheet.
+
+Original Metal Slug artwork: SNK / Playmore. The original sheets and their
+embedded credits are included in Sprites and Sprites/Enemies.

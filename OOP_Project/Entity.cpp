@@ -1,5 +1,6 @@
 #include"Entity.h"
 #include "CombatPolicy.h"
+#include "GameTextures.h"
 #include <cstdlib>
 #include<iostream>
 #include "Collectible.h"
@@ -253,9 +254,10 @@ void EntityManager::flash(float x, float y, int kind, bool right, float directio
 void EntityManager::update(float dt, const Level* level)
 {
     soundEvents.reset();
+    pickups = {};
     reserveReturned=false;
     for (auto& fx : flashes) fx.age += dt;
-    std::erase_if(flashes, [](const ImpactFlash& fx){return fx.age >= .33f;});
+    std::erase_if(flashes, [](const ImpactFlash& fx){return fx.age >= (fx.kind == 30 ? .72f : .33f);});
     PlayerSoldier* player = nullptr;
     Vehicle* occupied = nullptr;
     for (Entity* entity : entities) {
@@ -270,6 +272,8 @@ void EntityManager::update(float dt, const Level* level)
         }
     }
     Entity& target = occupied ? static_cast<Entity&>(*occupied) : static_cast<Entity&>(*player);
+    // The pilot is inactive during the actor update, but their reload and form timers still run.
+    if (occupied) player->advanceCombatTimers(dt);
     std::vector<Entity*> drops;
     int ignored=0;
     for(auto* e:entities)if(e->isActive() && e->reserved)++ignored;
@@ -298,13 +302,18 @@ void EntityManager::update(float dt, const Level* level)
                     e->reserved=false;e->seen=false;
                     int entry=target.getX()+(target.isFacingRight()?-1:1)*(420+int(random()%150));
                     e->placeOnTerrain(*level,level->reinforcementX(entry,target.getX()));
-                    if(e->grudge)e->getHealth()+=2;
+                    if (e->grudge && e->getType()!=30) {
+                        e->getHealth() += 2;
+                        if (e->getType()==26) e->getHealth() = std::min(5, e->getHealth());
+                    }
                     e->attackWait=std::max(e->attackWait,1.5f);
                 }
                 if(onscreen)e->seen=true;
             }
             if (!target.isActive() || separation>SCREEN_W+160) continue;
-            if(auto* robot=dynamic_cast<FactoryRobot*>(e)) robot->trackAltitude(target.getY());
+            // Drones control their altitude directly and fixed turrets must stay on the floor.
+            auto* robot = dynamic_cast<FactoryRobot*>(e);
+            if (robot) robot->trackAltitude(target.getY());
             if(enemyNet){
                 e->neuralControl=true;
                 if((e->decisionWait-=dt)<=0){
@@ -313,32 +322,40 @@ void EntityManager::update(float dt, const Level* level)
                 }
                 e->moveTowardPlayer(target.getX());
                 if(std::abs(e->intent[neat::Turn])>.15f)e->setFacing(e->intent[neat::Turn]>0);
-                if(e->intent[neat::Jump]>.25f && e->isOnGround())e->addVel(0,JUMP_FORCE);
-                if(e->intent[neat::Shoot]>.25f)e->attackAt(target,dt);
-                else e->attackWait=std::max(0.f,e->attackWait-dt);
+                if(!robot && e->intent[neat::Jump]>.25f && e->isOnGround())e->addVel(0,JUMP_FORCE);
             } else {
-            if((e->pursuitTime-=dt)<=0){
-                e->pursuitTime=.55f+float(random()%140)/100.f;
-                e->pursuitOffset=e->grudge?0:int(random()%141)-70;
-                e->pace=e->grudge?1.35f:.70f+float(random()%66)/100.f;
-                if(e->isOnGround() && e->wounded && random()%4==0)e->addVel(0,JUMP_FORCE*.75f);
+                if((e->pursuitTime-=dt)<=0){
+                    e->pursuitTime=.55f+float(random()%140)/100.f;
+                    e->pursuitOffset=e->grudge?0:int(random()%141)-70;
+                    e->pace=e->grudge?1.35f:.70f+float(random()%66)/100.f;
+                    if(!robot && e->isOnGround() && e->wounded && random()%4==0)e->addVel(0,JUMP_FORCE*.75f);
+                }
+                e->moveTowardPlayer(target.getX()+e->pursuitOffset);
             }
-            e->moveTowardPlayer(target.getX()+e->pursuitOffset);
-            e->attackAt(target, dt);
-            }
+            auto* guard = dynamic_cast<shieldedSoldier*>(e);
+            const bool reloading = guard && guard->reloadShield(target, dt, random);
+            if (!reloading && (!enemyNet || e->intent[neat::Shoot] > .25f)) e->attackAt(target, dt);
+            else e->attackWait = std::max(0.f, e->attackWait - dt);
         }
         e->update(dt);
+        const auto* firingVehicle = dynamic_cast<const Vehicle*>(e);
+        const bool airTurret = firingVehicle && firingVehicle->hasAirTurret();
         for (const auto& shot:e->outgoing) {
+            // The stream is traced every tick, but only a new ammo charge counts as a shot.
+            if (shot.kind == AttackKind::FlameStream && shot.pulse > 0) continue;
             ++(shot.hostile ? battle.enemyShots : battle.playerShots);
             if (std::abs(shot.x-target.getX()) > SCREEN_W) continue;
-            if (e->getType()!=61 && (shot.kind==AttackKind::Bullet || shot.kind==AttackKind::Rocket))
+            if (!airTurret && (shot.kind==AttackKind::Bullet || shot.kind==AttackKind::Rocket))
                 flash(shot.x,shot.y,-1,e->isFacingRight(),std::atan2(shot.vy,shot.vx));
-            if (shot.hostile) cue(SoundCue::EnemyGun);
+            if (shot.kind == AttackKind::Grenade || shot.kind == AttackKind::FireBomb)
+                cue(SoundCue::GrenadeThrow);
+            else if (shot.hostile) cue(SoundCue::EnemyGun);
             else switch (shot.kind) {
             case AttackKind::Bullet:
-                cue(e->getType()==61 ? SoundCue::FlyerGun :
+                cue(airTurret ? SoundCue::FlyerGun :
                     e->isVehicle() || (e==player && player->weaponKind()==1) ? SoundCue::MachineGun : SoundCue::Pistol);
                 break;
+            case AttackKind::FlameStream:
             case AttackKind::Flame: cue(SoundCue::Flame); break;
             case AttackKind::Beam: cue(SoundCue::Laser); break;
             case AttackKind::Knife: cue(SoundCue::Blade); break;
@@ -358,27 +375,55 @@ void EntityManager::update(float dt, const Level* level)
             e->contactHeld=true;
             continue;
         }
-        if (e->isEnemy() && (e->getType() == 28 || e->getType() == 30)) {
-            if (!occupied) player->transform(e->getType());
-            if (e->contactWait == 0) { if (!occupied) player->takeDamage(5); e->contactWait = 1.1f; }
-        } else if (!occupied && (e->getType() == 40 || e->getType() == 41)) {
-            player->saturation += e->getType() == 40 ? 3 : 2; e->setActive(false);
-        } else if (e->getType() == 299 && player->wantsSupplies && !e->getIsFree()) {
-            e->getIsFree() = true;
-            drops.push_back(new Supply(e->getX(), e->getY(), int(random() % 500)));
-        } else if (e->getType() == 300 && player->wantsSupplies) {
+    }
+    // Check contact after both the actor and the item have moved, regardless of spawn order.
+    if (target.isActive()) collectPickups(*player, occupied, drops);
+    resolveAttacks(dt, *level, target, *player, drops);
+    for (Entity* drop : drops) add(drop);
+}
+
+void EntityManager::collectPickups(PlayerSoldier& player, Vehicle* occupied, std::vector<Entity*>& drops)
+{
+    const auto body = occupied ? occupied->getBounds() : player.getBounds();
+    for (Entity* item : entities) {
+        if (!item->isActive()) continue;
+        const int type = item->getType();
+        if (type!=40 && type!=41 && type!=299 && type!=300) continue;
+        // The POW sprite extends beyond its collision box. Allow its visible edges to touch.
+        const int reach = type==299 ? 14 : 6;
+        const int pad = player.wantsSupplies && (type==299 || type==300) ? BLOCK_SIZE : reach;
+        const EntityRect contact{body.x-pad,body.y-4,body.width+2*pad,body.height+8};
+        if (!contact.overlaps(item->getBounds())) continue;
+        if (type==299) {
+            if (item->getIsFree()) continue;
+            static_cast<Pow*>(item)->release();
+            ++pickups.rescued;
+            cue(SoundCue::Rescue);
+            auto* reward = new Supply(item->getX(),item->getY(),int(random()%500));
+            reward->setPos(item->getX(),item->getY()+item->getH()-reward->getH());
+            drops.push_back(reward);
+            continue;
+        }
+        if (type==300) {
             if (occupied && occupied->getType()!=60) {
-                const int slot=occupied->getType()==61 ? 0 : occupied->missileMode;
+                const int slot=occupied->missileSlot();
                 const int capacity=occupied->getType()==61 ? 4 : 3;
                 occupied->missiles[slot]=std::min(capacity,occupied->missiles[slot]+2);
             }
-            const bool incendiary=random()%2==0;
-            player->supply((incendiary?1:3)+int(random()%3), !player->keepWeapon, e->getFireArm(),incendiary);
-            e->setActive(false);
+            const bool incendiary = random()%2==0;
+            const int amount = (incendiary ? 1 : 3) + int(random()%3);
+            player.supply(amount, !player.keepWeapon, item->getFireArm(), incendiary);
+            ++pickups.crates;
+            if (incendiary || player.getType()==2) pickups.fireBombs += amount;
+            else pickups.grenades += amount;
+        } else {
+            const int food = type==40 ? 3 : 2;
+            player.saturation += food;
+            pickups.food += food;
         }
+        cue(SoundCue::Pickup);
+        item->setActive(false);
     }
-    resolveAttacks(dt, target, *player, drops);
-    for (Entity* drop : drops) add(drop);
 }
 
 bool EntityManager::hitEnemy(Entity& e, const Attack& a, std::vector<Entity*>& drops)
@@ -386,17 +431,24 @@ bool EntityManager::hitEnemy(Entity& e, const Attack& a, std::vector<Entity*>& d
     if (!e.isActive() || e.reserved || e.retreating) return false;
     if (e.isBoss() && static_cast<EnemyVehicle&>(e).braced) return false;
     const int type = e.getType();
-    const bool fire = a.kind == AttackKind::Flame || a.kind == AttackKind::FirePool || a.kind == AttackKind::FireBomb;
+    const bool fire = a.kind == AttackKind::FlameStream || a.kind == AttackKind::Flame ||
+                      a.kind == AttackKind::FirePool || a.kind == AttackKind::FireBomb;
     const bool blast = a.radius > 0;
     if (e.dormant > 0 && !blast && !fire) return false;
     if (type == 26 && !blast && !fire && !a.piercing && a.kind != AttackKind::Beam &&
-        (a.kind == AttackKind::Knife || (e.isFacingRight() == (a.vx < 0) && a.vy <= 0))) return false;
-    e.wounded = true;
+        (a.kind == AttackKind::Knife ? e.isFacingRight() == (a.x >= e.getX() + e.getW() * .5f) :
+         e.isFacingRight() == (a.vx < 0) && a.vy <= 0)) {
+        flash(a.x, a.y, 0);
+        cue(SoundCue::Impact);
+        return false;
+    }
     if (type == 30 && !fire && !blast) { e.dormant = 3; return false; }
+    e.wounded = true;
     e.fractionalDamage += a.damage;
-    int damage = int(e.fractionalDamage);
-    e.fractionalDamage -= damage;
-    if (a.kind == AttackKind::Beam || (type == 30 && fire)) damage = e.getHealth();
+    // Avoid delaying a whole point by one tick when fractional hits sum to just under 1.
+    int damage = int(e.fractionalDamage + 1e-6f);
+    e.fractionalDamage = std::max(0.f, e.fractionalDamage - damage);
+    if (a.kind == AttackKind::Beam || (type == 30 && (fire || blast))) damage = e.getHealth();
     const int floor=e.isBoss() && !e.fused ? 15 : 0;
     battle.damageDealt+=std::clamp(damage,0,std::max(0,e.getHealth()-floor));
     e.getHealth() -= damage;
@@ -428,7 +480,7 @@ bool EntityManager::hitEnemy(Entity& e, const Attack& a, std::vector<Entity*>& d
     return true;
 }
 
-void EntityManager::resolveAttacks(float dt, Entity& target, PlayerSoldier& soldier, std::vector<Entity*>& drops)
+void EntityManager::resolveAttacks(float dt, const Level& level, Entity& target, PlayerSoldier& soldier, std::vector<Entity*>& drops)
 {
     std::vector<Attack> effects;
     auto harmPlayer = [&](float damage) {
@@ -455,12 +507,51 @@ void EntityManager::resolveAttacks(float dt, Entity& target, PlayerSoldier& sold
         for (Entity* e : entities) if (e->isEnemy() && within(a,*e)) count += hitEnemy(*e,a,drops);
         if (count >= 2 && a.kind != AttackKind::FirePool) score += count == 2 ? 200 : 300 + 50*(count-3);
     };
+    std::vector<Entity*> burned;
     for (auto& a : shots) {
         a.life -= dt;
-        if (a.kind==AttackKind::BeamTrail || a.kind==AttackKind::Burst)continue;
+        if (a.kind==AttackKind::BeamTrail || a.kind==AttackKind::FlameTrail || a.kind==AttackKind::Burst) continue;
+        if (a.kind == AttackKind::FlameStream) {
+            // For a stream vx/vy give the full reach, independent of frame time.
+            // Stop at solid terrain and burn each target once, even with opposing streams.
+            a.damage *= dt;
+            const int steps = std::max(1, int(std::ceil(std::hypot(a.vx,a.vy))));
+            float endX = a.x, endY = a.y;
+            for (int i=0; i<=steps; ++i) {
+                const float t = float(i) / steps;
+                const float x = a.x + t*a.vx, y = a.y + t*a.vy;
+                const char tile = level.getBlock(int(std::floor(x/BLOCK_SIZE)), int(std::floor(y/BLOCK_SIZE)));
+                if (tile == BLOCK_SOLID || tile == BLOCK_INDESTRUCTIBLE) break;
+                endX = x; endY = y;
+                const EntityRect point{int(std::floor(x)),int(std::floor(y)),1,1};
+                for (Entity* e : entities) {
+                    if (!e->isEnemy() || !point.overlaps(e->getBounds()) ||
+                        std::find(burned.begin(),burned.end(),e) != burned.end()) continue;
+                    burned.push_back(e);
+                    hitEnemy(*e,a,drops);
+                }
+            }
+            effects.push_back({AttackKind::FlameTrail,a.x,a.y,endX,endY,0,0,0,false,false,false,a.pulse});
+            continue;
+        }
         const auto origin=sf::Vector2f(a.x,a.y);
         std::vector<int> pierced;
         if (a.kind == AttackKind::FirePool) {
+            // The explosion can carve a crater or ignite in mid-air. Settle the flames on the new floor.
+            if (terrain) {
+                const int col = int(std::floor(a.x / BLOCK_SIZE));
+                a.vy = std::min(MAX_FALL, a.vy + GRAVITY * dt);
+                float bottom = std::min(a.y + a.vy * dt, float(level.height * BLOCK_SIZE - 1));
+                for (int row=int(std::floor(a.y / BLOCK_SIZE)); row<=int(bottom / BLOCK_SIZE); ++row) {
+                    const char block = level.getBlock(col,row);
+                    if (block == BLOCK_SOLID || block == BLOCK_INDESTRUCTIBLE) {
+                        bottom = row * BLOCK_SIZE - .1f;
+                        a.vy = 0;
+                        break;
+                    }
+                }
+                a.y = bottom;
+            }
             a.pulse -= dt;
             if (a.pulse <= 0) { splash(a); a.pulse += .5f; }
             continue;
@@ -495,7 +586,7 @@ void EntityManager::resolveAttacks(float dt, Entity& target, PlayerSoldier& sold
                 }
                 if (!impact && target.isActive() && hit.overlaps(target.getBounds())) { if (a.radius <= 0) harmPlayer(a.damage); impact = true; }
             } else for (Entity* e : entities) {
-                if (!e->isActive() || !e->isEnemy() || (e->dormant > 0 && a.radius <= 0 && a.kind != AttackKind::Flame) || !hit.overlaps(e->getBounds())) continue;
+                if (!e->isActive() || !e->isEnemy() || e->reserved || e->retreating || (e->dormant > 0 && a.radius <= 0 && a.kind != AttackKind::Flame) || !hit.overlaps(e->getBounds())) continue;
                 if(a.kind==AttackKind::Beam && std::find(pierced.begin(),pierced.end(),e->entityId)!=pierced.end())continue;
                 if (a.radius <= 0) hitEnemy(*e,a,drops);
                 if(a.kind==AttackKind::Beam){pierced.push_back(e->entityId);continue;}
@@ -535,6 +626,10 @@ void EntityManager::renderShots(int cx, int cy) const
             Renderer::window->draw(flare,4,sf::TriangleFan);
             continue;
         }
+        if (fx.kind == 30) {
+            Mummy::drawRemains(x, y, fx.right, true, fx.age / .72f);
+            continue;
+        }
         if (fx.kind == 33 || fx.kind == 34)
             FactoryRobot::drawFrame(fx.kind,12,std::min(2,int(fx.age*9)),x,y,fx.right);
         const int count = fx.kind ? 8 : 4;
@@ -551,29 +646,90 @@ void EntityManager::renderShots(int cx, int cy) const
         Renderer::window->draw(sparks);
     }
     for (const auto& a : shots) {
+        if (a.kind == AttackKind::FlameTrail) {
+            const sf::Vector2f start(a.x-cx, a.y-cy), span(a.vx-a.x, a.vy-a.y);
+            const float length = std::hypot(span.x,span.y);
+            if (length < 1) continue;
+            const sf::Vector2f normal(-span.y/length,span.x/length);
+            // Taper the hot core and the outer flame at the actual collision point.
+            const sf::Color colors[] = {{255,77,10,140}, {255,149,24,228}, {255,246,159}};
+            for (int layer=0; layer<3; ++layer) {
+                sf::Vertex strip[34];
+                for (int i=0; i<=16; ++i) {
+                    const float t = i/16.f;
+                    const float phase = t*15.f + a.pulse*36.f;
+                    const float envelope = (2.5f + 13.f*t) * std::min(1.f, (1.f-t)*4.f);
+                    const float width = envelope * (1.f-.32f*layer) * (1.f+.2f*std::sin(phase*2+layer));
+                    const auto center = start + span*t + normal*(envelope*.22f*std::sin(phase));
+                    strip[2*i]   = {center + normal*width, colors[layer]};
+                    strip[2*i+1] = {center - normal*width, colors[layer]};
+                }
+                Renderer::window->draw(strip,34,sf::TriangleStrip);
+            }
+            continue;
+        }
         if(a.kind==AttackKind::BeamTrail) {
             const sf::Color c=a.hostile?sf::Color(255,90,127):sf::Color(119,245,255);
             auto from=sf::Vector2f(a.x-cx,a.y-cy),to=sf::Vector2f(a.vx-cx,a.vy-cy);
             const sf::Vertex beam[]={{from+sf::Vector2f(0,-2),c},{to+sf::Vector2f(0,-2),c},{from+sf::Vector2f(0,2),sf::Color::White},{to+sf::Vector2f(0,2),c}};
             Renderer::window->draw(beam,4,sf::TriangleStrip);continue;
         }
-        if(a.kind==AttackKind::Burst){
-            float age=.44f-a.life, phase=std::clamp(age/.25f,0.f,1.f);
-            for(int i=0;i<5;++i) {
-                float r=(.11f+age*.52f)*a.radius, dir=i*2.4f;
-                sf::CircleShape smoke(r,9); smoke.setOrigin(r,r);
-                smoke.setPosition(a.x-cx+std::cos(dir)*age*a.radius*1.5f,a.y-cy+std::sin(dir)*age*a.radius-age*44.f);
-                smoke.setFillColor({76,71,65,sf::Uint8(std::max(0.f,a.life)*240.f)});
-                Renderer::window->draw(smoke);
+        if (a.kind == AttackKind::Grenade || a.kind == AttackKind::FireBomb) {
+            const bool incendiary = a.kind == AttackKind::FireBomb;
+            sf::Sprite bomb(gameTexture("Sprites/grenade-effects.png"), {incendiary ? 56 : 0,96,56,48});
+            bomb.setOrigin(28,24);
+            bomb.setScale(.72f,.83f);
+            bomb.setPosition(a.x-cx,a.y-cy);
+            bomb.setRotation((a.vx < 0 ? -1.f : 1.f) * (3.f-a.life) * 430.f);
+            Renderer::window->draw(bomb);
+            continue;
+        }
+        if (a.kind == AttackKind::Burst) {
+            const float phase = std::clamp(1.f - a.life/.44f,0.f,1.f);
+            const int frame = std::min(14,int(phase*15));
+            sf::Sprite burst(gameTexture("Sprites/grenade-effects.png"), {(frame%8)*56,(frame/8)*48,56,48});
+            burst.setOrigin(28,24);
+            const float scale = a.radius*(.55f+phase*.7f)/22.f;
+            burst.setScale(scale,scale);
+            burst.setPosition(a.x-cx,a.y-cy-phase*a.radius*.3f);
+            burst.setColor({255, sf::Uint8(201+54*phase), sf::Uint8(139+116*phase), 255});
+            Renderer::window->draw(burst);
+            for (int i=0; i<7 && phase<.8f; ++i) {
+                const float angle = (i+.4f)*float(2*PI)/7;
+                const float travel = a.radius*phase*(1.f+.15f*(i%3));
+                sf::RectangleShape ember({4.f*(1.f-phase)+1,2.f});
+                ember.setRotation(angle*float(180./PI));
+                ember.setPosition(a.x-cx+std::cos(angle)*travel,a.y-cy+std::sin(angle)*travel+phase*phase*16);
+                ember.setFillColor({255,sf::Uint8(220-95*phase),86,sf::Uint8(255*(1-phase))});
+                Renderer::window->draw(ember);
             }
-            float radius=std::max(3.f,a.radius*(.25f+.75f*phase));
-            sf::CircleShape ring(radius,24);ring.setOrigin(radius,radius);ring.setPosition(a.x-cx,a.y-cy);
-            ring.setFillColor({253,151,58,sf::Uint8(112*(1-phase))});ring.setOutlineColor({255,218,130,sf::Uint8(220*(1-phase))});ring.setOutlineThickness(3*(1-phase));Renderer::window->draw(ring);continue;
+            if (phase < .4f) {
+                sf::CircleShape shock(std::max(1.f, a.radius*phase*2.5f),24);
+                shock.setOrigin(shock.getRadius(),shock.getRadius());
+                shock.setPosition(a.x-cx,a.y-cy);
+                shock.setFillColor(sf::Color::Transparent);
+                shock.setOutlineThickness(2);
+                shock.setOutlineColor({255,192,91,sf::Uint8(210*(1-phase/.4f))});
+                Renderer::window->draw(shock);
+            }
+            continue;
+        }
+        if (a.kind == AttackKind::FirePool) {
+            const float fade = std::clamp(a.life*3.f,0.f,1.f);
+            for (int i=-3; i<=3; ++i) {
+                const int frame = (int((10.f-a.life)*10.f) + (i+3)*3) % 4;
+                sf::Sprite flame(gameTexture("Sprites/grenade-effects.png"), {(2+frame)*56,96,56,48});
+                flame.setOrigin(28,48);
+                flame.setPosition(a.x-cx + i*a.radius*.27f, a.y-cy);
+                flame.setScale(.72f,(.94f-.11f*std::abs(i))*fade);
+                flame.setColor({255,224,169,sf::Uint8(255*fade)});
+                Renderer::window->draw(flame);
+            }
+            continue;
         }
         int w=9,h=3;
         sf::Color color = a.hostile ? sf::Color(255,102,89) : sf::Color(255,231,135);
-        if (a.kind == AttackKind::FirePool) { w=int(2*a.radius); h=12; color=sf::Color(250,99,28,182); }
-        else if (a.kind == AttackKind::Flame || a.kind == AttackKind::FireBomb) { w=h=12; color=sf::Color(255,136,29); }
+        if (a.kind == AttackKind::Flame) { w=h=12; color=sf::Color(255,136,29); }
         else if (a.radius > 0) { w=12; h=6; }
         if (a.vx != 0 || a.vy != 0) {
             sf::RectangleShape tracer({float(w),float(h)});

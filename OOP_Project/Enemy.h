@@ -67,12 +67,30 @@ private:
 	float bulletY = 0;
 };
 
-class Mummy : public Undead { public: Mummy(); };
+class Mummy : public Undead {
+public:
+    Mummy();
+    static void drawRemains(float centerX, float feet, bool facingRight, bool destroyed, float progress);
+};
 class Zombie : public Undead { public: Zombie(); };
 class rebelSoldier : public Shooter { public: rebelSoldier(); };
-class shieldedSoldier : public Shooter { public: shieldedSoldier(); };
+class shieldedSoldier : public Shooter {
+    friend class MissionArchive;
+    float guardTime = 0, guardDuration = 0, reloadDuration = 0;
+    void showShieldPose();
+    bool exposedFacingRight = false;
+public:
+    shieldedSoldier();
+    // Returns true while the soldier turns away to reload.
+    bool reloadShield(const Entity& target, float dt, std::minstd_rand& random);
+    void update(float dt) override;
+};
 class bazookaSoldier : public Shooter { public: bazookaSoldier(); };
-class Grenadier : public bazookaSoldier { public: Grenadier() { type = 31; } };
+class Grenadier : public rebelSoldier {
+public:
+    Grenadier() { type = 31; }
+    void update(float dt) override;
+};
 class Martian : public Shooter { public: Martian(); };
 
 class FactoryRobot : public DamagableEntity
